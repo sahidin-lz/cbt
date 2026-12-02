@@ -41,6 +41,7 @@ export const AdminKontrolRilisTab: React.FC = () => {
     examFeedback,
     handleUpdateExamPembahasanRelease,
     formatDistribusiLabel,
+    setActiveTab,
   } = useAdminDashboard();
 
   const [filterOutputState, setFilterOutputState] = useState<
@@ -838,6 +839,15 @@ export const AdminKontrolRilisTab: React.FC = () => {
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>Tes PDF: Semua Lengkap (+Soal &amp; Kunci)</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('presentasi_pembahasan')}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer shadow-2xs"
+                        title="Buka tampilan Presentasi Pembahasan Soal Per Nomor untuk paket ujian ini"
+                      >
+                        <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                        <span>Presentasi Pembahasan Per Nomor</span>
                       </button>
                     </div>
                   </div>

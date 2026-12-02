@@ -19,6 +19,7 @@ import {
   ChevronUp,
   ChevronRight,
   SlidersHorizontal,
+  Presentation,
 } from 'lucide-react';
 import {
   useAdminDashboard,
@@ -251,13 +252,13 @@ export const AdminLayout: React.FC = () => {
     },
 
     // =========================================================================
-    // TAHAP 3: KONTROL RILIS NILAI, SOAL & DOWNLOAD SISWA
+    // TAHAP 3: KONTROL RILIS NILAI, SOAL & PRESENTASI PEMBAHASAN
     // =========================================================================
     {
       id: 'kontrol_rilis' as const,
       to: ADMIN_TAB_ROUTES.kontrol_rilis,
       matchIds: ['kontrol_rilis'],
-      group: 'TAHAP 3 · KONTROL RILIS & DOWNLOAD',
+      group: 'TAHAP 3 · RILIS & PEMBAHASAN',
       num: '06',
       title: 'Kontrol Rilis & Download',
       subtitle: 'Atur Keluar Semua atau Hanya Nilai',
@@ -270,6 +271,23 @@ export const AdminLayout: React.FC = () => {
       badgeActive: 'bg-amber-300 text-slate-950',
       badgeIdle: 'bg-amber-100 text-amber-900 border border-amber-300',
     },
+    {
+      id: 'presentasi_pembahasan' as const,
+      to: ADMIN_TAB_ROUTES.presentasi_pembahasan,
+      matchIds: ['presentasi_pembahasan'],
+      group: 'TAHAP 3 · RILIS & PEMBAHASAN',
+      num: '07',
+      title: 'Presentasi Pembahasan',
+      subtitle: 'Slide Pembahasan Per Nomor di Kelas',
+      badge: 'SLIDE',
+      icon: Presentation,
+      activeClass:
+        'bg-gradient-to-r from-amber-500 via-orange-600 to-indigo-700 text-white border-amber-500 shadow-xs ring-2 ring-amber-300/70',
+      iconBoxActive: 'bg-white/20 text-amber-200',
+      iconBoxIdle: 'bg-indigo-50 text-indigo-700 border border-indigo-300',
+      badgeActive: 'bg-amber-300 text-slate-950',
+      badgeIdle: 'bg-indigo-100 text-indigo-900 border border-indigo-300',
+    },
 
     // =========================================================================
     // TAHAP 4: REKAP KELAS, LAPORAN NILAI & ANALISIS
@@ -279,7 +297,7 @@ export const AdminLayout: React.FC = () => {
       to: ADMIN_TAB_ROUTES.profil_kelas,
       matchIds: ['profil_kelas'],
       group: 'TAHAP 4 · HASIL & ANALISIS',
-      num: '07',
+      num: '08',
       title: 'Profil Kelas & KKM',
       subtitle: 'Rekap Kelas, Grafik & Standar KKM',
       badge: `${uniqueClasses.length} KLS`,
@@ -296,7 +314,7 @@ export const AdminLayout: React.FC = () => {
       to: ADMIN_TAB_ROUTES.laporan,
       matchIds: ['laporan'],
       group: 'TAHAP 4 · HASIL & ANALISIS',
-      num: '08',
+      num: '09',
       title: 'Laporan & Rekap Nilai',
       subtitle: 'Rekap Nilai, LOTS/HOTS & Export',
       badge: `${results.length}`,
@@ -313,7 +331,7 @@ export const AdminLayout: React.FC = () => {
       to: ADMIN_TAB_ROUTES.anbuso,
       matchIds: ['anbuso'],
       group: 'TAHAP 4 · HASIL & ANALISIS',
-      num: '09',
+      num: '10',
       title: 'Analisis Butir Soal (AnBuso)',
       subtitle: 'Daya Beda, Pengecoh & Remedial',
       badge: 'ANBUSO',
@@ -1134,11 +1152,22 @@ export const AdminLayout: React.FC = () => {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  {activeTab !== 'presentasi_pembahasan' && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('presentasi_pembahasan')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 font-extrabold text-xs transition-colors cursor-pointer shadow-2xs"
+                      title="Buka Mode Presentasi Pembahasan Soal Per Nomor (Mode Proyektor Kelas)"
+                    >
+                      <Presentation className="w-3.5 h-3.5" />
+                      <span>Presentasi Pembahasan</span>
+                    </button>
+                  )}
                   {activeTab !== 'kontrol_rilis' && (
                     <button
                       type="button"
                       onClick={() => setActiveTab('kontrol_rilis')}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs transition-colors cursor-pointer shadow-2xs"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-amber-300 font-extrabold text-xs transition-colors cursor-pointer shadow-2xs"
                     >
                       <SlidersHorizontal className="w-3.5 h-3.5" />
                       <span>Atur Rilis &amp; Download</span>
@@ -1276,7 +1305,19 @@ export const AdminLayout: React.FC = () => {
                         : 'bg-amber-100 text-amber-950 border border-amber-300 hover:bg-amber-200'
                     }`}
                   >
-                    5. Kontrol Rilis &amp; Download Siswa
+                    5. Kontrol Rilis &amp; Download
+                  </button>
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('presentasi_pembahasan')}
+                    className={`px-2.5 py-1 rounded-lg font-extrabold cursor-pointer transition-colors ${
+                      activeTab === 'presentasi_pembahasan'
+                        ? 'bg-amber-500 text-slate-950 ring-2 ring-indigo-500'
+                        : 'bg-indigo-100 text-indigo-950 border border-indigo-300 hover:bg-indigo-200'
+                    }`}
+                  >
+                    6. Presentasi Pembahasan Per Nomor
                   </button>
                   <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
                   <button
@@ -1290,7 +1331,7 @@ export const AdminLayout: React.FC = () => {
                         : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
                     }`}
                   >
-                    6. Rekap Nilai &amp; Analisis
+                    7. Rekap Nilai &amp; Analisis
                   </button>
                 </div>
               </div>

@@ -81,6 +81,7 @@ export type AdminTabId =
   | 'manajemen'
   | 'status_siswa'
   | 'kontrol_rilis'
+  | 'presentasi_pembahasan'
   | 'profil_kelas'
   | 'soal'
   | 'laporan'
@@ -92,6 +93,7 @@ export const ADMIN_TAB_ROUTES: Record<AdminTabId, string> = {
   manajemen: '/admin/live-monitor',
   status_siswa: '/admin/status-siswa',
   kontrol_rilis: '/admin/kontrol-rilis',
+  presentasi_pembahasan: '/admin/presentasi-pembahasan',
   profil_kelas: '/admin/profil-kelas',
   soal: '/admin/bank-soal',
   laporan: '/admin/laporan',
@@ -104,6 +106,7 @@ export function resolveAdminTabFromPathname(pathname: string): AdminTabId {
   if (clean.includes('/live-monitor')) return 'manajemen';
   if (clean.includes('/status-siswa')) return 'status_siswa';
   if (clean.includes('/kontrol-rilis')) return 'kontrol_rilis';
+  if (clean.includes('/presentasi-pembahasan')) return 'presentasi_pembahasan';
   if (clean.includes('/profil-kelas')) return 'profil_kelas';
   if (clean.includes('/bank-soal')) return 'soal';
   if (clean.includes('/laporan')) return 'laporan';
