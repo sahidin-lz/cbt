@@ -831,100 +831,25 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                   </button>
                 </div>
 
-                {/* Kontrol Rilis Kunci & Pembahasan (3 Mode Anti-Bocor Antar-Sesi) */}
+                {/* Ringkasan Status Output Download Siswa */}
                 {(() => {
-                  const releaseMode = getEffectivePembahasanReleaseMode(ex);
                   const isReleasedNow = canStudentAccessExamPembahasan(ex, true);
-                  const isSelesaiStatus =
-                    (ex.status_ujian || 'AKTIF').toUpperCase() === 'SELESAI';
                   return (
-                    <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2 text-xs">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 font-extrabold text-slate-800">
-                          <BookOpen className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                          <span>Kontrol Rilis Kunci &amp; Pembahasan:</span>
-                        </div>
-                        {isReleasedNow ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                            <Unlock className="w-3 h-3 text-emerald-700" />
-                            <span>TERBUKA KE SISWA SELESAI</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
-                            <Lock className="w-3 h-3 text-amber-700" />
-                            <span>TERKUNCI (AMAN ANTAR-SESI)</span>
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        <select
-                          aria-label={`Mode rilis pembahasan untuk ${ex.judul_ujian}`}
-                          value={releaseMode}
-                          onChange={async (e) => {
-                            await updateExamPembahasanReleaseCbt(ex, {
-                              mode_rilis_pembahasan: e.target.value,
-                            });
-                            setTokenFeedback(
-                              `Mode rilis kunci & pembahasan untuk "${ex.judul_ujian}" berhasil diperbarui.`
-                            );
-                            await onRefreshData();
-                          }}
-                          className="flex-1 min-w-[200px] px-2.5 py-1.5 text-[11px] font-semibold bg-slate-50 border border-slate-300 text-slate-800 rounded-lg cursor-pointer"
-                        >
-                          <option value="TUNGGU_UJIAN_SELESAI">
-                            Mode 1 — Tunggu Ujian Ditutup / Selesai Semua Sesi (Default Aman)
-                          </option>
-                          <option value="LANGSUNG_SETELAH_SUBMIT">
-                            Mode 2 — Langsung Tampil Setelah Siswa Selesai (Try Out / Latihan)
-                          </option>
-                          <option value="KUNCI_PERMANEN">
-                            Mode 3 — Kunci Permanen (Hanya Guru/Admin)
-                          </option>
-                        </select>
-
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const nextState = !Boolean(ex.rilis_pembahasan);
-                            await updateExamPembahasanReleaseCbt(ex, {
-                              rilis_pembahasan: nextState,
-                            });
-                            setTokenFeedback(
-                              nextState
-                                ? `Sakelar Rilis Pembahasan DIAKTIFKAN untuk "${ex.judul_ujian}". Siswa yang sudah selesai ujian kini dapat melihat kunci & pembahasan.`
-                                : `Sakelar Rilis Pembahasan DIMATIKAN untuk "${ex.judul_ujian}". Akses kembali mengikuti Mode Rilis (${releaseMode}).`
-                            );
-                            await onRefreshData();
-                          }}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
-                            ex.rilis_pembahasan
-                              ? 'bg-amber-600 hover:bg-amber-700 text-white'
-                              : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300'
-                          }`}
-                        >
-                          {ex.rilis_pembahasan
-                            ? 'Matikan Sakelar Rilis'
-                            : 'Sakelar Rilis Pembahasan'}
-                        </button>
-
-                        {!isSelesaiStatus && (
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await toggleExamStatusCbt(ex, 'SELESAI');
-                              setTokenFeedback(
-                                `Seluruh sesi ujian "${ex.judul_ujian}" dinyatakan SELESAI. Kunci jawaban & pembahasan (Mode 1) kini terbuka serentak di akun siswa.`
-                              );
-                              await onRefreshData();
-                            }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer"
-                          >
-                            <CheckCircle2 className="w-3 h-3" />
-                            <span>Tutup Semua Sesi (Selesai)</span>
-                          </button>
-                        )}
-                      </div>
+                    <div className="px-3 py-2 rounded-xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="text-[11px] font-bold text-slate-700">
+                        Output Download Siswa Selesai:
+                      </span>
+                      {isReleasedNow ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                          <Unlock className="w-3 h-3 text-emerald-700" />
+                          <span>SEMUA DOWNLOAD KELUAR (NILAI + SOAL + KUNCI)</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
+                          <Lock className="w-3 h-3 text-amber-700" />
+                          <span>HANYA NILAI SAJA (SOAL &amp; KUNCI TERKUNCI)</span>
+                        </span>
+                      )}
                     </div>
                   );
                 })()}

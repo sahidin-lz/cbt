@@ -11,6 +11,7 @@ const AdminUjianTab = lazy(() => import('./admin/AdminUjianTab'));
 const AdminDistribusiTab = lazy(() => import('./admin/AdminDistribusiTab'));
 const AdminLiveMonitorTab = lazy(() => import('./admin/AdminLiveMonitorTab'));
 const AdminStatusSiswaTab = lazy(() => import('./admin/AdminStatusSiswaTab'));
+const AdminKontrolRilisTab = lazy(() => import('./admin/AdminKontrolRilisTab'));
 const AdminProfilKelasTab = lazy(() => import('./admin/AdminProfilKelasTab'));
 const AdminBankSoalTab = lazy(() => import('./admin/AdminBankSoalTab'));
 const AdminLaporanTab = lazy(() => import('./admin/AdminLaporanTab'));
@@ -60,6 +61,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = (props) => {
             element={
               <Suspense fallback={<TabSuspenseFallback />}>
                 <AdminStatusSiswaTab />
+              </Suspense>
+            }
+          />
+          <Route
+            path="kontrol-rilis"
+            element={
+              <Suspense fallback={<TabSuspenseFallback />}>
+                <AdminKontrolRilisTab />
               </Suspense>
             }
           />

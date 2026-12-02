@@ -1014,79 +1014,35 @@ export const AdminUjianTab: React.FC = () => {
                                     )}
                                   </div>
 
-                                  {/* Kontrol Rilis Kunci & Pembahasan (3 Mode + Sakelar Cepat) */}
+                                  {/* Ringkasan Status Output & Pintasan ke Menu Kontrol Rilis & Download */}
                                   {(() => {
-                                    const releaseMode =
-                                      getEffectivePembahasanReleaseMode(ex);
                                     const isReleasedForCompletedStudents =
                                       canStudentAccessExamPembahasan(ex, true);
                                     return (
-                                      <div className="mt-2 pt-1.5 border-t border-slate-100 space-y-1">
-                                        <div className="flex flex-wrap items-center gap-1.5">
-                                          <span className="text-[10px] font-semibold text-slate-500">
-                                            Kunci &amp; Pembahasan:
+                                      <div className="mt-2 pt-1.5 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
+                                        <span className="text-[10px] font-semibold text-slate-500">
+                                          Output Siswa:
+                                        </span>
+                                        {isReleasedForCompletedStudents ? (
+                                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-300">
+                                            <Unlock className="w-2.5 h-2.5 text-emerald-600" />
+                                            <span>Semua Download Keluar</span>
                                           </span>
-                                          {isReleasedForCompletedStudents ? (
-                                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-300">
-                                              <Unlock className="w-2.5 h-2.5 text-emerald-600" />
-                                              <span>TERBUKA KE SISWA SELESAI</span>
-                                            </span>
-                                          ) : (
-                                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-amber-50 text-amber-900 border border-amber-300">
-                                              <Lock className="w-2.5 h-2.5 text-amber-700" />
-                                              <span>TERKUNCI (AMAN ANTAR-SESI)</span>
-                                            </span>
-                                          )}
-
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              handleUpdateExamPembahasanRelease(ex, {
-                                                rilis_pembahasan: !Boolean(
-                                                  ex.rilis_pembahasan
-                                                ),
-                                              })
-                                            }
-                                            title={
-                                              ex.rilis_pembahasan
-                                                ? 'Matikan sakelar rilis manual dan kembalikan ke aturan Mode Rilis'
-                                                : 'Aktifkan sakelar rilis untuk langsung membuka kunci & pembahasan ke siswa yang sudah selesai'
-                                            }
-                                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer transition-colors ${
-                                              ex.rilis_pembahasan
-                                                ? 'bg-amber-600 hover:bg-amber-700 text-white'
-                                                : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                            }`}
-                                          >
-                                            {ex.rilis_pembahasan
-                                              ? 'Matikan Sakelar Rilis'
-                                              : 'Sakelar Rilis Pembahasan'}
-                                          </button>
-                                        </div>
-
-                                        <div className="flex items-center gap-1.5">
-                                          <select
-                                            aria-label={`Mode rilis pembahasan untuk ${ex.judul_ujian}`}
-                                            value={releaseMode}
-                                            onChange={(e) =>
-                                              handleUpdateExamPembahasanRelease(ex, {
-                                                mode_rilis_pembahasan:
-                                                  e.target.value,
-                                              })
-                                            }
-                                            className="px-2 py-0.5 text-[10px] font-semibold bg-slate-50 border border-slate-300 text-slate-800 rounded cursor-pointer"
-                                          >
-                                            <option value="TUNGGU_UJIAN_SELESAI">
-                                              Mode 1: Tunggu Ujian Ditutup / Selesai Semua Sesi
-                                            </option>
-                                            <option value="LANGSUNG_SETELAH_SUBMIT">
-                                              Mode 2: Langsung Tampil Setelah Siswa Selesai
-                                            </option>
-                                            <option value="KUNCI_PERMANEN">
-                                              Mode 3: Kunci Permanen (Hanya Guru)
-                                            </option>
-                                          </select>
-                                        </div>
+                                        ) : (
+                                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-amber-50 text-amber-900 border border-amber-300">
+                                            <Lock className="w-2.5 h-2.5 text-amber-700" />
+                                            <span>Hanya Nilai Saja</span>
+                                          </span>
+                                        )}
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setActiveTab('kontrol_rilis')
+                                          }
+                                          className="px-2 py-0.5 rounded text-[10px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 cursor-pointer"
+                                        >
+                                          Ubah di Menu Rilis &amp; Download
+                                        </button>
                                       </div>
                                     );
                                   })()}

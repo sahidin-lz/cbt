@@ -1933,6 +1933,8 @@ export async function updateExamPembahasanReleaseCbt(
   updates: {
     mode_rilis_pembahasan?: string;
     rilis_pembahasan?: boolean;
+    tampilkan_nilai?: boolean;
+    status_ujian?: 'AKTIF' | 'DRAF' | 'SELESAI';
   }
 ): Promise<ExamItem> {
   return await saveExamCbt(
@@ -1942,7 +1944,7 @@ export async function updateExamPembahasanReleaseCbt(
       target_tingkat: exam.target_tingkat,
       target_kelas: exam.target_kelas,
       kategori_ujian: exam.kategori_ujian,
-      status_ujian: exam.status_ujian || 'AKTIF',
+      status_ujian: updates.status_ujian || exam.status_ujian || 'AKTIF',
       target_rombel: exam.target_rombel,
       acak_soal: exam.acak_soal,
       acak_opsi: exam.acak_opsi,
@@ -1950,7 +1952,10 @@ export async function updateExamPembahasanReleaseCbt(
       mode_multi_paket: exam.mode_multi_paket,
       jumlah_paket: exam.jumlah_paket,
       token_sesi: exam.token_sesi || getEffectiveExamSessionToken(exam),
-      tampilkan_nilai: exam.tampilkan_nilai !== false,
+      tampilkan_nilai:
+        updates.tampilkan_nilai !== undefined
+          ? Boolean(updates.tampilkan_nilai)
+          : exam.tampilkan_nilai !== false,
       pengumuman: exam.pengumuman || '',
       mata_pelajaran: exam.mata_pelajaran || 'Sosiologi',
       distribusi_paket_mode:

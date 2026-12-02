@@ -80,6 +80,7 @@ export type AdminTabId =
   | 'token_distribusi'
   | 'manajemen'
   | 'status_siswa'
+  | 'kontrol_rilis'
   | 'profil_kelas'
   | 'soal'
   | 'laporan'
@@ -90,6 +91,7 @@ export const ADMIN_TAB_ROUTES: Record<AdminTabId, string> = {
   token_distribusi: '/admin/distribusi',
   manajemen: '/admin/live-monitor',
   status_siswa: '/admin/status-siswa',
+  kontrol_rilis: '/admin/kontrol-rilis',
   profil_kelas: '/admin/profil-kelas',
   soal: '/admin/bank-soal',
   laporan: '/admin/laporan',
@@ -101,6 +103,7 @@ export function resolveAdminTabFromPathname(pathname: string): AdminTabId {
   if (clean.includes('/distribusi')) return 'token_distribusi';
   if (clean.includes('/live-monitor')) return 'manajemen';
   if (clean.includes('/status-siswa')) return 'status_siswa';
+  if (clean.includes('/kontrol-rilis')) return 'kontrol_rilis';
   if (clean.includes('/profil-kelas')) return 'profil_kelas';
   if (clean.includes('/bank-soal')) return 'soal';
   if (clean.includes('/laporan')) return 'laporan';
@@ -247,6 +250,8 @@ interface AdminDashboardContextValue extends AdminDashboardProps {
     updates: {
       mode_rilis_pembahasan?: string;
       rilis_pembahasan?: boolean;
+      tampilkan_nilai?: boolean;
+      status_ujian?: 'AKTIF' | 'DRAF' | 'SELESAI';
     }
   ) => Promise<void>;
   newExamPengumuman: string;
@@ -1146,6 +1151,8 @@ export const AdminDashboardProvider: React.FC<
     updates: {
       mode_rilis_pembahasan?: string;
       rilis_pembahasan?: boolean;
+      tampilkan_nilai?: boolean;
+      status_ujian?: 'AKTIF' | 'DRAF' | 'SELESAI';
     }
   ) => {
     setExamFeedback(null);
@@ -1153,20 +1160,20 @@ export const AdminDashboardProvider: React.FC<
       const updated = await updateExamPembahasanReleaseCbt(exam, updates);
       const modeLabel =
         updated.mode_rilis_pembahasan === 'LANGSUNG_SETELAH_SUBMIT'
-          ? 'Mode 2 (Langsung Tampil Setelah Siswa Selesai)'
+          ? 'Semua Download Langsung Keluar Begitu Siswa Selesai'
           : updated.mode_rilis_pembahasan === 'KUNCI_PERMANEN'
-            ? 'Mode 3 (Kunci Permanen / Hanya Guru)'
-            : 'Mode 1 (Tunggu Seluruh Sesi Ujian Ditutup / Selesai)';
+            ? 'Hanya Nilai Saja (Soal & Kunci Dikunci Permanen)'
+            : 'Otomatis Keluar Semua Saat Ujian Ditutup / Selesai';
       const sakelarLabel = updated.rilis_pembahasan
-        ? 'Sakelar Rilis Pembahasan: AKTIF (Terbuka ke Siswa)'
-        : 'Sakelar Rilis Pembahasan: Mengikuti Mode & Status Ujian';
+        ? 'Sakelar Buka Semua Download: AKTIF'
+        : `Status Ujian: ${updated.status_ujian || 'AKTIF'}`;
       setExamFeedback(
-        `Pengaturan rilis kunci & pembahasan untuk "${updated.judul_ujian}" diperbarui → ${modeLabel} · ${sakelarLabel}.`
+        `Pengaturan rilis & download siswa untuk "${updated.judul_ujian}" diperbarui → ${modeLabel} · ${sakelarLabel}.`
       );
       await onRefreshData();
     } catch (err: any) {
       setExamFeedback(
-        err.message || 'Gagal memperbarui pengaturan rilis kunci & pembahasan.'
+        err.message || 'Gagal memperbarui pengaturan rilis & download siswa.'
       );
     }
   };
