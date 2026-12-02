@@ -312,68 +312,120 @@ export function App() {
     });
   })();
 
+  const [isTopBarFloatingMinimized, setIsTopBarFloatingMinimized] = useState<boolean>(false);
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-      {/* Persistent Top Portal Navigation Bar */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <button
-            type="button"
-            onClick={() => !isStudentInExam && handlePortalSwitch('student')}
-            className="flex items-center gap-3 text-left cursor-pointer"
-          >
-            <div className="w-9 h-9 rounded-lg bg-blue-700 text-white flex items-center justify-center shrink-0">
-              <GraduationCap className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="text-sm sm:text-base font-bold text-slate-900 tracking-tight block">
-                CBT Sosiologi &amp; Analisis Kognitif HOTS
-              </span>
-              <span className="text-[11px] text-slate-500 hidden sm:block">
-                Portal Evaluasi Pembelajaran Berbasis Komputer (LOTS &amp; HOTS)
-              </span>
-            </div>
-          </button>
-
-          {/* Dual Role Navigation Switcher — Locked while student is taking exam */}
-          {isStudentInExam ? (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 border border-red-200 text-red-800 text-xs font-semibold">
-              <ShieldAlert className="w-4 h-4 text-red-600 shrink-0" />
-              <span>Mode Ujian Aktif (Navigasi Portal Dikunci)</span>
-            </div>
-          ) : (
-            <nav
-              aria-label="Pilih Portal Pengguna"
-              className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200"
-            >
+      {/* Persistent Top Portal Navigation Bar (Supports Floating Minimize) */}
+      {isTopBarFloatingMinimized ? (
+        <div className="fixed top-2 right-3 z-50 flex items-center gap-1.5 bg-slate-900/95 text-white border border-indigo-400/40 rounded-full px-3 py-1.5 shadow-lg backdrop-blur-md text-xs">
+          {!isStudentInExam && (
+            <>
               <button
                 type="button"
                 onClick={() => handlePortalSwitch('student')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                className={`px-2 py-0.5 rounded-full font-bold cursor-pointer transition-colors ${
                   portalView === 'student'
-                    ? 'bg-white text-blue-700 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-300 hover:text-white'
                 }`}
               >
-                <GraduationCap className="w-3.5 h-3.5" />
-                <span>Portal Siswa &amp; Laporan</span>
+                Siswa
               </button>
               <button
                 type="button"
                 onClick={() => handlePortalSwitch('teacher')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                className={`px-2 py-0.5 rounded-full font-bold cursor-pointer transition-colors ${
                   portalView === 'teacher'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-amber-400 text-slate-950'
+                    : 'text-slate-300 hover:text-white'
                 }`}
               >
-                <UserCheck className="w-3.5 h-3.5" />
-                <span>Konsol Guru &amp; Pengawas</span>
+                Guru
               </button>
-            </nav>
+            </>
           )}
+          <button
+            type="button"
+            onClick={() => setIsTopBarFloatingMinimized(false)}
+            title="Buka Kembali Header Portal Utama"
+            className="px-2 py-0.5 rounded-full bg-white/15 hover:bg-white/25 text-amber-300 font-extrabold cursor-pointer"
+          >
+            Buka Header
+          </button>
         </div>
-      </header>
+      ) : (
+        <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <button
+              type="button"
+              onClick={() => !isStudentInExam && handlePortalSwitch('student')}
+              className="flex items-center gap-3 text-left cursor-pointer"
+            >
+              <div className="w-9 h-9 rounded-lg bg-blue-700 text-white flex items-center justify-center shrink-0">
+                <GraduationCap className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-sm sm:text-base font-bold text-slate-900 tracking-tight block">
+                  CBT Sosiologi &amp; Analisis Kognitif HOTS
+                </span>
+                <span className="text-[11px] text-slate-500 hidden sm:block">
+                  Portal Evaluasi Pembelajaran Berbasis Komputer (LOTS &amp; HOTS)
+                </span>
+              </div>
+            </button>
+
+            <div className="flex items-center gap-2">
+              {/* Dual Role Navigation Switcher — Locked while student is taking exam */}
+              {isStudentInExam ? (
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 border border-red-200 text-red-800 text-xs font-semibold">
+                  <ShieldAlert className="w-4 h-4 text-red-600 shrink-0" />
+                  <span>Mode Ujian Aktif (Navigasi Portal Dikunci)</span>
+                </div>
+              ) : (
+                <nav
+                  aria-label="Pilih Portal Pengguna"
+                  className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200"
+                >
+                  <button
+                    type="button"
+                    onClick={() => handlePortalSwitch('student')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                      portalView === 'student'
+                        ? 'bg-white text-blue-700 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <GraduationCap className="w-3.5 h-3.5" />
+                    <span>Portal Siswa &amp; Laporan</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handlePortalSwitch('teacher')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                      portalView === 'teacher'
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <UserCheck className="w-3.5 h-3.5" />
+                    <span>Konsol Guru &amp; Pengawas</span>
+                  </button>
+                </nav>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setIsTopBarFloatingMinimized(true)}
+                title="Minimize Header ke Tombol Mengambang"
+                className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer"
+              >
+                Minimize
+              </button>
+            </div>
+          </div>
+        </header>
+      )}
 
       {/* Main View Content via React Router */}
       <main className="flex-1">

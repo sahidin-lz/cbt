@@ -7,12 +7,14 @@ import {
   Eye,
   EyeOff,
   FileText,
-  BookOpen,
   ShieldCheck,
   Play,
   Layers,
   Sparkles,
-  RefreshCw,
+  ChevronUp,
+  ChevronDown,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { useAdminDashboard } from '../../context/AdminDashboardContext';
 import {
@@ -46,6 +48,11 @@ export const AdminKontrolRilisTab: React.FC = () => {
   >('SEMUA');
   const [isApplyingBulk, setIsApplyingBulk] = useState(false);
   const [localBannerMsg, setLocalBannerMsg] = useState<string | null>(null);
+  const [isTopBulkMinimized, setIsTopBulkMinimized] = useState(false);
+  const [isBottomListMinimized, setIsBottomListMinimized] = useState(false);
+  const [panelWidthMode, setPanelWidthMode] = useState<
+    'full' | 'left' | 'right'
+  >('full');
 
   const displayedExams = filteredExams.filter((ex) => {
     const isFullOut =
@@ -178,15 +185,83 @@ export const AdminKontrolRilisTab: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div
+      className={`space-y-6 transition-all ${
+        panelWidthMode === 'left'
+          ? 'w-full lg:w-3/4 mr-auto'
+          : panelWidthMode === 'right'
+            ? 'w-full lg:w-3/4 ml-auto'
+            : 'w-full'
+      }`}
+    >
       {/* HEADER & PENJELASAN SINGKAT MENU KHUSUS KONTROL RILIS & DOWNLOAD */}
       <div className="bg-white border border-indigo-200/90 rounded-2xl overflow-hidden shadow-2xs">
         <div className="bg-gradient-to-r from-indigo-950 via-blue-900 to-slate-900 px-6 py-5 text-white">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[11px] font-extrabold uppercase tracking-wider">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Menu Khusus Pengaturan Output &amp; Download Siswa</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[11px] font-extrabold uppercase tracking-wider">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Menu Khusus Pengaturan Output &amp; Download Siswa</span>
+                </div>
+                <div className="inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setIsTopBulkMinimized((p) => !p)}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-[10px] font-bold text-amber-300 cursor-pointer"
+                  >
+                    {isTopBulkMinimized ? (
+                      <>
+                        <ChevronDown className="w-3 h-3" />
+                        <span>Buka Atas</span>
+                      </>
+                    ) : (
+                      <>
+                        <ChevronUp className="w-3 h-3" />
+                        <span>Minimize Atas</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsBottomListMinimized((p) => !p)}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-[10px] font-bold text-cyan-200 cursor-pointer"
+                  >
+                    {isBottomListMinimized ? (
+                      <>
+                        <ChevronDown className="w-3 h-3" />
+                        <span>Buka Bawah</span>
+                      </>
+                    ) : (
+                      <>
+                        <ChevronUp className="w-3 h-3" />
+                        <span>Minimize Bawah</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPanelWidthMode((p) => (p === 'left' ? 'full' : 'left'))
+                    }
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-[10px] font-bold text-white cursor-pointer"
+                  >
+                    <PanelLeftClose className="w-3 h-3" />
+                    <span>{panelWidthMode === 'left' ? 'Penuh' : 'Kiri'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPanelWidthMode((p) =>
+                        p === 'right' ? 'full' : 'right'
+                      )
+                    }
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-[10px] font-bold text-white cursor-pointer"
+                  >
+                    <PanelLeftOpen className="w-3 h-3" />
+                    <span>{panelWidthMode === 'right' ? 'Penuh' : 'Kanan'}</span>
+                  </button>
+                </div>
               </div>
               <h2 className="text-lg sm:text-xl font-extrabold text-white">
                 Kontrol Rilis Nilai, Soal &amp; Mode Download PDF Siswa
@@ -243,6 +318,7 @@ export const AdminKontrolRilisTab: React.FC = () => {
         </div>
 
         {/* PANEL AKSI SERENTAK (1-KLIK UNTUK SEMUA PAKET UJIAN) */}
+        {!isTopBulkMinimized && (
         <div className="p-5 bg-gradient-to-r from-indigo-50/70 via-blue-50/50 to-emerald-50/40 border-b border-indigo-100 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs font-extrabold text-indigo-950 flex items-center gap-1.5">
@@ -362,8 +438,11 @@ export const AdminKontrolRilisTab: React.FC = () => {
             </div>
           )}
         </div>
+        )}
 
         {/* FILTER BAR */}
+        {!isBottomListMinimized && (
+        <>
         <div className="px-6 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1 p-1 bg-white rounded-lg border border-slate-200">
             {(
@@ -767,6 +846,8 @@ export const AdminKontrolRilisTab: React.FC = () => {
             })
           )}
         </div>
+        </>
+        )}
       </div>
     </div>
   );

@@ -973,22 +973,353 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
     studentSidebarMenus.find((m) => m.matchIds.includes(activeMenu)) ||
     studentSidebarMenus[0];
 
+  const [studentMenuDockPos, setStudentMenuDockPos] = useState<
+    'left' | 'right' | 'top' | 'bottom'
+  >('left');
+  const [isStudentFloatingMinimized, setIsStudentFloatingMinimized] =
+    useState<boolean>(false);
+  const [isStudentFloatingPillOnly, setIsStudentFloatingPillOnly] =
+    useState<boolean>(false);
+  const [isStudentMenuVertCollapsed, setIsStudentMenuVertCollapsed] =
+    useState<boolean>(false);
+  const [isTopBannerMinimized, setIsTopBannerMinimized] =
+    useState<boolean>(false);
+  const isStudentHorizontalDock =
+    studentMenuDockPos === 'top' || studentMenuDockPos === 'bottom';
+
+  const triggerStudentFloatingMinimize = (
+    pos: 'left' | 'right' | 'top' | 'bottom'
+  ) => {
+    setStudentMenuDockPos(pos);
+    setIsStudentFloatingMinimized(true);
+    setIsStudentFloatingPillOnly(false);
+  };
+
+  const restoreStudentFullMenu = () => {
+    setIsStudentFloatingMinimized(false);
+    setIsStudentFloatingPillOnly(false);
+    setIsSidebarMinimized(false);
+    setIsStudentMenuVertCollapsed(false);
+  };
+
   return (
-    <div className="max-w-[1440px] mx-auto w-full py-5 px-3 sm:px-6">
-      <div className="flex flex-col lg:flex-row items-start gap-5">
+    <div className="max-w-[1440px] mx-auto w-full py-4 px-3 sm:px-6 relative">
+      {/* ===================================================================== */}
+      {/* FLOATING MINIMIZED MAIN MENU DOCK / CAPSULE PORTAL SISWA (4 ARAH)     */}
+      {/* ===================================================================== */}
+      {isStudentFloatingMinimized && (
+        <div
+          aria-label="Menu Utama Siswa Mengambang (Floating Dock 4 Arah)"
+          className={`fixed z-50 transition-all duration-300 ${
+            studentMenuDockPos === 'left'
+              ? 'left-2.5 top-1/2 -translate-y-1/2 max-h-[90vh] overflow-y-auto'
+              : studentMenuDockPos === 'right'
+                ? 'right-2.5 top-1/2 -translate-y-1/2 max-h-[90vh] overflow-y-auto'
+                : studentMenuDockPos === 'top'
+                  ? 'top-16 left-1/2 -translate-x-1/2 max-w-[96vw] overflow-x-auto'
+                  : 'bottom-3.5 left-1/2 -translate-x-1/2 max-w-[96vw] overflow-x-auto'
+          }`}
+        >
+          {isStudentFloatingPillOnly ? (
+            <div className="bg-slate-900/95 text-white border-2 border-amber-400/80 rounded-full px-3.5 py-2 shadow-2xl backdrop-blur-md flex items-center gap-2 text-xs">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-extrabold text-[11px]">
+                Menu {activeStudentMenuObj.num}
+              </span>
+              <span className="font-bold text-white truncate max-w-[160px] hidden sm:inline">
+                {activeStudentMenuObj.title}
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsStudentFloatingPillOnly(false)}
+                className="px-2.5 py-1 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-[11px] cursor-pointer"
+              >
+                Buka Dock
+              </button>
+              <button
+                type="button"
+                onClick={restoreStudentFullMenu}
+                className="px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[11px] cursor-pointer"
+              >
+                Buka Penuh
+              </button>
+            </div>
+          ) : (
+            <div
+              className={`bg-slate-900/95 text-white border border-indigo-400/50 rounded-2xl p-2 shadow-2xl backdrop-blur-md flex ${
+                isStudentHorizontalDock
+                  ? 'flex-row items-center gap-1.5 flex-wrap sm:flex-nowrap'
+                  : 'flex-col items-center gap-1.5'
+              }`}
+            >
+              <div
+                className={`flex items-center gap-1 ${
+                  isStudentHorizontalDock
+                    ? 'pr-2 border-r border-white/15'
+                    : 'pb-1.5 border-b border-white/15 flex-col'
+                }`}
+              >
+                <span className="text-[9px] font-extrabold uppercase tracking-wider text-amber-300 px-1">
+                  FL-SISWA
+                </span>
+                <div className="flex items-center gap-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setStudentMenuDockPos('left')}
+                    title="Pindahkan Menu Mengambang ke Kiri"
+                    className={`p-1 rounded-md cursor-pointer ${
+                      studentMenuDockPos === 'left'
+                        ? 'bg-amber-400 text-slate-950'
+                        : 'bg-white/10 text-slate-300 hover:bg-white/20'
+                    }`}
+                  >
+                    <PanelLeftClose className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStudentMenuDockPos('top')}
+                    title="Pindahkan Menu Mengambang ke Atas"
+                    className={`p-1 rounded-md cursor-pointer ${
+                      studentMenuDockPos === 'top'
+                        ? 'bg-amber-400 text-slate-950'
+                        : 'bg-white/10 text-slate-300 hover:bg-white/20'
+                    }`}
+                  >
+                    <ChevronUp className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStudentMenuDockPos('bottom')}
+                    title="Pindahkan Menu Mengambang ke Bawah"
+                    className={`p-1 rounded-md cursor-pointer ${
+                      studentMenuDockPos === 'bottom'
+                        ? 'bg-amber-400 text-slate-950'
+                        : 'bg-white/10 text-slate-300 hover:bg-white/20'
+                    }`}
+                  >
+                    <ChevronDown className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStudentMenuDockPos('right')}
+                    title="Pindahkan Menu Mengambang ke Kanan"
+                    className={`p-1 rounded-md cursor-pointer ${
+                      studentMenuDockPos === 'right'
+                        ? 'bg-amber-400 text-slate-950'
+                        : 'bg-white/10 text-slate-300 hover:bg-white/20'
+                    }`}
+                  >
+                    <PanelLeftOpen className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+
+              <div
+                className={`flex ${
+                  isStudentHorizontalDock
+                    ? 'flex-row items-center gap-1'
+                    : 'flex-col items-center gap-1'
+                }`}
+              >
+                {studentSidebarMenus.map((item) => {
+                  const Icon = item.icon;
+                  const isSelected = item.matchIds.includes(activeMenu);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      title={`${item.num}. ${item.title} — ${item.subtitle}`}
+                      onClick={() => setActiveMenu(item.id)}
+                      className={`rounded-xl transition-all cursor-pointer flex items-center justify-center ${
+                        isStudentHorizontalDock
+                          ? 'px-2.5 py-1.5 gap-1.5'
+                          : 'w-11 h-11 flex-col'
+                      } ${
+                        isSelected
+                          ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold shadow-md ring-2 ring-white'
+                          : 'bg-white/10 hover:bg-white/20 text-white'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span className="text-[10px] font-mono font-extrabold leading-none">
+                        {item.num}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div
+                className={`flex items-center gap-1 ${
+                  isStudentHorizontalDock
+                    ? 'pl-2 border-l border-white/15'
+                    : 'pt-1.5 border-t border-white/15 flex-col'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setIsStudentFloatingPillOnly(true)}
+                  className="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-amber-300 text-[10px] font-extrabold cursor-pointer"
+                >
+                  Kapsul
+                </button>
+                <button
+                  type="button"
+                  onClick={restoreStudentFullMenu}
+                  className="px-2 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[10px] font-extrabold cursor-pointer"
+                >
+                  Buka
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* BAR KONTROL MINIMIZE MENGAMBANG 4 ARAH (ATAS, BAWAH, KIRI, KANAN) PORTAL SISWA */}
+      <div className="mb-3 bg-white border border-indigo-200/90 rounded-xl px-3.5 py-2 shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-950 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider">
+            <span>Menu Mengambang 4 Arah</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              if (isStudentFloatingMinimized && studentMenuDockPos === 'left') {
+                restoreStudentFullMenu();
+              } else {
+                triggerStudentFloatingMinimize('left');
+              }
+            }}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold text-[11px] cursor-pointer border ${
+              isStudentFloatingMinimized && studentMenuDockPos === 'left'
+                ? 'bg-indigo-600 text-white border-indigo-600'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }`}
+          >
+            <PanelLeftClose className="w-3.5 h-3.5" />
+            <span>
+              {isStudentFloatingMinimized && studentMenuDockPos === 'left'
+                ? 'Buka dari Kiri'
+                : 'Mengambang Kiri'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (isStudentFloatingMinimized && studentMenuDockPos === 'right') {
+                restoreStudentFullMenu();
+              } else {
+                triggerStudentFloatingMinimize('right');
+              }
+            }}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold text-[11px] cursor-pointer border ${
+              isStudentFloatingMinimized && studentMenuDockPos === 'right'
+                ? 'bg-indigo-600 text-white border-indigo-600'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }`}
+          >
+            <PanelLeftOpen className="w-3.5 h-3.5" />
+            <span>
+              {isStudentFloatingMinimized && studentMenuDockPos === 'right'
+                ? 'Buka dari Kanan'
+                : 'Mengambang Kanan'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (isStudentFloatingMinimized && studentMenuDockPos === 'top') {
+                restoreStudentFullMenu();
+              } else {
+                triggerStudentFloatingMinimize('top');
+              }
+            }}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold text-[11px] cursor-pointer border ${
+              isStudentFloatingMinimized && studentMenuDockPos === 'top'
+                ? 'bg-blue-600 text-white border-blue-600'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }`}
+          >
+            <ChevronUp className="w-3.5 h-3.5" />
+            <span>
+              {isStudentFloatingMinimized && studentMenuDockPos === 'top'
+                ? 'Buka dari Atas'
+                : 'Mengambang Atas'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (isStudentFloatingMinimized && studentMenuDockPos === 'bottom') {
+                restoreStudentFullMenu();
+              } else {
+                triggerStudentFloatingMinimize('bottom');
+              }
+            }}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold text-[11px] cursor-pointer border ${
+              isStudentFloatingMinimized && studentMenuDockPos === 'bottom'
+                ? 'bg-emerald-600 text-white border-emerald-600'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }`}
+          >
+            <ChevronDown className="w-3.5 h-3.5" />
+            <span>
+              {isStudentFloatingMinimized && studentMenuDockPos === 'bottom'
+                ? 'Buka dari Bawah'
+                : 'Mengambang Bawah'}
+            </span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setIsTopBannerMinimized((prev) => !prev)}
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 cursor-pointer"
+        >
+          {isTopBannerMinimized ? (
+            <>
+              <ChevronDown className="w-3.5 h-3.5" />
+              <span>Buka Banner Atas</span>
+            </>
+          ) : (
+            <>
+              <ChevronUp className="w-3.5 h-3.5" />
+              <span>Minimize Banner Atas</span>
+            </>
+          )}
+        </button>
+      </div>
+
+      <div
+        className={`flex items-start gap-5 ${
+          studentMenuDockPos === 'right'
+            ? 'flex-col lg:flex-row-reverse'
+            : studentMenuDockPos === 'top'
+              ? 'flex-col'
+              : studentMenuDockPos === 'bottom'
+                ? 'flex-col-reverse'
+                : 'flex-col lg:flex-row'
+        }`}
+      >
         {/* ================================================================= */}
-        {/* LEFT COLLAPSIBLE / MINIMIZABLE SIDEBAR NAVIGATION (PORTAL SISWA)  */}
+        {/* 4-DIRECTION COLLAPSIBLE / MINIMIZABLE SIDEBAR (PORTAL SISWA)      */}
         {/* ================================================================= */}
+        {!isStudentFloatingMinimized && (
         <aside
-          aria-label="Menu Utama Portal Siswa Samping Kiri"
-          className={`w-full lg:sticky lg:top-20 shrink-0 transition-all duration-300 ease-in-out ${
-            isSidebarMinimized ? 'lg:w-20' : 'lg:w-72'
+          aria-label="Menu Utama Portal Siswa"
+          className={`w-full shrink-0 transition-all duration-300 ease-in-out ${
+            isStudentHorizontalDock
+              ? 'w-full'
+              : `lg:sticky lg:top-20 ${isSidebarMinimized ? 'lg:w-20' : 'lg:w-72'}`
           }`}
         >
           <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
             {/* Sidebar Header with Minimize / Expand Toggle */}
             <div className="bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white p-3.5 border-b border-indigo-900 flex items-center justify-between gap-2">
-              {!isSidebarMinimized && (
+              {(!isSidebarMinimized || isStudentHorizontalDock) && (
                 <div className="min-w-0">
                   <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
                     Menu Utama Siswa
@@ -999,189 +1330,234 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                 </div>
               )}
 
-              {/* Desktop Minimize / Expand Button */}
-              <button
-                type="button"
-                onClick={() => setIsSidebarMinimized((prev) => !prev)}
-                title={
-                  isSidebarMinimized
-                    ? 'Buka / Perlebar Menu Samping Kiri'
-                    : 'Minimize / Kecilkan Menu Samping Kiri'
-                }
-                className={`hidden lg:inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white font-bold text-xs transition-all cursor-pointer ${
-                  isSidebarMinimized ? 'w-full py-2 px-2 flex-col' : 'px-2.5 py-1.5'
-                }`}
-              >
-                {isSidebarMinimized ? (
-                  <>
-                    <PanelLeftOpen className="w-4 h-4 text-amber-300" />
-                    <span className="text-[9px] uppercase tracking-wider text-amber-300">
-                      Buka
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <PanelLeftClose className="w-4 h-4 text-amber-300" />
-                    <span className="text-[11px]">Minimize</span>
-                  </>
-                )}
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => triggerStudentFloatingMinimize('left')}
+                  title="Minimize Mengambang ke Kiri"
+                  className="hidden lg:inline-flex items-center justify-center gap-1 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-white font-bold text-[10px] px-1.5 py-1 transition-all cursor-pointer"
+                >
+                  <PanelLeftClose className="w-3.5 h-3.5 text-amber-300" />
+                  {!isSidebarMinimized && <span>Kiri</span>}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => triggerStudentFloatingMinimize('top')}
+                  title="Minimize Mengambang ke Atas"
+                  className="hidden lg:inline-flex items-center justify-center gap-1 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-amber-300 font-bold text-[10px] px-1.5 py-1 transition-all cursor-pointer"
+                >
+                  <ChevronUp className="w-3.5 h-3.5" />
+                  {!isSidebarMinimized && <span>Atas</span>}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => triggerStudentFloatingMinimize('bottom')}
+                  title="Minimize Mengambang ke Bawah"
+                  className="hidden lg:inline-flex items-center justify-center gap-1 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-emerald-300 font-bold text-[10px] px-1.5 py-1 transition-all cursor-pointer"
+                >
+                  <ChevronDown className="w-3.5 h-3.5" />
+                  {!isSidebarMinimized && <span>Bawah</span>}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => triggerStudentFloatingMinimize('right')}
+                  title="Minimize Mengambang ke Kanan"
+                  className="hidden lg:inline-flex items-center justify-center gap-1 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-cyan-300 font-bold text-[10px] px-1.5 py-1 transition-all cursor-pointer"
+                >
+                  <PanelLeftOpen className="w-3.5 h-3.5" />
+                  {!isSidebarMinimized && <span>Kanan</span>}
+                </button>
 
-              {/* Mobile / Tablet Open-Close Menu Button */}
-              <button
-                type="button"
-                onClick={() => setIsMobileSidebarOpen((prev) => !prev)}
-                className="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs cursor-pointer"
-              >
-                {isMobileSidebarOpen ? (
-                  <>
-                    <PanelLeftClose className="w-4 h-4" />
-                    <span>Tutup Menu</span>
-                  </>
-                ) : (
-                  <>
-                    <PanelLeftOpen className="w-4 h-4" />
-                    <span>Buka Menu ({activeStudentMenuObj.title})</span>
-                  </>
-                )}
-              </button>
+                {/* Mobile / Tablet Open-Close Menu Button */}
+                <button
+                  type="button"
+                  onClick={() => setIsMobileSidebarOpen((prev) => !prev)}
+                  className="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs cursor-pointer"
+                >
+                  {isMobileSidebarOpen ? (
+                    <>
+                      <ChevronUp className="w-4 h-4" />
+                      <span>Minimize Menu</span>
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="w-4 h-4" />
+                      <span>Buka Menu ({activeStudentMenuObj.title})</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
             {/* Sidebar Menu Items List */}
-            <nav
-              aria-label="Navigasi Portal Akun Siswa"
-              className={`${
-                isMobileSidebarOpen ? 'block' : 'hidden lg:block'
-              } p-2.5 space-y-1.5 bg-gradient-to-b from-slate-50/70 to-white`}
-            >
-              {studentSidebarMenus.map((item) => {
-                const Icon = item.icon;
-                const isSelected = item.matchIds.includes(activeMenu);
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    title={`${item.num}. ${item.title} — ${item.subtitle} (${item.badge})`}
-                    onClick={() => {
-                      setActiveMenu(item.id);
-                      setIsMobileSidebarOpen(false);
-                    }}
-                    className={`w-full rounded-xl border transition-all cursor-pointer flex items-center ${
-                      isSidebarMinimized
-                        ? 'lg:justify-center lg:p-2.5 p-3 justify-between'
-                        : 'p-2.5 justify-between gap-2.5'
-                    } ${
-                      isSelected
-                        ? item.activeClass
-                        : 'bg-white hover:bg-slate-100/80 text-slate-800 border-slate-200/90 hover:border-blue-300'
-                    }`}
-                  >
-                    <div
-                      className={`flex items-center ${
-                        isSidebarMinimized
-                          ? 'lg:flex-col lg:gap-1 gap-2.5'
-                          : 'gap-2.5 min-w-0'
+            {!isStudentMenuVertCollapsed && (
+              <nav
+                aria-label="Navigasi Portal Akun Siswa"
+                className={`${
+                  isMobileSidebarOpen ? 'block' : 'hidden lg:block'
+                } p-2.5 bg-gradient-to-b from-slate-50/70 to-white ${
+                  isStudentHorizontalDock
+                    ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2'
+                    : 'space-y-1.5'
+                }`}
+              >
+                {studentSidebarMenus.map((item) => {
+                  const Icon = item.icon;
+                  const isSelected = item.matchIds.includes(activeMenu);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      title={`${item.num}. ${item.title} — ${item.subtitle} (${item.badge})`}
+                      onClick={() => {
+                        setActiveMenu(item.id);
+                        setIsMobileSidebarOpen(false);
+                      }}
+                      className={`w-full rounded-xl border transition-all cursor-pointer flex items-center ${
+                        isSidebarMinimized && !isStudentHorizontalDock
+                          ? 'lg:justify-center lg:p-2.5 p-3 justify-between'
+                          : 'p-2.5 justify-between gap-2.5'
+                      } ${
+                        isSelected
+                          ? item.activeClass
+                          : 'bg-white hover:bg-slate-100/80 text-slate-800 border-slate-200/90 hover:border-blue-300'
                       }`}
                     >
                       <div
-                        className={`p-2 rounded-xl shrink-0 ${
-                          isSelected ? item.iconBoxActive : item.iconBoxIdle
+                        className={`flex items-center ${
+                          isSidebarMinimized && !isStudentHorizontalDock
+                            ? 'lg:flex-col lg:gap-1 gap-2.5'
+                            : 'gap-2.5 min-w-0'
                         }`}
                       >
-                        <Icon className="w-4 h-4" />
-                      </div>
-
-                      {isSidebarMinimized ? (
-                        <span
-                          className={`hidden lg:block text-[10px] font-mono font-extrabold leading-none ${
-                            isSelected ? 'text-white' : 'text-slate-600'
-                          }`}
-                        >
-                          {item.num}
-                        </span>
-                      ) : null}
-
-                      <div
-                        className={`text-left min-w-0 ${
-                          isSidebarMinimized ? 'lg:hidden block' : 'block'
-                        }`}
-                      >
-                        <div className="text-xs font-extrabold leading-snug">
-                          {item.num}. {item.title}
-                        </div>
                         <div
-                          className={`text-[11px] leading-tight mt-0.5 ${
-                            isSelected ? 'text-white/85' : 'text-slate-500'
+                          className={`p-2 rounded-xl shrink-0 ${
+                            isSelected ? item.iconBoxActive : item.iconBoxIdle
                           }`}
                         >
-                          {item.subtitle}
+                          <Icon className="w-4 h-4" />
+                        </div>
+
+                        {isSidebarMinimized && !isStudentHorizontalDock ? (
+                          <span
+                            className={`hidden lg:block text-[10px] font-mono font-extrabold leading-none ${
+                              isSelected ? 'text-white' : 'text-slate-600'
+                            }`}
+                          >
+                            {item.num}
+                          </span>
+                        ) : null}
+
+                        <div
+                          className={`text-left min-w-0 ${
+                            isSidebarMinimized && !isStudentHorizontalDock
+                              ? 'lg:hidden block'
+                              : 'block'
+                          }`}
+                        >
+                          <div className="text-xs font-extrabold leading-snug">
+                            {item.num}. {item.title}
+                          </div>
+                          <div
+                            className={`text-[11px] leading-tight mt-0.5 ${
+                              isSelected ? 'text-white/85' : 'text-slate-500'
+                            }`}
+                          >
+                            {item.subtitle}
+                          </div>
                         </div>
                       </div>
-                    </div>
 
+                      <span
+                        className={`px-2 py-0.5 text-[10px] font-mono tabular-nums rounded-md font-extrabold shrink-0 ${
+                          isSidebarMinimized && !isStudentHorizontalDock
+                            ? 'lg:hidden inline-block'
+                            : 'inline-block'
+                        } ${isSelected ? item.badgeActive : item.badgeIdle}`}
+                      >
+                        {item.badge}
+                      </span>
+                    </button>
+                  );
+                })}
+
+                {/* Sidebar Bottom Quick Actions (Download Kartu PDF & Logout) */}
+                <div
+                  className={`${
+                    isStudentHorizontalDock
+                      ? 'col-span-full flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-200'
+                      : 'pt-2.5 mt-2 border-t border-slate-200 space-y-1.5'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadStudentTokenCardsPdf([student], {
+                        kelasLabel: `Kartu Akun & Nilai - ${student.nama}`,
+                        exams,
+                        questions,
+                        results,
+                        allStudents,
+                        includeSummaryPage: false,
+                      })
+                    }
+                    title="Unduh Kartu Akun & Token (.PDF)"
+                    className={`rounded-xl border border-indigo-200 bg-indigo-50/80 hover:bg-indigo-100 text-indigo-900 font-bold text-xs transition-colors cursor-pointer flex items-center ${
+                      isStudentHorizontalDock
+                        ? 'px-3 py-2 gap-2'
+                        : isSidebarMinimized
+                          ? 'w-full lg:justify-center lg:p-2.5 px-3 py-2 gap-2'
+                          : 'w-full px-3 py-2 gap-2'
+                    }`}
+                  >
+                    <Download className="w-4 h-4 text-indigo-600 shrink-0" />
                     <span
-                      className={`px-2 py-0.5 text-[10px] font-mono tabular-nums rounded-md font-extrabold shrink-0 ${
-                        isSidebarMinimized ? 'lg:hidden inline-block' : 'inline-block'
-                      } ${isSelected ? item.badgeActive : item.badgeIdle}`}
+                      className={
+                        isSidebarMinimized && !isStudentHorizontalDock
+                          ? 'lg:hidden'
+                          : ''
+                      }
                     >
-                      {item.badge}
+                      Unduh Kartu &amp; Token (.PDF)
                     </span>
                   </button>
-                );
-              })}
 
-              {/* Sidebar Bottom Quick Actions (Download Kartu PDF & Logout) */}
-              <div className="pt-2.5 mt-2 border-t border-slate-200 space-y-1.5">
-                <button
-                  type="button"
-                  onClick={() =>
-                    downloadStudentTokenCardsPdf([student], {
-                      kelasLabel: `Kartu Akun & Nilai - ${student.nama}`,
-                      exams,
-                      questions,
-                      results,
-                      allStudents,
-                      includeSummaryPage: false,
-                    })
-                  }
-                  title="Unduh Kartu Akun & Token (.PDF)"
-                  className={`w-full rounded-xl border border-indigo-200 bg-indigo-50/80 hover:bg-indigo-100 text-indigo-900 font-bold text-xs transition-colors cursor-pointer flex items-center ${
-                    isSidebarMinimized
-                      ? 'lg:justify-center lg:p-2.5 px-3 py-2 gap-2'
-                      : 'px-3 py-2 gap-2'
-                  }`}
-                >
-                  <Download className="w-4 h-4 text-indigo-600 shrink-0" />
-                  <span className={isSidebarMinimized ? 'lg:hidden' : ''}>
-                    Unduh Kartu &amp; Token (.PDF)
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={onLogout}
-                  title="Keluar dari Akun Siswa"
-                  className={`w-full rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition-colors cursor-pointer flex items-center ${
-                    isSidebarMinimized
-                      ? 'lg:justify-center lg:p-2.5 px-3 py-2 gap-2'
-                      : 'px-3 py-2 gap-2'
-                  }`}
-                >
-                  <LogOut className="w-4 h-4 text-rose-600 shrink-0" />
-                  <span className={isSidebarMinimized ? 'lg:hidden' : ''}>
-                    Keluar Akun Siswa
-                  </span>
-                </button>
-              </div>
-            </nav>
+                  <button
+                    type="button"
+                    onClick={onLogout}
+                    title="Keluar dari Akun Siswa"
+                    className={`rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition-colors cursor-pointer flex items-center ${
+                      isStudentHorizontalDock
+                        ? 'px-3 py-2 gap-2'
+                        : isSidebarMinimized
+                          ? 'w-full lg:justify-center lg:p-2.5 px-3 py-2 gap-2'
+                          : 'w-full px-3 py-2 gap-2'
+                    }`}
+                  >
+                    <LogOut className="w-4 h-4 text-rose-600 shrink-0" />
+                    <span
+                      className={
+                        isSidebarMinimized && !isStudentHorizontalDock
+                          ? 'lg:hidden'
+                          : ''
+                      }
+                    >
+                      Keluar Akun Siswa
+                    </span>
+                  </button>
+                </div>
+              </nav>
+            )}
           </div>
         </aside>
+        )}
 
         {/* ================================================================= */}
         {/* RIGHT MAIN WORKSPACE AREA (PORTAL SISWA)                          */}
         {/* ================================================================= */}
         <div className="flex-1 min-w-0 w-full space-y-6">
           {/* Compact Institutional Student Account Banner */}
+          {!isTopBannerMinimized && (
           <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs">
             <div className="bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white">
               <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-emerald-400 via-cyan-400 to-blue-500" />
@@ -1189,15 +1565,21 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                 <div className="flex items-start gap-3 min-w-0">
                   <button
                     type="button"
-                    onClick={() => setIsSidebarMinimized((prev) => !prev)}
+                    onClick={() => {
+                      if (isStudentFloatingMinimized) {
+                        restoreStudentFullMenu();
+                      } else {
+                        triggerStudentFloatingMinimize(studentMenuDockPos);
+                      }
+                    }}
                     title={
-                      isSidebarMinimized
-                        ? 'Buka Lebar Menu Samping Kiri'
-                        : 'Minimize / Kecilkan Menu Samping Kiri'
+                      isStudentFloatingMinimized
+                        ? 'Buka Lebar Menu Utama'
+                        : 'Minimize Menu Utama Mengambang'
                     }
-                    className="hidden lg:inline-flex items-center justify-center p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-amber-300 transition-colors cursor-pointer shrink-0 mt-0.5"
+                    className="inline-flex items-center justify-center p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-amber-300 transition-colors cursor-pointer shrink-0 mt-0.5"
                   >
-                    {isSidebarMinimized ? (
+                    {isStudentFloatingMinimized ? (
                       <PanelLeftOpen className="w-4 h-4" />
                     ) : (
                       <PanelLeftClose className="w-4 h-4" />
@@ -1247,6 +1629,7 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
               </div>
             </div>
           </div>
+          )}
 
       {/* Warning if student is currently blocked by Anti-Cheat */}
       {student.status_ujian === 'Diblokir' && (
