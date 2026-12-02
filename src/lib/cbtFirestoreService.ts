@@ -137,6 +137,12 @@ function buildCleanExamFirestoreDoc(ex: ExamItem, nowIso: string): Record<string
       .filter((id) => !isNaN(id) && id > 0)
       .slice(0, 1000);
   }
+  if (ex.mode_rilis_pembahasan !== undefined && String(ex.mode_rilis_pembahasan).trim() !== '') {
+    docObj.mode_rilis_pembahasan = String(ex.mode_rilis_pembahasan).trim().slice(0, 40);
+  }
+  if (ex.rilis_pembahasan !== undefined) {
+    docObj.rilis_pembahasan = Boolean(ex.rilis_pembahasan);
+  }
   if (ex.isDeleted !== undefined) docObj.isDeleted = Boolean(ex.isDeleted);
   if (ex.deletedAt) docObj.deletedAt = String(ex.deletedAt).slice(0, 64);
   if (ex.purgeAt) docObj.purgeAt = String(ex.purgeAt).slice(0, 64);
@@ -311,6 +317,12 @@ export function stripQuestionKeysForStudent(
     .map((q) => ({
       ...q,
       kunci_jawaban: [],
+      data_opsi: q.data_opsi
+        ? {
+            ...q.data_opsi,
+            pembahasan: undefined,
+          }
+        : q.data_opsi,
     }));
 }
 
@@ -1800,6 +1812,8 @@ export async function saveExamCbt(
     mata_pelajaran?: string;
     distribusi_paket_mode?: string;
     target_siswa_ids?: number[];
+    mode_rilis_pembahasan?: string;
+    rilis_pembahasan?: boolean;
   },
   editingExamId?: number | null
 ): Promise<ExamItem> {
@@ -1848,6 +1862,12 @@ export async function saveExamCbt(
     target_siswa_ids: Array.isArray(payload.target_siswa_ids)
       ? payload.target_siswa_ids.map((id) => Number(id)).filter((id) => !isNaN(id))
       : [],
+    mode_rilis_pembahasan:
+      payload.mode_rilis_pembahasan?.trim() || 'TUNGGU_UJIAN_SELESAI',
+    rilis_pembahasan:
+      payload.rilis_pembahasan !== undefined
+        ? Boolean(payload.rilis_pembahasan)
+        : false,
   };
 
   patchLocalCbtSnapshotCache({ exam: examRecord });
@@ -1901,8 +1921,52 @@ export async function toggleExamStatusCbt(
     mata_pelajaran: exam.mata_pelajaran || 'Sosiologi',
     distribusi_paket_mode: exam.distribusi_paket_mode || 'OTOMATIS_GANJIL_GENAP',
     target_siswa_ids: exam.target_siswa_ids || [],
+    mode_rilis_pembahasan:
+      exam.mode_rilis_pembahasan || 'TUNGGU_UJIAN_SELESAI',
+    rilis_pembahasan: Boolean(exam.rilis_pembahasan),
   };
   await saveExamCbt(payload, exam.id);
+}
+
+export async function updateExamPembahasanReleaseCbt(
+  exam: ExamItem,
+  updates: {
+    mode_rilis_pembahasan?: string;
+    rilis_pembahasan?: boolean;
+  }
+): Promise<ExamItem> {
+  return await saveExamCbt(
+    {
+      judul_ujian: exam.judul_ujian,
+      durasi_menit: exam.durasi_menit,
+      target_tingkat: exam.target_tingkat,
+      target_kelas: exam.target_kelas,
+      kategori_ujian: exam.kategori_ujian,
+      status_ujian: exam.status_ujian || 'AKTIF',
+      target_rombel: exam.target_rombel,
+      acak_soal: exam.acak_soal,
+      acak_opsi: exam.acak_opsi,
+      kode_paket: exam.kode_paket,
+      mode_multi_paket: exam.mode_multi_paket,
+      jumlah_paket: exam.jumlah_paket,
+      token_sesi: exam.token_sesi || getEffectiveExamSessionToken(exam),
+      tampilkan_nilai: exam.tampilkan_nilai !== false,
+      pengumuman: exam.pengumuman || '',
+      mata_pelajaran: exam.mata_pelajaran || 'Sosiologi',
+      distribusi_paket_mode:
+        exam.distribusi_paket_mode || 'OTOMATIS_GANJIL_GENAP',
+      target_siswa_ids: exam.target_siswa_ids || [],
+      mode_rilis_pembahasan:
+        updates.mode_rilis_pembahasan ??
+        exam.mode_rilis_pembahasan ??
+        'TUNGGU_UJIAN_SELESAI',
+      rilis_pembahasan:
+        updates.rilis_pembahasan !== undefined
+          ? Boolean(updates.rilis_pembahasan)
+          : Boolean(exam.rilis_pembahasan),
+    },
+    exam.id
+  );
 }
 
 export async function updateExamSessionTokenCbt(
@@ -1934,6 +1998,9 @@ export async function updateExamSessionTokenCbt(
       mata_pelajaran: exam.mata_pelajaran || 'Sosiologi',
       distribusi_paket_mode: exam.distribusi_paket_mode || 'OTOMATIS_GANJIL_GENAP',
       target_siswa_ids: exam.target_siswa_ids || [],
+      mode_rilis_pembahasan:
+        exam.mode_rilis_pembahasan || 'TUNGGU_UJIAN_SELESAI',
+      rilis_pembahasan: Boolean(exam.rilis_pembahasan),
     },
     exam.id
   );
@@ -3197,6 +3264,7 @@ export async function addManualQuestionCbt(payload: {
   opsi: { A: string; B: string; C: string; D: string; E: string };
   kunci_jawaban: string[];
   bobot: number;
+  pembahasan?: string;
 }): Promise<QuestionItem> {
   const normalizedKeys = normalizeAnswerKeys(payload.kunci_jawaban);
   if (normalizedKeys.length === 0) {
@@ -3212,8 +3280,7 @@ export async function addManualQuestionCbt(payload: {
     }
   );
 
-  const nowIso = new Date().toISOString();
-  const questionRecord: QuestionItem =
+  const rawQuestion: QuestionItem =
     apiRes.ok && apiRes.data?.question
       ? apiRes.data.question
       : {
@@ -3224,10 +3291,21 @@ export async function addManualQuestionCbt(payload: {
           data_opsi: {
             wacana: payload.wacana.trim(),
             opsi: payload.opsi,
+            pembahasan: (payload.pembahasan || '').trim(),
           },
           kunci_jawaban: normalizedKeys,
           bobot: payload.bobot,
         };
+
+  const questionRecord: QuestionItem = {
+    ...rawQuestion,
+    data_opsi: {
+      ...(rawQuestion.data_opsi || { opsi: payload.opsi }),
+      wacana: payload.wacana.trim(),
+      opsi: payload.opsi,
+      pembahasan: (payload.pembahasan || '').trim(),
+    },
+  };
 
   // Perbarui cache soal lokal `cbt_soal_${examId}` & dokumen bundel tunggal di Firestore
   const snapshotCache = loadLocalCbtSnapshotCache();
@@ -3262,6 +3340,7 @@ export async function updateManualQuestionCbt(payload: {
   opsi: { A: string; B: string; C: string; D: string; E: string };
   kunci_jawaban: string[];
   bobot: number;
+  pembahasan?: string;
   createNewVersionIfDistributed?: boolean;
 }): Promise<QuestionItem> {
   const normalizedKeys = normalizeAnswerKeys(payload.kunci_jawaban);
@@ -3285,9 +3364,23 @@ export async function updateManualQuestionCbt(payload: {
   const hasDistributedResults = Boolean(
     snapshotCache?.results.some((r) => Number(r.exam_id) === Number(payload.examId))
   );
+
+  // If ONLY pembahasan changed while core stem/options/key/weight remained identical,
+  // update in-place keeping the original questionId so existing running/completed exams immediately show the explanation!
+  const isCoreQuestionIdentical =
+    existingTarget !== undefined &&
+    existingTarget.teks_soal.trim() === payload.teks_soal.trim() &&
+    existingTarget.tipe_soal === payload.tipe_soal &&
+    (existingTarget.data_opsi?.wacana || '').trim() === payload.wacana.trim() &&
+    JSON.stringify(existingTarget.data_opsi?.opsi || {}) === JSON.stringify(payload.opsi) &&
+    JSON.stringify([...(existingTarget.kunci_jawaban || [])].sort()) ===
+      JSON.stringify([...normalizedKeys].sort()) &&
+    Number(existingTarget.bobot || 2) === Number(payload.bobot || 2);
+
   const shouldCreateNewVersion =
     payload.createNewVersionIfDistributed !== false &&
     Boolean(existingTarget) &&
+    !isCoreQuestionIdentical &&
     (parentExam?.status_ujian === 'AKTIF' || hasDistributedResults);
 
   const nowIso = new Date().toISOString();
@@ -3325,6 +3418,7 @@ export async function updateManualQuestionCbt(payload: {
         ...(existingTarget.data_opsi || {}),
         wacana: payload.wacana.trim(),
         opsi: payload.opsi,
+        pembahasan: (payload.pembahasan || '').trim(),
       },
       kunci_jawaban: normalizedKeys,
       bobot: payload.bobot,
@@ -3375,6 +3469,7 @@ export async function updateManualQuestionCbt(payload: {
       ...(existingTarget?.data_opsi || {}),
       wacana: payload.wacana.trim(),
       opsi: payload.opsi,
+      pembahasan: (payload.pembahasan || '').trim(),
     },
     kunci_jawaban: normalizedKeys,
     bobot: payload.bobot,
@@ -3399,9 +3494,10 @@ export async function updateManualQuestionCbt(payload: {
 export async function uploadQuestionsCsvCbt(
   examId: number,
   csvText: string,
-  replaceExisting: boolean,
-  currentQuestions: QuestionItem[]
-): Promise<{ insertedCount: number; questions: QuestionItem[] }> {
+  replaceExisting: boolean | { mode?: 'smart_merge' | 'enrich_only' | 'replace' },
+  currentQuestions: QuestionItem[],
+  options?: { mode?: 'smart_merge' | 'enrich_only' | 'replace' }
+): Promise<{ insertedCount: number; updatedCount: number; questions: QuestionItem[] }> {
   const parsed = parseQuestionsCsv(csvText);
   if (parsed.rows.length === 0) {
     throw new Error(
@@ -3409,63 +3505,246 @@ export async function uploadQuestionsCsvCbt(
     );
   }
 
-  const apiRes = await safeApiJson<{
-    insertedCount: number;
-    questions: QuestionItem[];
-    error?: string;
-  }>('/api/questions/upload-csv', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ examId, csvText, replaceExisting }),
-  });
+  const uploadMode: 'smart_merge' | 'enrich_only' | 'replace' =
+    options?.mode ||
+    (typeof replaceExisting === 'boolean'
+      ? replaceExisting
+        ? 'replace'
+        : 'smart_merge'
+      : replaceExisting?.mode || 'smart_merge');
 
-  let insertedQuestions: QuestionItem[] = [];
+  const existingForExam = currentQuestions.filter(
+    (q) => Number(q.exam_id) === Number(examId) && !q.is_archived_version
+  );
+  const archivedForExam = currentQuestions.filter(
+    (q) => Number(q.exam_id) === Number(examId) && q.is_archived_version
+  );
 
-  if (apiRes.ok && apiRes.data?.questions) {
-    insertedQuestions = apiRes.data.questions;
-  } else {
+  // Mode 1: Replace All Existing Questions
+  if (uploadMode === 'replace') {
+    const apiRes = await safeApiJson<{
+      insertedCount: number;
+      questions: QuestionItem[];
+      error?: string;
+    }>('/api/questions/upload-csv', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ examId, csvText, replaceExisting: true }),
+    });
+
     const baseId = Date.now();
-    insertedQuestions = parsed.rows.map((row, idx) => ({
-      id: baseId + idx,
-      exam_id: examId,
-      teks_soal: row.teks_soal,
-      tipe_soal: row.jenis_soal,
-      data_opsi: {
-        id_soal_csv: row.id_soal,
-        wacana: row.wacana,
-        opsi: {
-          A: row.opsi_a,
-          B: row.opsi_b,
-          C: row.opsi_c,
-          D: row.opsi_d,
-          E: row.opsi_e,
+    const validRows = parsed.rows.filter((r) => r.teks_soal !== '[ENRICH_ONLY]');
+    const insertedQuestions: QuestionItem[] = validRows.map((row, idx) => {
+      const serverQ = apiRes.ok ? apiRes.data?.questions?.[idx] : undefined;
+      return {
+        id: serverQ?.id || baseId + idx,
+        exam_id: examId,
+        teks_soal: row.teks_soal,
+        tipe_soal: row.jenis_soal,
+        data_opsi: {
+          id_soal_csv: row.id_soal,
+          wacana: row.wacana,
+          opsi: {
+            A: row.opsi_a,
+            B: row.opsi_b,
+            C: row.opsi_c,
+            D: row.opsi_d,
+            E: row.opsi_e,
+          },
+          pembahasan: (row.pembahasan || '').trim(),
         },
-      },
-      kunci_jawaban: row.kunci_jawaban,
-      bobot: row.bobot,
-    }));
+        kunci_jawaban: row.kunci_jawaban,
+        bobot: row.bobot,
+      };
+    });
+
+    await syncExamQuestionsBundleToFirestore(examId, insertedQuestions);
+    await syncQuestionVaultToServer(insertedQuestions, examId);
+
+    if (db) {
+      await updateFirestorePulse(
+        `Upload massal ${insertedQuestions.length} soal CSV ke bundel ujian #${examId} [Q_EXM:${examId}]`
+      );
+    }
+
+    return {
+      insertedCount: insertedQuestions.length,
+      updatedCount: 0,
+      questions: insertedQuestions,
+    };
   }
 
-  const existingForExam = replaceExisting
-    ? []
-    : currentQuestions.filter((q) => Number(q.exam_id) === Number(examId));
-  const combinedForExam = [...existingForExam, ...insertedQuestions].sort(
+  // Mode 2 & 3: Smart Merge ('smart_merge') OR Enrich Existing Questions ('enrich_only')
+  // Preserves exact original Question IDs so running and completed student exams never break!
+  const normalizeCode = (s: string) =>
+    (s || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const normalizeStem = (s: string) =>
+    (s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const extractTrailingNumber = (code: string): number | null => {
+    const m = (code || '').trim().match(/^(?:SOAL|NO|NOMOR|Q|MANUAL)?[-_\s#.]*(\d+)$/i);
+    if (!m) return null;
+    const n = parseInt(m[1], 10);
+    return Number.isNaN(n) || n <= 0 ? null : n;
+  };
+
+  const sortedExisting = [...existingForExam]
+    .sort((a, b) => Number(a.id) - Number(b.id))
+    .map((q) => ({
+      ...q,
+      data_opsi: {
+        ...q.data_opsi,
+        opsi: { ...(q.data_opsi?.opsi || { A: '', B: '', C: '', D: '', E: '' }) },
+      },
+    }));
+
+  const matchedExistingIds = new Set<number>();
+  const newlyInserted: QuestionItem[] = [];
+  let updatedCount = 0;
+  const baseId = Date.now();
+
+  parsed.rows.forEach((row, idx) => {
+    const incomingCodeNorm = normalizeCode(row.id_soal);
+    const incomingSeqNum = extractTrailingNumber(row.id_soal);
+    const incomingStemNorm =
+      row.teks_soal && row.teks_soal !== '[ENRICH_ONLY]'
+        ? normalizeStem(row.teks_soal)
+        : '';
+
+    // 1. Exact id_soal_csv or Question ID match
+    let matchedQ = sortedExisting.find((q) => {
+      if (matchedExistingIds.has(Number(q.id))) return false;
+      const qCodeNorm = normalizeCode(q.data_opsi?.id_soal_csv || '');
+      const qIdNorm = normalizeCode(String(q.id));
+      return (
+        (incomingCodeNorm && qCodeNorm && incomingCodeNorm === qCodeNorm) ||
+        (incomingCodeNorm && incomingCodeNorm === qIdNorm)
+      );
+    });
+
+    // 2. Normalized teks_soal match
+    if (!matchedQ && incomingStemNorm) {
+      matchedQ = sortedExisting.find(
+        (q) =>
+          !matchedExistingIds.has(Number(q.id)) &&
+          normalizeStem(q.teks_soal) === incomingStemNorm
+      );
+    }
+
+    // 3. Sequence number match (e.g. SOAL-01 -> 1st question) when in 'enrich_only' mode or enrichment-only row
+    if (
+      !matchedQ &&
+      incomingSeqNum !== null &&
+      incomingSeqNum >= 1 &&
+      incomingSeqNum <= sortedExisting.length &&
+      (uploadMode === 'enrich_only' || row.teks_soal === '[ENRICH_ONLY]')
+    ) {
+      const candidateByIdx = sortedExisting[incomingSeqNum - 1];
+      if (candidateByIdx && !matchedExistingIds.has(Number(candidateByIdx.id))) {
+        matchedQ = candidateByIdx;
+      }
+    }
+
+    if (matchedQ) {
+      matchedExistingIds.add(Number(matchedQ.id));
+      const isEnrichOnlyRow =
+        row.teks_soal === '[ENRICH_ONLY]' || uploadMode === 'enrich_only';
+
+      if (!isEnrichOnlyRow) {
+        if (row.teks_soal && row.teks_soal !== '[ENRICH_ONLY]') {
+          matchedQ.teks_soal = row.teks_soal;
+        }
+        matchedQ.tipe_soal = row.jenis_soal;
+        if (row.wacana) {
+          matchedQ.data_opsi.wacana = row.wacana;
+        }
+        if (row.opsi_a && row.opsi_b) {
+          matchedQ.data_opsi.opsi = {
+            A: row.opsi_a,
+            B: row.opsi_b,
+            C: row.opsi_c || '',
+            D: row.opsi_d || '',
+            E: row.opsi_e || '',
+          };
+        }
+        if (row.kunci_jawaban && row.kunci_jawaban.length > 0) {
+          matchedQ.kunci_jawaban = row.kunci_jawaban;
+        }
+        if (row.bobot > 0) {
+          matchedQ.bobot = row.bobot;
+        }
+      }
+
+      if (row.pembahasan !== undefined && row.pembahasan.trim() !== '') {
+        matchedQ.data_opsi.pembahasan = row.pembahasan.trim();
+      }
+      if (isEnrichOnlyRow) {
+        if (row.wacana && !matchedQ.data_opsi.wacana) {
+          matchedQ.data_opsi.wacana = row.wacana;
+        }
+        if (
+          row.kunci_jawaban &&
+          row.kunci_jawaban.length > 0 &&
+          (!matchedQ.kunci_jawaban || matchedQ.kunci_jawaban.length === 0)
+        ) {
+          matchedQ.kunci_jawaban = row.kunci_jawaban;
+        }
+      }
+      updatedCount++;
+    } else if (uploadMode !== 'enrich_only' && row.teks_soal !== '[ENRICH_ONLY]') {
+      newlyInserted.push({
+        id: baseId + idx,
+        exam_id: examId,
+        teks_soal: row.teks_soal,
+        tipe_soal: row.jenis_soal,
+        data_opsi: {
+          id_soal_csv:
+            row.id_soal ||
+            `SOAL-${String(sortedExisting.length + newlyInserted.length + 1).padStart(2, '0')}`,
+          wacana: row.wacana,
+          opsi: {
+            A: row.opsi_a,
+            B: row.opsi_b,
+            C: row.opsi_c,
+            D: row.opsi_d,
+            E: row.opsi_e,
+          },
+          pembahasan: (row.pembahasan || '').trim(),
+        },
+        kunci_jawaban: row.kunci_jawaban,
+        bobot: row.bobot,
+      });
+    }
+  });
+
+  if (updatedCount === 0 && newlyInserted.length === 0) {
+    throw new Error(
+      uploadMode === 'enrich_only'
+        ? 'Tidak ada ID Soal / Pertanyaan pada file yang cocok dengan soal yang sudah ada di paket ini. Pastikan kode id_soal (misal SOAL-01) sesuai dengan soal di paket ujian.'
+        : 'Tidak ada soal baru atau pembaruan pembahasan yang dapat diproses.'
+    );
+  }
+
+  const combinedActive = [...sortedExisting, ...newlyInserted].sort(
+    (a, b) => Number(a.id) - Number(b.id)
+  );
+  const fullBundleList = [...combinedActive, ...archivedForExam].sort(
     (a, b) => Number(a.id) - Number(b.id)
   );
 
   // Simpan seluruh soal ujian ini sebagai 1 dokumen bundel tunggal (`questions/bundle_${examId}`) + cache lokal `cbt_soal_${examId}`
-  await syncExamQuestionsBundleToFirestore(examId, combinedForExam);
-  await syncQuestionVaultToServer(combinedForExam, examId);
+  await syncExamQuestionsBundleToFirestore(examId, fullBundleList);
+  await syncQuestionVaultToServer(fullBundleList, examId);
 
   if (db) {
     await updateFirestorePulse(
-      `Upload massal ${insertedQuestions.length} soal CSV ke bundel ujian #${examId} [Q_EXM:${examId}]`
+      `Pembaruan soal/pembahasan (${newlyInserted.length} baru, ${updatedCount} dilengkapi) pada bundel ujian #${examId} [Q_EXM:${examId}]`
     );
   }
 
   return {
-    insertedCount: insertedQuestions.length,
-    questions: insertedQuestions,
+    insertedCount: newlyInserted.length,
+    updatedCount,
+    questions: combinedActive,
   };
 }
 
@@ -3584,6 +3863,7 @@ export async function copyQuestionsToExamCbt(
         D: q.data_opsi?.opsi?.D || '',
         E: q.data_opsi?.opsi?.E || '',
       },
+      pembahasan: q.data_opsi?.pembahasan || '',
     },
     kunci_jawaban: q.kunci_jawaban,
     bobot: q.bobot || (q.tipe_soal === 'Kompleks' ? 3 : 2),

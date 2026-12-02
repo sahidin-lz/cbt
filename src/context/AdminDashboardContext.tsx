@@ -18,6 +18,8 @@ import {
   buildSemicolonCsv,
   generateStudentTemplateExcel,
   generateQuestionTemplateExcel,
+  generateExistingQuestionsEnrichmentExcel,
+  generateExistingQuestionsEnrichmentCsv,
   computeClassAnalytics,
   assignPackageVariantsToStudents,
   getEffectiveExamSessionToken,
@@ -41,6 +43,7 @@ import {
   fetchArchivedExamsCbt,
   restoreArchivedExamCbt,
   toggleExamStatusCbt,
+  updateExamPembahasanReleaseCbt,
   updateExamSessionTokenCbt,
   saveStudentCbt,
   uploadStudentsCsvCbt,
@@ -65,6 +68,7 @@ import {
   parseStudentsFromFile,
   generateWordQuestionTemplateTableDoc,
   generateWordQuestionTemplateNumberedDoc,
+  generateWordEnrichmentTemplateDoc,
   exportQuestionsToWordDoc,
   convertImageFileToInlineToken,
 } from '../utils/cbtFileParsers';
@@ -234,6 +238,17 @@ interface AdminDashboardContextValue extends AdminDashboardProps {
   setNewExamTokenSesi: React.Dispatch<React.SetStateAction<string>>;
   newExamTampilkanNilai: boolean;
   setNewExamTampilkanNilai: React.Dispatch<React.SetStateAction<boolean>>;
+  newExamModeRilisPembahasan: string;
+  setNewExamModeRilisPembahasan: React.Dispatch<React.SetStateAction<string>>;
+  newExamRilisPembahasan: boolean;
+  setNewExamRilisPembahasan: React.Dispatch<React.SetStateAction<boolean>>;
+  handleUpdateExamPembahasanRelease: (
+    exam: ExamItem,
+    updates: {
+      mode_rilis_pembahasan?: string;
+      rilis_pembahasan?: boolean;
+    }
+  ) => Promise<void>;
   newExamPengumuman: string;
   setNewExamPengumuman: React.Dispatch<React.SetStateAction<string>>;
   newExamMataPelajaran: string;
@@ -307,6 +322,8 @@ interface AdminDashboardContextValue extends AdminDashboardProps {
   setManualKunci: React.Dispatch<React.SetStateAction<string[]>>;
   manualBobot: string;
   setManualBobot: React.Dispatch<React.SetStateAction<string>>;
+  manualPembahasan: string;
+  setManualPembahasan: React.Dispatch<React.SetStateAction<string>>;
   editingQuestionId: number | null;
   isSavingQuestion: boolean;
   filterQuestionType: 'SEMUA' | 'PG' | 'Kompleks';
@@ -336,6 +353,10 @@ interface AdminDashboardContextValue extends AdminDashboardProps {
   setCsvText: React.Dispatch<React.SetStateAction<string>>;
   replaceExistingQuestions: boolean;
   setReplaceExistingQuestions: React.Dispatch<React.SetStateAction<boolean>>;
+  questionUploadMode: 'smart_merge' | 'enrich_only' | 'replace';
+  setQuestionUploadMode: React.Dispatch<
+    React.SetStateAction<'smart_merge' | 'enrich_only' | 'replace'>
+  >;
   quickExamTitle: string;
   setQuickExamTitle: React.Dispatch<React.SetStateAction<string>>;
   quickExamTingkat: string;
@@ -439,6 +460,9 @@ interface AdminDashboardContextValue extends AdminDashboardProps {
   handleDownloadQuestionTemplateExcel: () => void;
   handleDownloadWordTemplateTable: () => void;
   handleDownloadWordTemplateNumbered: () => void;
+  handleDownloadEnrichmentExcel: () => void;
+  handleDownloadEnrichmentWord: () => void;
+  handleDownloadEnrichmentCsv: () => void;
   handleExportQuestionsWord: () => void;
   handleInsertSnippetToManualField: (field: QuestionTargetField, snippet: string) => void;
   handleRemoveImagesFromManualField: (field: QuestionTargetField) => void;
@@ -652,6 +676,8 @@ export const AdminDashboardProvider: React.FC<
   const [newExamPengumuman, setNewExamPengumuman] = useState<string>('');
   const [newExamMataPelajaran, setNewExamMataPelajaran] = useState<string>('Sosiologi');
   const [newExamDistribusiMode, setNewExamDistribusiMode] = useState<string>('OTOMATIS_GANJIL_GENAP');
+  const [newExamModeRilisPembahasan, setNewExamModeRilisPembahasan] = useState<string>('TUNGGU_UJIAN_SELESAI');
+  const [newExamRilisPembahasan, setNewExamRilisPembahasan] = useState<boolean>(false);
   const [inlineTokenEditExamId, setInlineTokenEditExamId] = useState<number | null>(null);
   const [inlineTokenEditValue, setInlineTokenEditValue] = useState<string>('');
   const [isDistributingPackages, setIsDistributingPackages] = useState(false);
@@ -692,6 +718,7 @@ export const AdminDashboardProvider: React.FC<
   const [manualOpsiE, setManualOpsiE] = useState('');
   const [manualKunci, setManualKunci] = useState<string[]>(['A']);
   const [manualBobot, setManualBobot] = useState('2');
+  const [manualPembahasan, setManualPembahasan] = useState('');
   const [editingQuestionId, setEditingQuestionId] = useState<number | null>(null);
   const [isSavingQuestion, setIsSavingQuestion] = useState(false);
 
@@ -716,6 +743,9 @@ export const AdminDashboardProvider: React.FC<
 
   const [csvText, setCsvText] = useState('');
   const [replaceExistingQuestions, setReplaceExistingQuestions] = useState(false);
+  const [questionUploadMode, setQuestionUploadMode] = useState<
+    'smart_merge' | 'enrich_only' | 'replace'
+  >('smart_merge');
   const [quickExamTitle, setQuickExamTitle] = useState('Ujian CBT Sosiologi');
   const [quickExamTingkat, setQuickExamTingkat] = useState<string>('SEMUA');
   const [uploadStatus, setUploadStatus] = useState<{
@@ -1016,6 +1046,8 @@ export const AdminDashboardProvider: React.FC<
       pengumuman: newExamPengumuman.trim(),
       mata_pelajaran: newExamMataPelajaran.trim() || 'Sosiologi',
       distribusi_paket_mode: newExamDistribusiMode || 'OTOMATIS_GANJIL_GENAP',
+      mode_rilis_pembahasan: newExamModeRilisPembahasan || 'TUNGGU_UJIAN_SELESAI',
+      rilis_pembahasan: newExamRilisPembahasan,
     };
 
     try {
@@ -1042,6 +1074,8 @@ export const AdminDashboardProvider: React.FC<
         setNewExamPengumuman('');
         setNewExamMataPelajaran('Sosiologi');
         setNewExamDistribusiMode('OTOMATIS_GANJIL_GENAP');
+        setNewExamModeRilisPembahasan('TUNGGU_UJIAN_SELESAI');
+        setNewExamRilisPembahasan(false);
       } else {
         setExamFeedback(
           `Paket ujian "${savedExam.judul_ujian}" [${savedExam.mata_pelajaran} · ${savedExam.status_ujian || 'DRAF'}] berhasil dibuat dengan Token Sesi Ujian: ${savedExam.token_sesi}.`
@@ -1060,6 +1094,8 @@ export const AdminDashboardProvider: React.FC<
         setNewExamTokenSesi(generateExamToken());
         setNewExamTampilkanNilai(true);
         setNewExamPengumuman('');
+        setNewExamModeRilisPembahasan('TUNGGU_UJIAN_SELESAI');
+        setNewExamRilisPembahasan(false);
       }
       await onRefreshData();
       setIsUjianFormMinimized(true);
@@ -1094,14 +1130,44 @@ export const AdminDashboardProvider: React.FC<
       await toggleExamStatusCbt(exam, nextStatus);
       setExamFeedback(
         nextStatus === 'AKTIF'
-          ? `Sesi ujian "${exam.judul_ujian}" kini AKTIF! Token Sesi Ujian: ${getEffectiveExamSessionToken(exam)}. Siswa sudah bisa memilih ujian ini di menu Jadwal Ujian.`
+          ? `Sesi ujian "${exam.judul_ujian}" kini AKTIF! Token Sesi Ujian: ${getEffectiveExamSessionToken(exam)}. Selama ujian AKTIF (Mode 1), siswa yang selesai lebih awal melihat nilai akhir namun kunci & pembahasan tetap terkunci rapat.`
           : nextStatus === 'DRAF'
             ? `Sesi ujian "${exam.judul_ujian}" kini berstatus DRAF (Tersimpan di Bank Soal, siswa tidak bisa melihat).`
-            : `Sesi ujian "${exam.judul_ujian}" telah DITUTUP (Arsip).`
+            : `Sesi ujian "${exam.judul_ujian}" telah DITUTUP (SELESAI). Kunci jawaban & pembahasan kini otomatis terbuka serentak bagi siswa yang telah menyelesaikan ujian.`
       );
       await onRefreshData();
     } catch (err: any) {
       setExamFeedback(err.message || 'Gagal mengubah status ujian.');
+    }
+  };
+
+  const handleUpdateExamPembahasanRelease = async (
+    exam: ExamItem,
+    updates: {
+      mode_rilis_pembahasan?: string;
+      rilis_pembahasan?: boolean;
+    }
+  ) => {
+    setExamFeedback(null);
+    try {
+      const updated = await updateExamPembahasanReleaseCbt(exam, updates);
+      const modeLabel =
+        updated.mode_rilis_pembahasan === 'LANGSUNG_SETELAH_SUBMIT'
+          ? 'Mode 2 (Langsung Tampil Setelah Siswa Selesai)'
+          : updated.mode_rilis_pembahasan === 'KUNCI_PERMANEN'
+            ? 'Mode 3 (Kunci Permanen / Hanya Guru)'
+            : 'Mode 1 (Tunggu Seluruh Sesi Ujian Ditutup / Selesai)';
+      const sakelarLabel = updated.rilis_pembahasan
+        ? 'Sakelar Rilis Pembahasan: AKTIF (Terbuka ke Siswa)'
+        : 'Sakelar Rilis Pembahasan: Mengikuti Mode & Status Ujian';
+      setExamFeedback(
+        `Pengaturan rilis kunci & pembahasan untuk "${updated.judul_ujian}" diperbarui → ${modeLabel} · ${sakelarLabel}.`
+      );
+      await onRefreshData();
+    } catch (err: any) {
+      setExamFeedback(
+        err.message || 'Gagal memperbarui pengaturan rilis kunci & pembahasan.'
+      );
     }
   };
 
@@ -1570,6 +1636,7 @@ export const AdminDashboardProvider: React.FC<
     setManualOpsiD(q.data_opsi?.opsi?.D || '');
     setManualOpsiE(q.data_opsi?.opsi?.E || '');
     setManualKunci(q.kunci_jawaban?.length ? q.kunci_jawaban : ['A']);
+    setManualPembahasan(q.data_opsi?.pembahasan || '');
     setUploadStatus(null);
   };
 
@@ -1583,6 +1650,7 @@ export const AdminDashboardProvider: React.FC<
     setManualOpsiD('');
     setManualOpsiE('');
     setManualKunci(['A']);
+    setManualPembahasan('');
   };
 
   const handleAddManualQuestion = async (e: React.FormEvent) => {
@@ -1615,13 +1683,14 @@ export const AdminDashboardProvider: React.FC<
           },
           kunci_jawaban: manualKunci,
           bobot: Number(manualBobot) || (manualTipe === 'Kompleks' ? 3 : 2),
+          pembahasan: manualPembahasan,
         });
         const createdNewVersion = (updatedQuestion.version || 1) > 1;
         setUploadStatus({
           type: 'success',
           message: createdNewVersion
             ? `Versi soal baru (${updatedQuestion.version_label || `soal_v${updatedQuestion.version}`}) berhasil dibuat pada "${targetExam.judul_ujian}". Riwayat nilai ujian siswa sebelumnya tetap aman!`
-            : `Butir soal berhasil diperbarui pada paket "${targetExam.judul_ujian}".`,
+            : `Butir soal & pembahasan berhasil diperbarui pada paket "${targetExam.judul_ujian}".`,
         });
         setEditingQuestionId(null);
       } else {
@@ -1639,6 +1708,7 @@ export const AdminDashboardProvider: React.FC<
           },
           kunci_jawaban: manualKunci,
           bobot: Number(manualBobot) || (manualTipe === 'Kompleks' ? 3 : 2),
+          pembahasan: manualPembahasan,
         });
         setUploadStatus({
           type: 'success',
@@ -1653,6 +1723,7 @@ export const AdminDashboardProvider: React.FC<
       setManualOpsiD('');
       setManualOpsiE('');
       setManualKunci(['A']);
+      setManualPembahasan('');
       await onRefreshData();
     } catch (err: any) {
       setUploadStatus({
@@ -1723,18 +1794,30 @@ export const AdminDashboardProvider: React.FC<
 
     try {
       const targetExam = await ensureActiveExamForQuestions();
+      const effectiveMode = replaceExistingQuestions ? 'replace' : questionUploadMode;
       const outcome = await uploadQuestionsCsvCbt(
         targetExam.id,
         rawCsvContent,
-        replaceExistingQuestions,
-        questions
+        effectiveMode === 'replace',
+        questions,
+        { mode: effectiveMode }
       );
+      const updatedCount = outcome.updatedCount || 0;
+      const insertedCount = outcome.insertedCount || 0;
+      const detailParts: string[] = [];
+      if (insertedCount > 0) detailParts.push(`${insertedCount} soal baru ditambahkan`);
+      if (updatedCount > 0) detailParts.push(`${updatedCount} soal yang sudah ada dilengkapi pembahasannya`);
+      const summaryLabel =
+        detailParts.length > 0
+          ? detailParts.join(' & ')
+          : `${insertedCount} butir soal diproses`;
+
       const successMsg = `${
         sourceFileName ? `File "${sourceFileName}" langsung diupload: ` : ''
-      }Berhasil mengimpor ${outcome.insertedCount} butir soal ke paket "${targetExam.judul_ujian}" (${formatDistribusiLabel(
+      }Berhasil (${summaryLabel}) pada paket "${targetExam.judul_ujian}" (${formatDistribusiLabel(
         targetExam.target_tingkat,
         targetExam.target_kelas
-      )}). Detail seluruh soal ditampilkan lengkap di bawah.`;
+      )}). Detail seluruh soal & pembahasan ditampilkan lengkap di bawah.`;
       setUploadStatus({ type: 'success', message: successMsg });
       setBankSoalFeedback({ type: 'success', message: successMsg });
       setCsvText('');
@@ -1800,19 +1883,52 @@ export const AdminDashboardProvider: React.FC<
   };
 
   const handleDownloadSampleCsv = () => {
-    triggerBrowserDownload(SAMPLE_CSV_TEMPLATE, 'Template_Soal_CBT_Kolom_Terpisah.csv', 'text/csv;charset=utf-8;');
+    triggerBrowserDownload(SAMPLE_CSV_TEMPLATE, 'Template_Soal_dan_Pembahasan_CBT.csv', 'text/csv;charset=utf-8;');
   };
 
   const handleDownloadQuestionTemplateExcel = () => {
-    triggerBrowserDownload(generateQuestionTemplateExcel(), 'Template_Soal_CBT_11_Kolom.xls', 'application/vnd.ms-excel;charset=utf-8;');
+    triggerBrowserDownload(generateQuestionTemplateExcel(), 'Template_Soal_dan_Pembahasan_CBT_12_Kolom.xls', 'application/vnd.ms-excel;charset=utf-8;');
   };
 
   const handleDownloadWordTemplateTable = () => {
-    triggerBrowserDownload(generateWordQuestionTemplateTableDoc(), 'Template_Word_Tabel_Soal_CBT_Rumus_Gambar.doc', 'application/msword;charset=utf-8;');
+    triggerBrowserDownload(generateWordQuestionTemplateTableDoc(), 'Template_Word_Tabel_Soal_dan_Pembahasan_CBT.doc', 'application/msword;charset=utf-8;');
   };
 
   const handleDownloadWordTemplateNumbered = () => {
-    triggerBrowserDownload(generateWordQuestionTemplateNumberedDoc(), 'Template_Word_Nomor_Soal_CBT_Rumus_Gambar.doc', 'application/msword;charset=utf-8;');
+    triggerBrowserDownload(generateWordQuestionTemplateNumberedDoc(), 'Template_Word_Nomor_Soal_dan_Pembahasan_CBT.doc', 'application/msword;charset=utf-8;');
+  };
+
+  const handleDownloadEnrichmentExcel = () => {
+    const targetQuestions = currentExamQuestions.length > 0 ? currentExamQuestions : activeBankQuestions;
+    const examTitle = currentExam?.judul_ujian || 'Semua Paket Ujian CBT';
+    const examSlug = examTitle.replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 30);
+    triggerBrowserDownload(
+      generateExistingQuestionsEnrichmentExcel(examTitle, targetQuestions),
+      `Template_Pelengkap_Pembahasan_${examSlug}.xls`,
+      'application/vnd.ms-excel;charset=utf-8;'
+    );
+  };
+
+  const handleDownloadEnrichmentWord = () => {
+    const targetQuestions = currentExamQuestions.length > 0 ? currentExamQuestions : activeBankQuestions;
+    const examTitle = currentExam?.judul_ujian || 'Semua Paket Ujian CBT';
+    const examSlug = examTitle.replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 30);
+    triggerBrowserDownload(
+      generateWordEnrichmentTemplateDoc(examTitle, targetQuestions),
+      `Template_Word_Pelengkap_Pembahasan_${examSlug}.doc`,
+      'application/msword;charset=utf-8;'
+    );
+  };
+
+  const handleDownloadEnrichmentCsv = () => {
+    const targetQuestions = currentExamQuestions.length > 0 ? currentExamQuestions : activeBankQuestions;
+    const examTitle = currentExam?.judul_ujian || 'Semua Paket Ujian CBT';
+    const examSlug = examTitle.replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 30);
+    triggerBrowserDownload(
+      generateExistingQuestionsEnrichmentCsv(targetQuestions),
+      `Template_Pelengkap_Pembahasan_${examSlug}.csv`,
+      'text/csv;charset=utf-8;'
+    );
   };
 
   const handleExportQuestionsWord = () => {
@@ -1831,6 +1947,7 @@ export const AdminDashboardProvider: React.FC<
     else if (field === 'opsi_c') setManualOpsiC(appendWithSpace);
     else if (field === 'opsi_d') setManualOpsiD(appendWithSpace);
     else if (field === 'opsi_e') setManualOpsiE(appendWithSpace);
+    else if (field === 'pembahasan') setManualPembahasan(appendWithSpace);
   };
 
   const handleRemoveImagesFromManualField = (field: QuestionTargetField) => {
@@ -1842,6 +1959,7 @@ export const AdminDashboardProvider: React.FC<
     else if (field === 'opsi_c') setManualOpsiC(stripImg);
     else if (field === 'opsi_d') setManualOpsiD(stripImg);
     else if (field === 'opsi_e') setManualOpsiE(stripImg);
+    else if (field === 'pembahasan') setManualPembahasan(stripImg);
   };
 
   const handlePasteClipboardImage = async (
@@ -1887,12 +2005,13 @@ export const AdminDashboardProvider: React.FC<
         q.data_opsi?.opsi?.E || '',
         q.kunci_jawaban.join(','),
         q.bobot || (isKompleks ? 3 : 2),
+        q.data_opsi?.pembahasan || '',
         ex?.judul_ujian || `Ujian #${q.exam_id}`,
         logikaPenilaian,
       ];
     });
     const html = buildExcelHtmlTable(
-      'Bank Soal CBT',
+      'Bank Soal & Pembahasan CBT',
       [
         'id_soal',
         'jenis_soal',
@@ -1905,6 +2024,7 @@ export const AdminDashboardProvider: React.FC<
         'opsi_e',
         'kunci_jawaban',
         'bobot',
+        'pembahasan',
         'paket_ujian',
         'keterangan_logika_skor',
       ],
@@ -1932,10 +2052,11 @@ export const AdminDashboardProvider: React.FC<
         q.data_opsi?.opsi?.E || '',
         q.kunci_jawaban.join(','),
         q.bobot || (isKompleks ? 3 : 2),
+        q.data_opsi?.pembahasan || '',
       ];
     });
     const csvContent = buildSemicolonCsv(
-      ['id_soal', 'jenis_soal', 'wacana', 'teks_soal', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'opsi_e', 'kunci_jawaban', 'bobot'],
+      ['id_soal', 'jenis_soal', 'wacana', 'teks_soal', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'opsi_e', 'kunci_jawaban', 'bobot', 'pembahasan'],
       rows
     );
     const examSlug = (currentExam?.judul_ujian || 'Semua_Paket').replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 30);
@@ -2364,6 +2485,10 @@ export const AdminDashboardProvider: React.FC<
     setNewExamMataPelajaran,
     newExamDistribusiMode,
     setNewExamDistribusiMode,
+    newExamModeRilisPembahasan,
+    setNewExamModeRilisPembahasan,
+    newExamRilisPembahasan,
+    setNewExamRilisPembahasan,
     inlineTokenEditExamId,
     setInlineTokenEditExamId,
     inlineTokenEditValue,
@@ -2429,6 +2554,8 @@ export const AdminDashboardProvider: React.FC<
     setManualKunci,
     manualBobot,
     setManualBobot,
+    manualPembahasan,
+    setManualPembahasan,
     editingQuestionId,
     isSavingQuestion,
     filterQuestionType,
@@ -2456,6 +2583,8 @@ export const AdminDashboardProvider: React.FC<
     setCsvText,
     replaceExistingQuestions,
     setReplaceExistingQuestions,
+    questionUploadMode,
+    setQuestionUploadMode,
     quickExamTitle,
     setQuickExamTitle,
     quickExamTingkat,
@@ -2518,6 +2647,7 @@ export const AdminDashboardProvider: React.FC<
     handleSaveExam,
     handleUpdateExamSessionToken,
     handleToggleExamStatus,
+    handleUpdateExamPembahasanRelease,
     handleBatchDistributePackages,
     handleDeleteExam,
     handleClearBankSoalOnly,
@@ -2549,6 +2679,9 @@ export const AdminDashboardProvider: React.FC<
     handleDownloadQuestionTemplateExcel,
     handleDownloadWordTemplateTable,
     handleDownloadWordTemplateNumbered,
+    handleDownloadEnrichmentExcel,
+    handleDownloadEnrichmentWord,
+    handleDownloadEnrichmentCsv,
     handleExportQuestionsWord,
     handleInsertSnippetToManualField,
     handleRemoveImagesFromManualField,

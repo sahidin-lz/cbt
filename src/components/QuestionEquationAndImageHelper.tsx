@@ -24,7 +24,8 @@ export type QuestionTargetField =
   | 'opsi_b'
   | 'opsi_c'
   | 'opsi_d'
-  | 'opsi_e';
+  | 'opsi_e'
+  | 'pembahasan';
 
 interface QuestionEquationAndImageHelperProps {
   wacana: string;
@@ -34,6 +35,7 @@ interface QuestionEquationAndImageHelperProps {
   opsiC: string;
   opsiD: string;
   opsiE: string;
+  pembahasan?: string;
   onInsertToField: (field: QuestionTargetField, snippet: string) => void;
   onRemoveImagesFromField: (field: QuestionTargetField) => void;
 }
@@ -241,6 +243,7 @@ const FIELD_LABELS: { id: QuestionTargetField; label: string }[] = [
   { id: 'opsi_c', label: 'Opsi Jawaban C' },
   { id: 'opsi_d', label: 'Opsi Jawaban D' },
   { id: 'opsi_e', label: 'Opsi Jawaban E' },
+  { id: 'pembahasan', label: 'Pembahasan & Rasional Jawaban' },
 ];
 
 export const QuestionEquationAndImageHelper: React.FC<
@@ -253,6 +256,7 @@ export const QuestionEquationAndImageHelper: React.FC<
   opsiC,
   opsiD,
   opsiE,
+  pembahasan = '',
   onInsertToField,
   onRemoveImagesFromField,
 }) => {
@@ -337,7 +341,8 @@ export const QuestionEquationAndImageHelper: React.FC<
       opsiB.trim() ||
       opsiC.trim() ||
       opsiD.trim() ||
-      opsiE.trim()
+      opsiE.trim() ||
+      pembahasan.trim()
   );
 
   const countImagesInField = (val: string) => {
@@ -353,6 +358,7 @@ export const QuestionEquationAndImageHelper: React.FC<
     opsi_c: opsiC,
     opsi_d: opsiD,
     opsi_e: opsiE,
+    pembahasan,
   };
 
   const currentFieldImageCount = countImagesInField(fieldValueMap[targetField] || '');
@@ -658,6 +664,14 @@ export const QuestionEquationAndImageHelper: React.FC<
                   ) : null
                 )}
               </div>
+              {pembahasan.trim() && (
+                <div className="p-2.5 rounded-lg bg-emerald-50/80 border border-emerald-200 text-emerald-950">
+                  <div className="text-[10px] font-bold uppercase text-emerald-700 mb-1">
+                    Pratinjau Pembahasan &amp; Rasional Jawaban:
+                  </div>
+                  <MathAndTableRenderer content={pembahasan} />
+                </div>
+              )}
             </div>
           )}
         </div>

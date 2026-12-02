@@ -442,22 +442,33 @@ function parseCombinedIdAndJenisCell(
 }
 
 /**
- * Helper to parse combined "Kunci & Bobot" cell
+ * Helper to parse combined "Kunci, Bobot & Pembahasan" cell
  */
 function parseCombinedKunciAndBobotCell(rawCell: string): {
   rawKunci: string;
   bobot: number | null;
+  pembahasan?: string;
 } {
   if (!rawCell || !rawCell.trim()) {
     return { rawKunci: 'A', bobot: null };
   }
+  let workingText = rawCell.trim();
+  let pembahasan: string | undefined;
+  const pembahasanMatch = workingText.match(
+    /(?:^|\n|\|)\s*(?:pembahasan|penjelasan|ulasan|solusi|rasional)(?:\s+soal)?\s*[:=-]\s*([\s\S]*)$/i
+  );
+  if (pembahasanMatch) {
+    pembahasan = pembahasanMatch[1].trim();
+    workingText = workingText.slice(0, pembahasanMatch.index).trim();
+  }
+
   let bobot: number | null = null;
-  const bobotMatch = rawCell.match(/(?:bobot|poin|skor|nilai)\s*[:=-]?\s*(\d+)/i);
+  const bobotMatch = workingText.match(/(?:bobot|poin|skor|nilai)\s*[:=-]?\s*(\d+)/i);
   if (bobotMatch) {
     bobot = Number(bobotMatch[1]) || null;
   }
 
-  let kunciPart = rawCell
+  let kunciPart = workingText
     .replace(/(?:bobot|poin|skor|nilai)\s*[:=-]?\s*\d+/gi, '')
     .replace(/(?:kunci(?:\s+jawaban)?|jawaban(?:\s+benar)?|key)\s*[:=-]?/gi, '')
     .trim();
@@ -472,11 +483,11 @@ function parseCombinedKunciAndBobotCell(rawCell: string): {
     kunciPart = lines.slice(0, -1).join(' ');
   }
 
-  return { rawKunci: kunciPart.trim(), bobot };
+  return { rawKunci: kunciPart.trim(), bobot, pembahasan };
 }
 
 /**
- * Parses a 2D grid of cell values (from XLSX, HTML tables, Word 4-column Fit-Page tables, or 11-column tables) into CsvQuestionRow[]
+ * Parses a 2D grid of cell values (from XLSX, HTML tables, Word 4-column Fit-Page tables, or 11/12-column tables) into CsvQuestionRow[]
  */
 export function parseGridToQuestionRows(
   grid: (string | number | boolean | null | undefined)[][]
@@ -562,8 +573,20 @@ export function parseGridToQuestionRows(
       'kunci_bobot',
       'kunci_dan_bobot',
       'kunci_poin',
+      'kunci_bobot_pembahasan',
+      'kunci_dan_pembahasan',
     ],
     bobot: ['bobot', 'poin', 'skor', 'nilai', 'bobot_nilai', 'score', 'points', 'weight'],
+    pembahasan: [
+      'pembahasan',
+      'penjelasan',
+      'ulasan',
+      'solusi',
+      'rasional',
+      'diskusi',
+      'explanation',
+      'pembahasan_soal',
+    ],
   };
 
   for (let r = 0; r < Math.min(strGrid.length, 15); r++) {
@@ -586,8 +609,14 @@ export function parseGridToQuestionRows(
         t.includes('opsi') ||
         t.includes('pilihan')
     );
+    const hasPembahasan = normTokens.some(
+      (t) => HEADER_PATTERNS.pembahasan.includes(t) || t.includes('pembahasan')
+    );
+    const hasId = normTokens.some(
+      (t) => HEADER_PATTERNS.id_soal.includes(t) || t.includes('id_soal')
+    );
 
-    if (hasSoal || (hasKunci && hasOpsi)) {
+    if (hasSoal || (hasKunci && hasOpsi) || (hasId && hasPembahasan)) {
       headerIdx = r;
       normTokens.forEach((tok, idx) => {
         for (const [key, aliases] of Object.entries(HEADER_PATTERNS)) {
@@ -596,14 +625,32 @@ export function parseGridToQuestionRows(
           }
         }
         // Fuzzy fallback for compact 4-column Word headers
-        if (colMap.teks_soal === undefined && (tok.includes('pertanyaan') || tok.includes('soal')) && !tok.includes('no') && !tok.includes('id') && !tok.includes('jenis')) {
+        if (
+          colMap.teks_soal === undefined &&
+          (tok.includes('pertanyaan') || tok.includes('soal')) &&
+          !tok.includes('no') &&
+          !tok.includes('id') &&
+          !tok.includes('jenis') &&
+          !tok.includes('pembahasan')
+        ) {
           colMap.teks_soal = idx;
         }
-        if (colMap.opsi_gabungan === undefined && colMap.opsi_a === undefined && (tok.includes('pilihan') || tok.includes('opsi'))) {
+        if (
+          colMap.opsi_gabungan === undefined &&
+          colMap.opsi_a === undefined &&
+          (tok.includes('pilihan') || tok.includes('opsi'))
+        ) {
           colMap.opsi_gabungan = idx;
         }
         if (colMap.kunci_jawaban === undefined && tok.includes('kunci')) {
           colMap.kunci_jawaban = idx;
+        }
+        if (
+          colMap.pembahasan === undefined &&
+          (tok.includes('pembahasan') || tok.includes('penjelasan')) &&
+          !tok.includes('kunci')
+        ) {
+          colMap.pembahasan = idx;
         }
       });
       break;
@@ -628,6 +675,7 @@ export function parseGridToQuestionRows(
     let opsi_e = '';
     let rawKunci = '';
     let bobot = 2;
+    let pembahasan = '';
 
     // CASE 1: Compact 4-Column or 5-Column Word Table (with combined stacked options cell)
     const isCompactWordTableRow =
@@ -674,7 +722,7 @@ export function parseGridToQuestionRows(
       const rawKunciCell =
         colMap.kunci_jawaban !== undefined
           ? cells[colMap.kunci_jawaban] || ''
-          : cells[cells.length - 1] || '';
+          : cells[3] || cells[cells.length - 1] || '';
       const parsedKB = parseCombinedKunciAndBobotCell(rawKunciCell);
       rawKunci =
         parsedKB.rawKunci ||
@@ -684,19 +732,31 @@ export function parseGridToQuestionRows(
       } else if (colMap.bobot !== undefined && cells[colMap.bobot]) {
         bobot = Number(cells[colMap.bobot]) || (jenis_soal === 'Kompleks' ? 3 : 2);
       }
-    } else if (headerIdx >= 0 && colMap.teks_soal !== undefined) {
-      // CASE 2: Standard Header-Mapped Table (11-column Excel / Word / CSV)
+
+      const dedicatedPembahasan =
+        colMap.pembahasan !== undefined && colMap.pembahasan !== colMap.kunci_jawaban
+          ? cells[colMap.pembahasan] || ''
+          : '';
+      pembahasan = (dedicatedPembahasan || parsedKB.pembahasan || '').trim();
+    } else if (headerIdx >= 0 && (colMap.teks_soal !== undefined || colMap.pembahasan !== undefined)) {
+      // CASE 2: Standard Header-Mapped Table (11/12-column Excel / Word / CSV, or Enrichment Table)
       id_soal = colMap.id_soal !== undefined ? cells[colMap.id_soal] || '' : '';
       const rawJenis = colMap.jenis_soal !== undefined ? cells[colMap.jenis_soal] || '' : '';
       wacana = colMap.wacana !== undefined ? cells[colMap.wacana] || '' : '';
-      teks_soal = cells[colMap.teks_soal] || '';
+      teks_soal = colMap.teks_soal !== undefined ? cells[colMap.teks_soal] || '' : '';
       opsi_a = colMap.opsi_a !== undefined ? cells[colMap.opsi_a] || '' : '';
       opsi_b = colMap.opsi_b !== undefined ? cells[colMap.opsi_b] || '' : '';
       opsi_c = colMap.opsi_c !== undefined ? cells[colMap.opsi_c] || '' : '';
       opsi_d = colMap.opsi_d !== undefined ? cells[colMap.opsi_d] || '' : '';
       opsi_e = colMap.opsi_e !== undefined ? cells[colMap.opsi_e] || '' : '';
-      rawKunci = colMap.kunci_jawaban !== undefined ? cells[colMap.kunci_jawaban] || '' : '';
+      const rawKunciCell =
+        colMap.kunci_jawaban !== undefined ? cells[colMap.kunci_jawaban] || '' : '';
+      const parsedKB = parseCombinedKunciAndBobotCell(rawKunciCell);
+      rawKunci = parsedKB.rawKunci || rawKunciCell;
       const rawBobot = colMap.bobot !== undefined ? cells[colMap.bobot] || '' : '';
+      const rawPembahasan =
+        colMap.pembahasan !== undefined ? cells[colMap.pembahasan] || '' : '';
+      pembahasan = (rawPembahasan || parsedKB.pembahasan || '').trim();
 
       if (rawJenis.toLowerCase().includes('kompleks')) {
         jenis_soal = 'Kompleks';
@@ -704,6 +764,8 @@ export function parseGridToQuestionRows(
       if (rawBobot) {
         const num = Number(rawBobot);
         if (!isNaN(num) && num > 0) bobot = num;
+      } else if (parsedKB.bobot && parsedKB.bobot > 0) {
+        bobot = parsedKB.bobot;
       }
     } else {
       // CASE 3: Headerless positional table
@@ -720,6 +782,7 @@ export function parseGridToQuestionRows(
         opsi_e = cells[8];
         rawKunci = cells[9];
         if (cells[10]) bobot = Number(cells[10]) || (jenis_soal === 'Kompleks' ? 3 : 2);
+        if (cells[11]) pembahasan = cells[11].trim();
       } else if (cells.length >= 7) {
         if (cells.length >= 8 && !/^[A-E]$/i.test(cells[6])) {
           id_soal = cells[0];
@@ -749,7 +812,12 @@ export function parseGridToQuestionRows(
       }
     }
 
-    if (!teks_soal || (!opsi_a && !opsi_b)) {
+    const isEnrichmentOnlyRow =
+      Boolean(pembahasan) &&
+      Boolean(id_soal || teks_soal) &&
+      (!opsi_a || !opsi_b);
+
+    if ((!teks_soal && !isEnrichmentOnlyRow) || (!isEnrichmentOnlyRow && !opsi_a && !opsi_b)) {
       continue;
     }
 
@@ -765,7 +833,7 @@ export function parseGridToQuestionRows(
       id_soal: id_soal || `SOAL-${String(parsedRows.length + 1).padStart(2, '0')}`,
       jenis_soal,
       wacana,
-      teks_soal,
+      teks_soal: teks_soal || '[ENRICH_ONLY]',
       opsi_a,
       opsi_b,
       opsi_c,
@@ -773,6 +841,7 @@ export function parseGridToQuestionRows(
       opsi_e,
       kunci_jawaban: kunci_jawaban.length > 0 ? kunci_jawaban : ['A'],
       bobot,
+      pembahasan: pembahasan || undefined,
     });
   }
 
@@ -786,7 +855,7 @@ export function parseGridToQuestionRows(
 /**
  * Parses Word (.docx / .doc) or plain text formatted questions:
  * Supports inline images ([IMG:...]), LaTeX equations ($...$, $$...$$, [RUMUS:...]),
- * chemical formulas (\ce{...}), and superscripts/subscripts.
+ * chemical formulas (\ce{...}), superscripts/subscripts, and Pembahasan.
  */
 export function parseTextDocumentQuestions(rawText: string): {
   rows: CsvQuestionRow[];
@@ -815,17 +884,21 @@ export function parseTextDocumentQuestions(rawText: string): {
   let currentKunci: string[] = [];
   let currentBobot = 2;
   let currentTipe: 'PG' | 'Kompleks' = 'PG';
+  let currentPembahasan = '';
+  let isReadingPembahasan = false;
   let activeOpsiKey: 'A' | 'B' | 'C' | 'D' | 'E' | null = null;
 
   const pushCurrentQuestion = () => {
-    if (currentQuestionText.trim() && (currentOpsi.A || currentOpsi.B)) {
+    const hasOptions = Boolean(currentOpsi.A || currentOpsi.B);
+    const hasEnrichment = Boolean(currentPembahasan.trim() && (currentId || currentQuestionText.trim()));
+    if ((currentQuestionText.trim() && hasOptions) || hasEnrichment) {
       const keys = currentKunci.length > 0 ? currentKunci : ['A'];
       const isKompleks = currentTipe === 'Kompleks' || keys.length > 1;
       rows.push({
         id_soal: currentId || `SOAL-${String(rows.length + 1).padStart(2, '0')}`,
         jenis_soal: isKompleks ? 'Kompleks' : 'PG',
         wacana: currentWacana,
-        teks_soal: currentQuestionText.trim(),
+        teks_soal: currentQuestionText.trim() || '[ENRICH_ONLY]',
         opsi_a: currentOpsi.A.trim(),
         opsi_b: currentOpsi.B.trim(),
         opsi_c: currentOpsi.C.trim(),
@@ -833,6 +906,7 @@ export function parseTextDocumentQuestions(rawText: string): {
         opsi_e: currentOpsi.E.trim(),
         kunci_jawaban: keys,
         bobot: currentBobot || (isKompleks ? 3 : 2),
+        pembahasan: currentPembahasan.trim() || undefined,
       });
       currentWacana = '';
     }
@@ -843,6 +917,8 @@ export function parseTextDocumentQuestions(rawText: string): {
     currentKunci = [];
     currentBobot = 2;
     currentTipe = 'PG';
+    currentPembahasan = '';
+    isReadingPembahasan = false;
     activeOpsiKey = null;
   };
 
@@ -859,11 +935,15 @@ export function parseTextDocumentQuestions(rawText: string): {
       /^(?:wacana|stimulus|bacaan|teks\s+bacaan|narasi)\s*[:=-]\s*(.*)$/i
     );
     if (wacanaMatch) {
-      if (currentQuestionText && (currentOpsi.A || currentOpsi.B)) {
+      if (
+        (currentQuestionText && (currentOpsi.A || currentOpsi.B)) ||
+        (currentPembahasan && (currentId || currentQuestionText))
+      ) {
         pushCurrentQuestion();
       }
       currentWacana = wacanaMatch[1].trim();
       activeOpsiKey = null;
+      isReadingPembahasan = false;
       continue;
     }
 
@@ -879,23 +959,59 @@ export function parseTextDocumentQuestions(rawText: string): {
       continue;
     }
 
-    // Detect Question number like: "1.", "1)", "[1]", "No. 1", "Soal 1:"
+    // Detect Question number like: "1.", "1)", "[1]", "No. 1", "Soal 1:", "SOAL-01:"
     const qNumMatch = line.match(
-      /^(?:no(?:mor)?\.?|soal|pertanyaan)?\s*([0-9]{1,3})[\s.)\]:-]+\s*(.+)$/i
+      /^(?:(SOAL-[0-9]{1,4})|(?:no(?:mor)?\.?|soal|pertanyaan)?\s*([0-9]{1,3}))[\s.)\]:-]+\s*(.+)$/i
     );
     if (qNumMatch && !line.match(/^[A-Ea-e][\s.)\]:-]/)) {
       pushCurrentQuestion();
-      currentId = `SOAL-${qNumMatch[1].padStart(2, '0')}`;
-      currentQuestionText = qNumMatch[2].trim();
+      currentId = qNumMatch[1]
+        ? qNumMatch[1].toUpperCase()
+        : `SOAL-${qNumMatch[2].padStart(2, '0')}`;
+      currentQuestionText = qNumMatch[3].trim();
+      isReadingPembahasan = false;
       continue;
     }
 
-    // Detect Answer Key like: "Kunci: A", "Kunci Jawaban: B, C", "Jawaban: D", "Key: A"
+    // Detect Pembahasan / Penjelasan line like: "Pembahasan: ..."
+    const pembahasanMatch = line.match(
+      /^(?:pembahasan|penjelasan|ulasan|solusi|rasional)(?:\s+soal)?\s*[:=-]\s*(.*)$/i
+    );
+    if (pembahasanMatch) {
+      isReadingPembahasan = true;
+      activeOpsiKey = null;
+      const firstLine = pembahasanMatch[1].trim();
+      if (firstLine) {
+        currentPembahasan = currentPembahasan
+          ? `${currentPembahasan}\n${firstLine}`
+          : firstLine;
+      }
+      continue;
+    }
+
+    // Detect Answer Key like: "Kunci: A", "Kunci: A | Bobot: 2 | Pembahasan: ..."
     const keyMatch = line.match(
-      /^(?:kunci(?:\s+jawaban)?|jawaban(?:\s+benar)?|key|ans)\s*[:=-]\s*([A-Ea-e,\s;|/]+)/i
+      /^(?:kunci(?:\s+jawaban)?|jawaban(?:\s+benar)?|key|ans)\s*[:=-]\s*(.+)$/i
     );
     if (keyMatch) {
-      currentKunci = normalizeAnswerKeys(keyMatch[1]);
+      isReadingPembahasan = false;
+      let rawKeyRest = keyMatch[1];
+
+      const inlinePembahasan = rawKeyRest.match(
+        /(?:\||;)\s*(?:pembahasan|penjelasan|ulasan|solusi)\s*[:=-]?\s*(.+)$/i
+      );
+      if (inlinePembahasan) {
+        currentPembahasan = inlinePembahasan[1].trim();
+        rawKeyRest = rawKeyRest.slice(0, inlinePembahasan.index).trim();
+      }
+
+      const inlineBobot = rawKeyRest.match(/(?:bobot|skor|poin|nilai)\s*[:=-]?\s*([0-9]+)/i);
+      if (inlineBobot) {
+        currentBobot = Number(inlineBobot[1]) || 2;
+      }
+
+      const keyOnlyPart = rawKeyRest.split(/bobot|skor|poin|\|/i)[0];
+      currentKunci = normalizeAnswerKeys(keyOnlyPart);
       if (currentKunci.length > 1) {
         currentTipe = 'Kompleks';
         if (currentBobot <= 2) currentBobot = 3;
@@ -913,7 +1029,7 @@ export function parseTextDocumentQuestions(rawText: string): {
 
     // Detect Options like: "A. ...", "A) ...", "[A] ...", "*A. ..."
     const optMatch = line.match(/^([*]?)\s*([A-Ea-e])[\s.)\]:-]+\s*(.*)$/);
-    if (optMatch) {
+    if (optMatch && !isReadingPembahasan) {
       const isStarred = optMatch[1] === '*';
       const optLetter = optMatch[2].toUpperCase() as 'A' | 'B' | 'C' | 'D' | 'E';
       activeOpsiKey = optLetter;
@@ -924,8 +1040,10 @@ export function parseTextDocumentQuestions(rawText: string): {
       continue;
     }
 
-    // Continuation line (including standalone [IMG:...] or $$...$$ following a question or option)
-    if (activeOpsiKey) {
+    // Continuation line (including standalone [IMG:...] or $$...$$ following a question, option, or pembahasan)
+    if (isReadingPembahasan) {
+      currentPembahasan += (currentPembahasan ? '\n' : '') + line;
+    } else if (activeOpsiKey) {
       currentOpsi[activeOpsiKey] += (currentOpsi[activeOpsiKey] ? ' ' : '') + line;
     } else if (currentQuestionText) {
       currentQuestionText += '\n' + line;
@@ -947,7 +1065,7 @@ export function parseTextDocumentQuestions(rawText: string): {
  */
 export function buildQuestionsCsvText(rows: CsvQuestionRow[]): string {
   const header =
-    'id_soal;jenis_soal;wacana;teks_soal;opsi_a;opsi_b;opsi_c;opsi_d;opsi_e;kunci_jawaban;bobot';
+    'id_soal;jenis_soal;wacana;teks_soal;opsi_a;opsi_b;opsi_c;opsi_d;opsi_e;kunci_jawaban;bobot;pembahasan';
   const csvLines = rows.map((r) => {
     const escapeField = (val: string | number) => {
       const s = String(val || '');
@@ -968,6 +1086,7 @@ export function buildQuestionsCsvText(rows: CsvQuestionRow[]): string {
       escapeField(r.opsi_e || ''),
       escapeField(r.kunci_jawaban.join(',')),
       escapeField(r.bobot || 2),
+      escapeField(r.pembahasan || ''),
     ].join(';');
   });
 
@@ -1237,12 +1356,12 @@ export const SAMPLE_PHYSICS_DIAGRAM_DATA_URL =
  * so it NEVER juts out 11 columns horizontally and fits 100% cleanly on ONE single A4 Word page!
  */
 export function generateWordQuestionTemplateTableDoc(): string {
-  const colWidths = ['10%', '44%', '34%', '12%'];
+  const colWidths = ['10%', '40%', '28%', '22%'];
   const headers = [
     'No & Tipe',
     'Wacana & Pertanyaan Soal',
     'Pilihan Jawaban (A – E)',
-    'Kunci & Bobot',
+    'Kunci, Bobot & Pembahasan',
   ];
 
   const colgroupHtml = colWidths.map((w) => `<col style="width:${w};" width="${w}" />`).join('');
@@ -1262,7 +1381,7 @@ export function generateWordQuestionTemplateTableDoc(): string {
       xmlns="http://www.w3.org/TR/REC-html40">
 <head>
   <meta charset="utf-8" />
-  <title>Template Word Tabel Ringkas 4 Kolom (Fit 1 Halaman A4)</title>
+  <title>Template Word Tabel Ringkas 4 Kolom + Pembahasan (Fit 1 Halaman A4)</title>
   <!--[if gte mso 9]>
   <xml>
     <w:WordDocument>
@@ -1321,12 +1440,13 @@ export function generateWordQuestionTemplateTableDoc(): string {
 </head>
 <body>
 <div class="WordSection1">
-  <h1>TEMPLATE WORD TABEL RINGKAS 4 KOLOM (FIT 1 HALAMAN A4 — TIDAK MENJOROK)</h1>
+  <h1>TEMPLATE WORD TABEL RINGKAS 4 KOLOM + PEMBAHASAN (FIT 1 HALAMAN A4)</h1>
   <div class="guide">
     <strong>PETUNJUK CEPAT (MUDAH DIKETIK DI WORD &amp; FIT 1 HALAMAN A4 PORTRAIT):</strong><br/>
-    &bull; Tabel ini dirancang <strong>4 kolom proporsional</strong> (bukan 11 kolom ke samping) agar pas 1 halaman A4 dan sangat mudah diketik di Microsoft Word.<br/>
+    &bull; Tabel ini dirancang <strong>4 kolom proporsional</strong> agar pas 1 halaman A4 dan sangat mudah diketik di Microsoft Word.<br/>
     &bull; <strong>Kolom 2 (Wacana &amp; Pertanyaan):</strong> Awali bacaan dengan <code>Wacana: ...</code> lalu baris baru <code>Soal: ...</code> (boleh langsung <em>Copy-Paste</em> Gambar &amp; Rumus <code>$...$</code> / <code>\\ce{...}</code>).<br/>
-    &bull; <strong>Kolom 3 (Pilihan A–E):</strong> Ketik pilihan <code>A.</code> s/d <code>E.</code> berurutan ke bawah di dalam satu sel.
+    &bull; <strong>Kolom 3 (Pilihan A–E):</strong> Ketik pilihan <code>A.</code> s/d <code>E.</code> berurutan ke bawah di dalam satu sel.<br/>
+    &bull; <strong>Kolom 4 (Kunci, Bobot &amp; Pembahasan):</strong> Tuliskan <code>Kunci: A</code>, <code>Bobot: 2</code>, dan <code>Pembahasan: ...</code> (pembahasan aman disembunyikan saat ujian berlangsung dan tampil setelah siswa selesai).
   </div>
 
   <table class="cbt-fit-table" width="100%">
@@ -1349,7 +1469,7 @@ export function generateWordQuestionTemplateTableDoc(): string {
           D. $a = 8\\text{ m/s}^2$ dan $E_k = 256\\text{ J}$<br/>
           E. $a = 12\\text{ m/s}^2$ dan $E_k = 576\\text{ J}$
         </td>
-        <td ${tdStyle(3)}>Kunci: <strong>A</strong><br/>Bobot: 2</td>
+        <td ${tdStyle(3)}>Kunci: <strong>A</strong><br/>Bobot: 2<br/>Pembahasan: Percepatan $a = \\frac{F}{m} = \\frac{24}{4} = 6\\text{ m/s}^2$. Kecepatan saat $t=2\\text{ s}$ adalah $v = a \\cdot t = 12\\text{ m/s}$, sehingga $E_k = \\frac{1}{2}(4)(12)^2 = 288\\text{ J}$.</td>
       </tr>
       <tr>
         <td ${tdStyle(0)}><strong>MAT-02</strong><br/>PG</td>
@@ -1364,7 +1484,7 @@ export function generateWordQuestionTemplateTableDoc(): string {
           D. $16$<br/>
           E. $18$
         </td>
-        <td ${tdStyle(3)}>Kunci: <strong>B</strong><br/>Bobot: 2</td>
+        <td ${tdStyle(3)}>Kunci: <strong>B</strong><br/>Bobot: 2<br/>Pembahasan: Anti-turunan dari $3x^2 - 4x + 1$ adalah $[x^3 - 2x^2 + x]_{1}^{3} = (27 - 18 + 3) - (1 - 2 + 1) = 12 - 0 = 12$.</td>
       </tr>
       <tr>
         <td ${tdStyle(0)}><strong>KIM-03</strong><br/>PG</td>
@@ -1379,7 +1499,7 @@ export function generateWordQuestionTemplateTableDoc(): string {
           D. $K_c = \\frac{2[\\text{NH}_3]}{[\\text{N}_2] + 3[\\text{H}_2]}$<br/>
           E. $K_c = [\\text{NH}_3]^2 [\\text{N}_2] [\\text{H}_2]^3$
         </td>
-        <td ${tdStyle(3)}>Kunci: <strong>A</strong><br/>Bobot: 2</td>
+        <td ${tdStyle(3)}>Kunci: <strong>A</strong><br/>Bobot: 2<br/>Pembahasan: Tetapan kesetimbangan $K_c$ adalah hasil kali konsentrasi produk dipangkatkan koefisiennya dibagi hasil kali konsentrasi reaktan dipangkatkan koefisiennya: $K_c = \\frac{[\\text{NH}_3]^2}{[\\text{N}_2][\\text{H}_2]^3}$.</td>
       </tr>
       <tr>
         <td ${tdStyle(0)}><strong>SOS-04</strong><br/>Kompleks</td>
@@ -1394,7 +1514,7 @@ export function generateWordQuestionTemplateTableDoc(): string {
           D. Munculnya ekosistem ekonomi kreatif berbasis digital UMKM<br/>
           E. Meningkatnya disorganisasi sosial akibat hoaks
         </td>
-        <td ${tdStyle(3)}>Kunci: <strong>A, B, D</strong><br/>Bobot: 3</td>
+        <td ${tdStyle(3)}>Kunci: <strong>A, B, D</strong><br/>Bobot: 3<br/>Pembahasan: Dampak positif modernisasi teknologi informasi mencakup akses pendidikan daring (A), efisiensi komunikasi lintas wilayah (B), dan tumbuhnya ekonomi kreatif digital UMKM (D).</td>
       </tr>
     </tbody>
   </table>
@@ -1405,7 +1525,7 @@ export function generateWordQuestionTemplateTableDoc(): string {
 
 /**
  * Generates a Microsoft Word (.doc) Template using the Standard Numbered Question Format
- * (1. Pertanyaan... A. ... B. ... Kunci: A) strictly fitted to a single A4 Portrait page.
+ * (1. Pertanyaan... A. ... B. ... Kunci: A | Bobot: 2 | Pembahasan: ...) strictly fitted to a single A4 Portrait page.
  */
 export function generateWordQuestionTemplateNumberedDoc(): string {
   return `<!DOCTYPE html>
@@ -1414,7 +1534,7 @@ export function generateWordQuestionTemplateNumberedDoc(): string {
       xmlns="http://www.w3.org/TR/REC-html40">
 <head>
   <meta charset="utf-8" />
-  <title>Template Word Soal Bernomor CBT (Fit 1 Halaman A4)</title>
+  <title>Template Word Soal Bernomor + Pembahasan CBT (Fit 1 Halaman A4)</title>
   <!--[if gte mso 9]>
   <xml>
     <w:WordDocument>
@@ -1472,11 +1592,11 @@ export function generateWordQuestionTemplateNumberedDoc(): string {
 </head>
 <body>
 <div class="WordSection1">
-  <h1>TEMPLATE WORD SOAL BERNOMOR (FIT 1 HALAMAN A4 PORTRAIT) — BANK SOAL CBT</h1>
+  <h1>TEMPLATE WORD SOAL BERNOMOR + PEMBAHASAN (FIT 1 HALAMAN A4) — BANK SOAL CBT</h1>
   <div class="guide">
-    <strong>PETUNJUK PENULISAN SOAL BERNOMOR DI WORD (FIT 1 HALAMAN A4):</strong><br/>
-    &bull; Awali soal dengan nomor (<code>1.</code>, <code>2.</code>, dst.), diikuti pilihan <code>A.</code> s/d <code>E.</code>, lalu <code>Kunci: A</code> (atau <code>Kunci: A, B, D</code>) dan <code>Bobot: 2</code>.<br/>
-    &bull; Bebas menyisipkan <strong>Gambar (Copy-Paste)</strong> dan <strong>Rumus Matematika/Fisika/Kimia</strong> (<code>$...$</code> atau <code>\\ce{...}</code>).
+    <strong>PETUNJUK PENULISAN SOAL BERNOMOR &amp; PEMBAHASAN DI WORD (FIT 1 HALAMAN A4):</strong><br/>
+    &bull; Awali soal dengan nomor (<code>1.</code>, <code>2.</code>, dst.), diikuti pilihan <code>A.</code> s/d <code>E.</code>, lalu <code>Kunci: A</code> (atau <code>Kunci: A, B, D</code>), <code>Bobot: 2</code>, dan <code>Pembahasan: ...</code>.<br/>
+    &bull; Bebas menyisipkan <strong>Gambar (Copy-Paste)</strong> dan <strong>Rumus Matematika/Fisika/Kimia</strong> (<code>$...$</code> atau <code>\\ce{...}</code>) pada soal, opsi, maupun pembahasan.
   </div>
 
   <p>Wacana: Perhatikan diagram balok bermassa $m = 4\text{ kg}$ yang ditarik gaya mendatar $F = 24\text{ N}$ di atas bidang datar licin berikut:</p>
@@ -1487,7 +1607,8 @@ export function generateWordQuestionTemplateNumberedDoc(): string {
   <p>C. $a = 6\text{ m/s}^2$ dan $E_k = 144\text{ J}$</p>
   <p>D. $a = 8\text{ m/s}^2$ dan $E_k = 256\text{ J}$</p>
   <p>E. $a = 12\text{ m/s}^2$ dan $E_k = 576\text{ J}$</p>
-  <p class="q-spacer">Kunci: A | Bobot: 2</p>
+  <p>Kunci: A | Bobot: 2</p>
+  <p class="q-spacer">Pembahasan: Berdasarkan Hukum II Newton, $a = \frac{F}{m} = \frac{24}{4} = 6\text{ m/s}^2$. Setelah $t = 2\text{ s}$, kecepatan balok $v = a \cdot t = 12\text{ m/s}$, sehingga $E_k = \frac{1}{2}(4)(12)^2 = 288\text{ J}$.</p>
 
   <p>Wacana: Diketahui rumus kuadrat $x_{1,2} = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$ dan operasi kalkulus dasar.</p>
   <p>2. Nilai dari integral tentu $\int_{1}^{3} (3x^2 - 4x + 1)\,dx$ adalah...</p>
@@ -1496,7 +1617,8 @@ export function generateWordQuestionTemplateNumberedDoc(): string {
   <p>C. $14$</p>
   <p>D. $16$</p>
   <p>E. $18$</p>
-  <p class="q-spacer">Kunci: B | Bobot: 2</p>
+  <p>Kunci: B | Bobot: 2</p>
+  <p class="q-spacer">Pembahasan: Hasil integral tak tentunya adalah $[x^3 - 2x^2 + x]_{1}^{3} = (27 - 18 + 3) - (1 - 2 + 1) = 12 - 0 = 12$.</p>
 
   <p>Wacana: Reaksi kesetimbangan pembentukan gas amonia: $\ce{N2(g) + 3H2(g) <=> 2NH3(g)}$ dengan $\Delta H = -92\text{ kJ/mol}$.</p>
   <p>3. Ungkapan tetapan kesetimbangan konsentrasi $K_c$ yang tepat untuk reaksi di atas adalah...</p>
@@ -1505,7 +1627,8 @@ export function generateWordQuestionTemplateNumberedDoc(): string {
   <p>C. $K_c = \frac{[\text{NH}_3]}{[\text{N}_2][\text{H}_2]}$</p>
   <p>D. $K_c = \frac{2[\text{NH}_3]}{[\text{N}_2] + 3[\text{H}_2]}$</p>
   <p>E. $K_c = [\text{NH}_3]^2 [\text{N}_2] [\text{H}_2]^3$</p>
-  <p class="q-spacer">Kunci: A | Bobot: 2</p>
+  <p>Kunci: A | Bobot: 2</p>
+  <p class="q-spacer">Pembahasan: Tetapan kesetimbangan konsentrasi $K_c$ merupakan perbandingan konsentrasi produk dipangkatkan koefisien dibagi konsentrasi reaktan dipangkatkan koefisien: $K_c = \frac{[\text{NH}_3]^2}{[\text{N}_2][\text{H}_2]^3}$.</p>
 
   <p>Wacana: Transformasi digital mempercepat perubahan sosial di masyarakat perkotaan maupun perdesaan.</p>
   <p>4. Manakah di antara pernyataan berikut yang merupakan dampak positif modernisasi teknologi informasi? (Pilih lebih dari satu jawaban benar)</p>
@@ -1515,6 +1638,163 @@ export function generateWordQuestionTemplateNumberedDoc(): string {
   <p>D. Munculnya ekosistem ekonomi kreatif berbasis digital bagi UMKM</p>
   <p>E. Meningkatnya disorganisasi sosial akibat hoaks</p>
   <p>Kunci: A, B, D | Bobot: 3</p>
+  <p>Pembahasan: Dampak positif modernisasi teknologi informasi meliputi akses literasi ilmiah daring (A), efisiensi komunikasi lintas wilayah (B), serta tumbuhnya ekonomi kreatif berbasis digital bagi UMKM (D).</p>
+</div>
+</body>
+</html>`;
+}
+
+/**
+ * Generates a Microsoft Word (.doc) Enrichment Template pre-populated with all existing questions of an exam package
+ * so teachers can easily fill in or update "Pembahasan:" for running or completed exams without changing question IDs.
+ */
+export function generateWordEnrichmentTemplateDoc(
+  examTitle: string,
+  questionsList: QuestionItem[]
+): string {
+  const colWidths = ['11%', '39%', '26%', '24%'];
+  const headers = [
+    'No & Tipe',
+    'Wacana & Pertanyaan Soal',
+    'Pilihan Jawaban (A – E)',
+    'Kunci, Bobot & Pembahasan',
+  ];
+
+  const colgroupHtml = colWidths.map((w) => `<col style="width:${w};" width="${w}" />`).join('');
+  const thHtml = headers
+    .map(
+      (h, i) =>
+        `<th width="${colWidths[i]}" style="width:${colWidths[i]}; background-color:#065f46; color:#ffffff; font-weight:bold; border:1px solid #047857; padding:4pt 5pt; text-align:left; font-size:9pt; word-wrap:break-word; overflow-wrap:break-word;">${h}</th>`
+    )
+    .join('');
+
+  const tdStyle = (idx: number) =>
+    `width="${colWidths[idx]}" style="width:${colWidths[idx]}; border:1px solid #94a3b8; padding:4pt 5pt; vertical-align:top; font-size:9pt; line-height:1.35; word-wrap:break-word; overflow-wrap:break-word; word-break:break-word;"`;
+
+  const formatForWordHtml = (text: string | undefined | null) => {
+    if (!text) return '';
+    return String(text)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/&lt;(sup|sub)&gt;([\s\S]*?)&lt;\/\1&gt;/gi, '<$1>$2</$1>')
+      .replace(
+        /\[IMG:([^\]]+)\]/g,
+        '<br/><img src="$1" alt="Gambar Soal" width="160" style="width:160px; height:auto; max-width:100%;" /><br/>'
+      )
+      .replace(/\n/g, '<br/>');
+  };
+
+  const rowsHtml =
+    questionsList.length > 0
+      ? questionsList
+          .map((q, idx) => {
+            const idSoal =
+              q.data_opsi?.id_soal_csv || `SOAL-${String(idx + 1).padStart(2, '0')}`;
+            const isKompleks = q.tipe_soal === 'Kompleks' || q.kunci_jawaban.length > 1;
+            const wacanaHtml = q.data_opsi?.wacana
+              ? `Wacana: ${formatForWordHtml(q.data_opsi.wacana)}<br/>Soal: `
+              : 'Soal: ';
+            const opsiLines = (['A', 'B', 'C', 'D', 'E'] as const)
+              .filter((k) => Boolean(q.data_opsi?.opsi?.[k]))
+              .map((k) => `${k}. ${formatForWordHtml(q.data_opsi?.opsi?.[k] || '')}`)
+              .join('<br/>');
+            const pembahasanHtml = formatForWordHtml(q.data_opsi?.pembahasan || '');
+
+            return `<tr>
+        <td ${tdStyle(0)}><strong>${idSoal}</strong><br/>${isKompleks ? 'Kompleks' : 'PG'}</td>
+        <td ${tdStyle(1)}>${wacanaHtml}${formatForWordHtml(q.teks_soal)}</td>
+        <td ${tdStyle(2)}>${opsiLines}</td>
+        <td ${tdStyle(3)}>Kunci: <strong>${q.kunci_jawaban.join(', ')}</strong><br/>Bobot: ${
+              q.bobot || (isKompleks ? 3 : 2)
+            }<br/>Pembahasan: ${pembahasanHtml}</td>
+      </tr>`;
+          })
+          .join('\n')
+      : `<tr>
+        <td ${tdStyle(0)}><strong>SOAL-01</strong><br/>PG</td>
+        <td ${tdStyle(1)}>Soal: Paket ujian "${examTitle}" belum memiliki soal.</td>
+        <td ${tdStyle(2)}>A. Opsi A<br/>B. Opsi B<br/>C. Opsi C<br/>D. Opsi D</td>
+        <td ${tdStyle(3)}>Kunci: <strong>A</strong><br/>Bobot: 2<br/>Pembahasan: Tuliskan pembahasan di sini...</td>
+      </tr>`;
+
+  return `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta charset="utf-8" />
+  <title>Template Pelengkap Pembahasan Soal — ${examTitle}</title>
+  <!--[if gte mso 9]>
+  <xml>
+    <w:WordDocument>
+      <w:View>Print</w:View>
+      <w:Zoom>100</w:Zoom>
+      <w:DoNotOptimizeForBrowser/>
+    </w:WordDocument>
+  </xml>
+  <![endif]-->
+  <style>
+    @page WordSection1 {
+      size: 595.3pt 841.9pt;
+      mso-page-orientation: portrait;
+      margin: 28.35pt 28.35pt 28.35pt 28.35pt;
+    }
+    div.WordSection1 {
+      page: WordSection1;
+      width: 100%;
+    }
+    body {
+      font-family: Calibri, Arial, sans-serif;
+      font-size: 9pt;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+    }
+    h1 {
+      font-size: 11.5pt;
+      color: #065f46;
+      margin: 0 0 4pt 0;
+    }
+    .guide {
+      background: #ecfdf5;
+      border: 1px solid #6ee7b7;
+      padding: 5pt 7pt;
+      margin-bottom: 6pt;
+      font-size: 8.5pt;
+      line-height: 1.3;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    table.cbt-fit-table {
+      border-collapse: collapse;
+      width: 100.0%;
+      max-width: 100.0%;
+      table-layout: fixed;
+      mso-table-layout-alt: fixed;
+      mso-FitToPage: yes;
+      font-size: 9pt;
+    }
+  </style>
+</head>
+<body>
+<div class="WordSection1">
+  <h1>TEMPLATE PELENGKAP PEMBAHASAN SOAL YANG SUDAH ADA — ${examTitle} (${questionsList.length} Butir)</h1>
+  <div class="guide">
+    <strong>PETUNJUK MELENGKAPI PEMBAHASAN UNTUK UJIAN YANG SEDANG BERJALAN / SUDAH ADA:</strong><br/>
+    &bull; Tabel ini sudah terisi dengan <strong>seluruh soal asli</strong> pada paket <strong>${examTitle}</strong> beserta kode <strong>No &amp; Tipe</strong>-nya.<br/>
+    &bull; Silakan lengkapi bagian <code>Pembahasan: ...</code> pada kolom ke-4 di setiap baris soal (boleh menyisipkan rumus atau gambar).<br/>
+    &bull; <strong>Jangan mengubah kode ID Soal di kolom pertama</strong> agar ketika dokumen ini disimpan (<code>.docx</code>) dan diunggah kembali, sistem langsung memperbarui pembahasan soal tanpa mengubah ID soal maupun nilai siswa yang sedang/sudah ujian.
+  </div>
+  <table class="cbt-fit-table" width="100%">
+    <colgroup>${colgroupHtml}</colgroup>
+    <thead>
+      <tr>${thHtml}</tr>
+    </thead>
+    <tbody>
+      ${rowsHtml}
+    </tbody>
+  </table>
 </div>
 </body>
 </html>`;
@@ -1528,12 +1808,12 @@ export function exportQuestionsToWordDoc(
   examTitle: string,
   questionsList: QuestionItem[]
 ): string {
-  const colWidths = ['10%', '44%', '34%', '12%'];
+  const colWidths = ['10%', '40%', '28%', '22%'];
   const headers = [
     'No & Tipe',
     'Wacana & Pertanyaan Soal',
     'Pilihan Jawaban (A – E)',
-    'Kunci & Bobot',
+    'Kunci, Bobot & Pembahasan',
   ];
 
   const colgroupHtml = colWidths.map((w) => `<col style="width:${w};" width="${w}" />`).join('');
@@ -1572,12 +1852,15 @@ export function exportQuestionsToWordDoc(
         .filter((k) => Boolean(q.data_opsi?.opsi?.[k]))
         .map((k) => `${k}. ${formatForWordHtml(q.data_opsi?.opsi?.[k] || '')}`)
         .join('<br/>');
+      const pembahasanHtml = q.data_opsi?.pembahasan
+        ? `<br/>Pembahasan: ${formatForWordHtml(q.data_opsi.pembahasan)}`
+        : '<br/>Pembahasan: ';
 
       return `<tr>
         <td ${tdStyle(0)}><strong>${idSoal}</strong><br/>${isKompleks ? 'Kompleks' : 'PG'}</td>
         <td ${tdStyle(1)}>${wacanaHtml}${formatForWordHtml(q.teks_soal)}</td>
         <td ${tdStyle(2)}>${opsiLines}</td>
-        <td ${tdStyle(3)}>Kunci: <strong>${q.kunci_jawaban.join(', ')}</strong><br/>Bobot: ${q.bobot || (isKompleks ? 3 : 2)}</td>
+        <td ${tdStyle(3)}>Kunci: <strong>${q.kunci_jawaban.join(', ')}</strong><br/>Bobot: ${q.bobot || (isKompleks ? 3 : 2)}${pembahasanHtml}</td>
       </tr>`;
     })
     .join('\n');

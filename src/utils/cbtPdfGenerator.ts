@@ -13,6 +13,8 @@ import {
   getEffectiveMataPelajaran,
   getStudentAbsenInfoInClass,
   resolveStudentExamPackagesBySubject,
+  canStudentAccessExamPembahasan,
+  getStudentPembahasanLockInfo,
 } from './cbtLogic';
 
 export interface TokenCardPdfOptions {
@@ -41,6 +43,7 @@ export interface SingleStudentResultPdfParams {
   submittedAt?: string;
   questions?: QuestionItem[];
   studentAnswers?: Record<string, string[]>;
+  includeQuestionDetails?: boolean;
 }
 
 export interface StudentSubjectTokenInfo {
@@ -1760,65 +1763,87 @@ export function downloadSingleStudentResultPdf(
       recY += Math.min(wrapped.length, 2) * 4 + 1.5;
     });
   } else {
-    // Summary Verification Box when AI Evaluation has not been generated yet
+    const hasRealKeys = questions.some(
+      (q) => Array.isArray(q.kunci_jawaban) && q.kunci_jawaban.length > 0
+    );
+    const allowQuestionDetails =
+      (params.includeQuestionDetails ??
+        canStudentAccessExamPembahasan(exam, true)) &&
+      hasRealKeys;
+
     const evalSummary =
-      questions.length > 0
+      allowQuestionDetails && questions.length > 0
         ? calculateExamScore(questions, studentAnswers)
         : null;
+    const totalQCount = totalQuestions || questions.length || 40;
+    const estBenar = Math.round((Math.max(0, Math.min(100, score)) / 100) * totalQCount);
+    const estSalah = Math.max(0, totalQCount - estBenar);
     const fullRightCount = evalSummary
       ? evalSummary.breakdown.filter((b) => b.status === 'Benar Penuh').length
-      : 0;
+      : estBenar;
     const partialRightCount = evalSummary
       ? evalSummary.breakdown.filter((b) => b.status === 'Benar Sebagian')
           .length
       : 0;
     const wrongOrEmptyCount = evalSummary
       ? evalSummary.breakdown.filter((b) => b.status === 'Salah').length
-      : 0;
+      : estSalah;
+    const tingkatKelas = extractTingkatFromKelas(student.kelas);
+    const kkmStandar =
+      tingkatKelas === '12' ? 78 : tingkatKelas === '11' ? 76 : 75;
+    const statusKkmLabel =
+      score >= kkmStandar ? `LULUS / TUNTAS (KKM ${kkmStandar})` : `REMEDIAL / BELUM TUNTAS (KKM ${kkmStandar})`;
 
     doc.setFillColor(248, 250, 252);
     doc.setDrawColor(203, 213, 225);
-    doc.roundedRect(marginX, y, contentWidth, 38, 2, 2, 'FD');
+    doc.roundedRect(marginX, y, contentWidth, 42, 2, 2, 'FD');
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
     doc.setTextColor(30, 58, 138);
     doc.text(
-      'RINGKASAN CAPAIAN BUTIR SOAL & BUKTI HASIL UJIAN CBT',
+      allowQuestionDetails
+        ? 'RINGKASAN CAPAIAN BUTIR SOAL & BUKTI HASIL UJIAN CBT'
+        : 'KARTU BUKTI PENYELESAIAN UJIAN & RINGKASAN NILAI AKHIR CBT',
       marginX + 5,
       y + 7.5
     );
 
-    if (evalSummary) {
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8);
-      doc.setTextColor(6, 95, 70);
-      doc.text(
-        `Benar Penuh: ${fullRightCount} Soal`,
-        marginX + 5,
-        y + 14.5
-      );
-      doc.setTextColor(180, 83, 9);
-      doc.text(
-        `Benar Sebagian (PGK): ${partialRightCount} Soal`,
-        marginX + 52,
-        y + 14.5
-      );
-      doc.setTextColor(190, 18, 60);
-      doc.text(
-        `Salah / Kosong: ${wrongOrEmptyCount} Soal`,
-        marginX + 114,
-        y + 14.5
-      );
-    }
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.8);
-    doc.setTextColor(71, 85, 105);
-    const noteLines = doc.splitTextToSize(
-      'Dokumen ini merupakan bukti resmi penyelesaian ujian CBT beserta rincian lengkap lembar jawaban siswa per butir soal di halaman berikutnya agar siswa dapat mempelajari kembali letak jawaban benar maupun konsep yang masih keliru.',
-      contentWidth - 10
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(6, 95, 70);
+    doc.text(
+      evalSummary
+        ? `Benar Penuh: ${fullRightCount} Soal`
+        : `Jawaban Benar: ~${fullRightCount} Soal`,
+      marginX + 5,
+      y + 14.5
     );
-    doc.text(noteLines, marginX + 5, y + (evalSummary ? 21 : 15));
+    doc.setTextColor(180, 83, 9);
+    doc.text(
+      evalSummary
+        ? `Benar Sebagian (PGK): ${partialRightCount} Soal`
+        : `Status: ${statusKkmLabel}`,
+      marginX + 52,
+      y + 14.5
+    );
+    doc.setTextColor(190, 18, 60);
+    doc.text(
+      evalSummary
+        ? `Salah / Kosong: ${wrongOrEmptyCount} Soal`
+        : `Salah / Kosong: ~${wrongOrEmptyCount} Soal`,
+      marginX + 122,
+      y + 14.5
+    );
+
+    const lockInfo = getStudentPembahasanLockInfo(exam);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.6);
+    doc.setTextColor(71, 85, 105);
+    const noteText = allowQuestionDetails
+      ? `Status Ketuntasan: ${statusKkmLabel}. Dokumen ini merupakan bukti resmi penyelesaian ujian CBT beserta rincian lengkap lembar jawaban siswa, kunci jawaban, dan pembahasan per butir soal di halaman berikutnya.`
+      : `${lockInfo.headline}. Dokumen ini merupakan Kartu Bukti Resmi Penyelesaian Ujian & Ringkasan Nilai CBT tanpa menampilkan butir soal dan kunci jawaban selama sesi ujian masih berlangsung / dikunci oleh Pengawas.`;
+    const noteLines = doc.splitTextToSize(noteText, contentWidth - 10);
+    doc.text(noteLines, marginX + 5, y + 21);
   }
 
   // Page 1 Footer Stamp
@@ -1848,8 +1873,17 @@ export function downloadSingleStudentResultPdf(
 
   // =========================================================================
   // HALAMAN RINCIAN SOAL, OPSI JAWABAN SISWA, KUNCI & STATUS BENAR/SALAH
+  // Hanya dicetak apabila Kontrol Rilis Kunci & Pembahasan mengizinkan
   // =========================================================================
-  if (questions && questions.length > 0) {
+  const hasRealQuestionKeys = questions.some(
+    (q) => Array.isArray(q.kunci_jawaban) && q.kunci_jawaban.length > 0
+  );
+  const canPrintQuestionDetails =
+    (params.includeQuestionDetails ??
+      canStudentAccessExamPembahasan(exam, true)) &&
+    hasRealQuestionKeys;
+
+  if (canPrintQuestionDetails && questions && questions.length > 0) {
     const scoreBreakdown = calculateExamScore(questions, studentAnswers);
     const breakdownMap = new Map<string, (typeof scoreBreakdown.breakdown)[0]>();
     scoreBreakdown.breakdown.forEach((b) =>
@@ -1977,13 +2011,30 @@ export function downloadSingleStudentResultPdf(
         });
       });
 
+      const rawPembahasan = q.data_opsi?.pembahasan
+        ? String(q.data_opsi.pembahasan).trim()
+        : '';
+      const pembahasanLines: string[] = rawPembahasan
+        ? (doc.splitTextToSize(
+            `Pembahasan: ${stripMarkupForPdf(rawPembahasan)}`,
+            contentWidth - 10
+          ) as string[])
+        : [];
+
       const totalWacanaHeight =
         wacanaLines.length > 0 ? wacanaLines.length * 3.6 + 4.5 : 0;
       const totalQTextHeight = qTextLines.length * 3.8 + 2;
       const totalOptLines = optRows.reduce((acc, r) => acc + r.lines.length, 0);
       const totalOptsHeight = totalOptLines * 3.6 + optRows.length * 1.4;
+      const totalPembahasanHeight =
+        pembahasanLines.length > 0 ? pembahasanLines.length * 3.6 + 2.5 : 0;
       const estimatedCardHeight =
-        9 + totalWacanaHeight + totalQTextHeight + totalOptsHeight + 8.5;
+        9 +
+        totalWacanaHeight +
+        totalQTextHeight +
+        totalOptsHeight +
+        totalPembahasanHeight +
+        8.5;
 
       // If the question fits on a single page but would overflow the current page, start a new page first
       if (curY + Math.min(estimatedCardHeight, 55) > 274 || (estimatedCardHeight <= 238 && curY + estimatedCardHeight > 274)) {
@@ -2114,6 +2165,20 @@ export function downloadSingleStudentResultPdf(
         });
         innerY += 1.2;
       });
+
+      // Render Pembahasan (if present) line by line so it is NEVER truncated
+      if (pembahasanLines.length > 0) {
+        innerY += 0.8;
+        pembahasanLines.forEach((pLine) => {
+          ensurePageSpace(4.2);
+          doc.setFont('helvetica', 'italic');
+          doc.setFontSize(7.4);
+          doc.setTextColor(6, 95, 70);
+          doc.text(pLine, marginX + 4, innerY);
+          innerY += 3.6;
+        });
+        innerY += 1.2;
+      }
 
       // Summary Footer inside Question Card
       ensurePageSpace(7);

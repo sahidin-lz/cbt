@@ -13,6 +13,7 @@ import {
   syncDeltaFromPulseOnce,
   stripQuestionKeysForStudent,
 } from './lib/cbtFirestoreService';
+import { canStudentAccessExamPembahasan } from './utils/cbtLogic';
 import { CBT_DASHBOARD_QUERY_KEY } from './lib/queryClient';
 
 const AdminDashboard = lazy(() =>
@@ -269,7 +270,7 @@ export function App() {
 
   // Expose ONLY active (non-archived) questions for new student exams; keep full `questions` for Admin reports & historical review
   const activeQuestions = questions.filter((q) => !q.is_archived_version);
-  // Strict Server-Side Security: never expose `kunci_jawaban` to client React tree for any uncompleted exam on Student Portal
+  // Strict Server-Side & Multi-Session Security: never expose `kunci_jawaban` or `pembahasan` to client React tree on Student Portal unless student completed the exam AND the exam's release mode permits it
   const studentPortalQuestions = (() => {
     if (isStudentInExam) {
       return stripQuestionKeysForStudent(activeQuestions);
@@ -287,9 +288,28 @@ export function App() {
         .filter((r) => Number(r.student_id) === loggedInId)
         .map((r) => Number(r.exam_id))
     );
-    return activeQuestions.map((q) =>
-      completedExamIds.has(Number(q.exam_id)) ? q : { ...q, kunci_jawaban: [] }
-    );
+    const examById = new Map<number, ExamItem>();
+    for (const ex of exams) {
+      examById.set(Number(ex.id), ex);
+    }
+    return activeQuestions.map((q) => {
+      const examId = Number(q.exam_id);
+      const hasCompleted = completedExamIds.has(examId);
+      const examObj = examById.get(examId);
+      const allowKeyAndPembahasan = canStudentAccessExamPembahasan(
+        examObj,
+        hasCompleted
+      );
+      return allowKeyAndPembahasan
+        ? q
+        : {
+            ...q,
+            kunci_jawaban: [],
+            data_opsi: q.data_opsi
+              ? { ...q.data_opsi, pembahasan: undefined }
+              : q.data_opsi,
+          };
+    });
   })();
 
   return (

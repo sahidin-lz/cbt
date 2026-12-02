@@ -15,6 +15,11 @@ export type ExamCategory =
 
 export type ExamStatus = 'AKTIF' | 'DRAF' | 'SELESAI';
 
+export type ExamPembahasanReleaseMode =
+  | 'TUNGGU_UJIAN_SELESAI'
+  | 'LANGSUNG_SETELAH_SUBMIT'
+  | 'KUNCI_PERMANEN';
+
 export interface StudentLiveTelemetryLog {
   timestamp: string;
   action: string;
@@ -83,6 +88,8 @@ export interface ExamItem {
     | 'MANUAL_SISWA'
     | string; // Mode pembagian paket soal ke siswa
   target_siswa_ids?: number[]; // Daftar ID siswa spesifik jika didistribusikan ke siswa tertentu
+  mode_rilis_pembahasan?: ExamPembahasanReleaseMode | string; // Mode 1: TUNGGU_UJIAN_SELESAI (Default), Mode 2: LANGSUNG_SETELAH_SUBMIT, Mode 3: KUNCI_PERMANEN
+  rilis_pembahasan?: boolean; // Sakelar cepat bagi Guru untuk merilis kunci jawaban & pembahasan kapan saja
   isDeleted?: boolean; // Soft-delete flag before 30-day TTL purge
   deletedAt?: string;
   purgeAt?: string;
@@ -108,6 +115,7 @@ export interface QuestionItem {
     };
     opsi_original_map?: Record<string, string>; // Maps shuffled option key back to original key
     variasi_paket?: string; // 'A' | 'B' | 'SEMUA'
+    pembahasan?: string; // Penjelasan / pembahasan soal & jawaban benar
   };
   kunci_jawaban: string[];
   bobot: number;

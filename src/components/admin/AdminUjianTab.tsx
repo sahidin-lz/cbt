@@ -13,6 +13,9 @@ import {
   FlaskConical,
   Archive,
   RotateCcw,
+  BookOpen,
+  CheckCircle2,
+  Unlock,
 } from 'lucide-react';
 import {
   SOSIOLOGI_EXAM_CATEGORIES,
@@ -21,6 +24,8 @@ import {
   getEffectiveMataPelajaran,
   getEffectiveExamSessionToken,
   generateExamToken,
+  getEffectivePembahasanReleaseMode,
+  canStudentAccessExamPembahasan,
 } from '../../utils/cbtLogic';
 import { useAdminDashboard } from '../../context/AdminDashboardContext';
 
@@ -78,6 +83,10 @@ export const AdminUjianTab: React.FC = () => {
     setNewExamMataPelajaran,
     newExamDistribusiMode,
     setNewExamDistribusiMode,
+    newExamModeRilisPembahasan,
+    setNewExamModeRilisPembahasan,
+    newExamRilisPembahasan,
+    setNewExamRilisPembahasan,
     inlineTokenEditExamId,
     setInlineTokenEditExamId,
     inlineTokenEditValue,
@@ -95,6 +104,7 @@ export const AdminUjianTab: React.FC = () => {
     handleSaveExam,
     handleUpdateExamSessionToken,
     handleToggleExamStatus,
+    handleUpdateExamPembahasanRelease,
     handleDeleteExam,
     setDryRunExam,
     archivedExams,
@@ -609,13 +619,79 @@ export const AdminUjianTab: React.FC = () => {
                     />
                     <div className="text-xs">
                       <span className="font-semibold text-indigo-950">
-                        Tampilkan Hasil &amp; Nilai di Akun Siswa
+                        Tampilkan Hasil &amp; Nilai Akhir di Akun Siswa
                       </span>
                       <p className="text-[10px] text-indigo-800/80">
-                        Jika aktif, siswa dapat melihat skor &amp; mengunduh PDF pembahasan di menu Hasil Ujian.
+                        Jika aktif, siswa yang sudah selesai ujian langsung dapat melihat Nilai Akhir, Status Lulus/Remedial KKM, dan Jumlah Benar/Salah.
                       </p>
                     </div>
                   </label>
+
+                  {/* Kontrol Rilis Kunci & Pembahasan (3 Mode Anti-Bocor Antar-Sesi) */}
+                  <div className="p-3 bg-white border border-indigo-200 rounded-lg space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-extrabold text-indigo-950 flex items-center gap-1.5">
+                        <BookOpen className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                        <span>Kontrol Rilis Kunci &amp; Pembahasan (3 Mode)</span>
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                        Anti-Bocor Antar-Sesi
+                      </span>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="exam-mode-rilis-pembahasan-select"
+                        className="block text-[10px] font-semibold text-slate-700 mb-1"
+                      >
+                        Pilih Mode Akses Kunci Jawaban &amp; Pembahasan untuk Siswa:
+                      </label>
+                      <select
+                        id="exam-mode-rilis-pembahasan-select"
+                        value={newExamModeRilisPembahasan}
+                        onChange={(e) =>
+                          setNewExamModeRilisPembahasan(e.target.value)
+                        }
+                        className="w-full px-2.5 py-1.5 text-xs font-semibold bg-slate-50 border border-indigo-300 text-slate-900 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                      >
+                        <option value="TUNGGU_UJIAN_SELESAI">
+                          Mode 1 — Tunggu Ujian Ditutup / Selesai Semua Sesi (Default &amp; Paling Aman)
+                        </option>
+                        <option value="LANGSUNG_SETELAH_SUBMIT">
+                          Mode 2 — Langsung Tampil Setelah Siswa Selesai (Khusus Latihan / Try Out Mandiri)
+                        </option>
+                        <option value="KUNCI_PERMANEN">
+                          Mode 3 — Kunci Permanen (Siswa Hanya Lihat Nilai, Kunci Hanya untuk Guru)
+                        </option>
+                      </select>
+                      <p className="text-[10px] text-slate-600 mt-1 leading-relaxed">
+                        {newExamModeRilisPembahasan === 'LANGSUNG_SETELAH_SUBMIT'
+                          ? 'Begitu siswa mengumpulkan jawaban, kunci dan pembahasan langsung terbuka untuk siswa tersebut (cocok untuk Try Out / latihan mandiri).'
+                          : newExamModeRilisPembahasan === 'KUNCI_PERMANEN'
+                            ? 'Daftar soal, kunci jawaban, dan pembahasan dikunci permanen dari siswa (hanya tampil di Konsol Guru).'
+                            : 'Selama paket ujian masih AKTIF (menunggu sesi lain/susulan), siswa yang selesai hanya melihat Nilai Akhir, Status KKM, & Jumlah Benar/Salah. Kunci & pembahasan baru terbuka serentak saat ujian diubah ke SELESAI atau Sakelar Rilis diaktifkan.'}
+                      </p>
+                    </div>
+
+                    <label className="flex items-start gap-2 cursor-pointer select-none pt-1.5 border-t border-slate-200">
+                      <input
+                        type="checkbox"
+                        checked={newExamRilisPembahasan}
+                        onChange={(e) =>
+                          setNewExamRilisPembahasan(e.target.checked)
+                        }
+                        className="mt-0.5 h-3.5 w-3.5 text-emerald-600 rounded border-slate-300"
+                      />
+                      <div className="text-[11px]">
+                        <span className="font-bold text-emerald-900">
+                          Sakelar Rilis Pembahasan Sekarang (Override Manual Guru)
+                        </span>
+                        <p className="text-[10px] text-slate-500">
+                          Jika dicentang, kunci jawaban &amp; pembahasan langsung dibuka ke siswa yang sudah selesai meskipun status ujian masih AKTIF.
+                        </p>
+                      </div>
+                    </label>
+                  </div>
 
                   <div>
                     <label
@@ -668,6 +744,8 @@ export const AdminUjianTab: React.FC = () => {
                         setNewExamTokenSesi(generateExamToken());
                         setNewExamTampilkanNilai(true);
                         setNewExamPengumuman('');
+                        setNewExamModeRilisPembahasan('TUNGGU_UJIAN_SELESAI');
+                        setNewExamRilisPembahasan(false);
                       }}
                       className="px-3 py-2.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
                     >
@@ -892,8 +970,9 @@ export const AdminUjianTab: React.FC = () => {
                                         AKTIF (Dibuka)
                                       </span>
                                     ) : isSelesai ? (
-                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-700 border border-slate-300">
-                                        SELESAI (Arsip)
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
+                                        <CheckCircle2 className="w-2.5 h-2.5 text-indigo-700" />
+                                        SELESAI (Semua Sesi Ditutup)
                                       </span>
                                     ) : (
                                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
@@ -903,14 +982,25 @@ export const AdminUjianTab: React.FC = () => {
                                     )}
 
                                     {isAktif ? (
-                                      <button
-                                        type="button"
-                                        onClick={() => handleToggleExamStatus(ex, 'DRAF')}
-                                        title="Tutup sesi ujian ini agar siswa tidak bisa masuk (kembalikan ke Draf)"
-                                        className="px-2 py-0.5 text-[10px] font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded cursor-pointer transition-colors"
-                                      >
-                                        Tutup / Draf
-                                      </button>
+                                      <>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleToggleExamStatus(ex, 'SELESAI')}
+                                          title="Tutup seluruh sesi ujian (SELESAI) & otomatis rilis kunci jawaban + pembahasan bagi paket Mode 1"
+                                          className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded cursor-pointer shadow-2xs transition-colors"
+                                        >
+                                          <CheckCircle2 className="w-2.5 h-2.5" />
+                                          <span>Tutup Semua Sesi (Selesai)</span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleToggleExamStatus(ex, 'DRAF')}
+                                          title="Kembalikan sesi ujian ke Draf"
+                                          className="px-2 py-0.5 text-[10px] font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded cursor-pointer transition-colors"
+                                        >
+                                          Ke Draf
+                                        </button>
+                                      </>
                                     ) : (
                                       <button
                                         type="button"
@@ -923,6 +1013,83 @@ export const AdminUjianTab: React.FC = () => {
                                       </button>
                                     )}
                                   </div>
+
+                                  {/* Kontrol Rilis Kunci & Pembahasan (3 Mode + Sakelar Cepat) */}
+                                  {(() => {
+                                    const releaseMode =
+                                      getEffectivePembahasanReleaseMode(ex);
+                                    const isReleasedForCompletedStudents =
+                                      canStudentAccessExamPembahasan(ex, true);
+                                    return (
+                                      <div className="mt-2 pt-1.5 border-t border-slate-100 space-y-1">
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                          <span className="text-[10px] font-semibold text-slate-500">
+                                            Kunci &amp; Pembahasan:
+                                          </span>
+                                          {isReleasedForCompletedStudents ? (
+                                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-300">
+                                              <Unlock className="w-2.5 h-2.5 text-emerald-600" />
+                                              <span>TERBUKA KE SISWA SELESAI</span>
+                                            </span>
+                                          ) : (
+                                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-amber-50 text-amber-900 border border-amber-300">
+                                              <Lock className="w-2.5 h-2.5 text-amber-700" />
+                                              <span>TERKUNCI (AMAN ANTAR-SESI)</span>
+                                            </span>
+                                          )}
+
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              handleUpdateExamPembahasanRelease(ex, {
+                                                rilis_pembahasan: !Boolean(
+                                                  ex.rilis_pembahasan
+                                                ),
+                                              })
+                                            }
+                                            title={
+                                              ex.rilis_pembahasan
+                                                ? 'Matikan sakelar rilis manual dan kembalikan ke aturan Mode Rilis'
+                                                : 'Aktifkan sakelar rilis untuk langsung membuka kunci & pembahasan ke siswa yang sudah selesai'
+                                            }
+                                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer transition-colors ${
+                                              ex.rilis_pembahasan
+                                                ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                                                : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                            }`}
+                                          >
+                                            {ex.rilis_pembahasan
+                                              ? 'Matikan Sakelar Rilis'
+                                              : 'Sakelar Rilis Pembahasan'}
+                                          </button>
+                                        </div>
+
+                                        <div className="flex items-center gap-1.5">
+                                          <select
+                                            aria-label={`Mode rilis pembahasan untuk ${ex.judul_ujian}`}
+                                            value={releaseMode}
+                                            onChange={(e) =>
+                                              handleUpdateExamPembahasanRelease(ex, {
+                                                mode_rilis_pembahasan:
+                                                  e.target.value,
+                                              })
+                                            }
+                                            className="px-2 py-0.5 text-[10px] font-semibold bg-slate-50 border border-slate-300 text-slate-800 rounded cursor-pointer"
+                                          >
+                                            <option value="TUNGGU_UJIAN_SELESAI">
+                                              Mode 1: Tunggu Ujian Ditutup / Selesai Semua Sesi
+                                            </option>
+                                            <option value="LANGSUNG_SETELAH_SUBMIT">
+                                              Mode 2: Langsung Tampil Setelah Siswa Selesai
+                                            </option>
+                                            <option value="KUNCI_PERMANEN">
+                                              Mode 3: Kunci Permanen (Hanya Guru)
+                                            </option>
+                                          </select>
+                                        </div>
+                                      </div>
+                                    );
+                                  })()}
 
                                   {/* Token Sesi Ujian Control right inside the row */}
                                   <div className="mt-2 pt-1.5 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
@@ -1069,6 +1236,12 @@ export const AdminUjianTab: React.FC = () => {
                                         setNewExamMataPelajaran(getEffectiveMataPelajaran(ex));
                                         setNewExamDistribusiMode(
                                           ex.distribusi_paket_mode || 'OTOMATIS_GANJIL_GENAP'
+                                        );
+                                        setNewExamModeRilisPembahasan(
+                                          getEffectivePembahasanReleaseMode(ex)
+                                        );
+                                        setNewExamRilisPembahasan(
+                                          Boolean(ex.rilis_pembahasan)
                                         );
                                       }}
                                       aria-label={`Edit ujian ${ex.judul_ujian}`}

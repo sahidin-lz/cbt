@@ -996,6 +996,21 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
                         );
                       })}
                     </div>
+
+                    {inspectedQuestionObj.data_opsi?.pembahasan?.trim() ? (
+                      <div className="p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200 text-xs text-slate-800 space-y-1">
+                        <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-900">
+                          Pembahasan &amp; Rasional Jawaban (Kunci: {inspectedItem.correctKeys.join(', ')})
+                        </div>
+                        <div className="text-slate-800 leading-relaxed">
+                          <MathAndTableRenderer content={inspectedQuestionObj.data_opsi.pembahasan} />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="p-2.5 rounded-lg bg-amber-50/60 border border-dashed border-amber-200 text-[11px] text-amber-800">
+                        Pembahasan tertulis untuk soal ini belum dilengkapi di Bank Soal.
+                      </div>
+                    )}
                   </div>
                 )}
 

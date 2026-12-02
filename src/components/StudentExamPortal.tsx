@@ -56,6 +56,9 @@ import {
   resolveProportionalStudentExamPackage,
   getEffectiveMataPelajaran,
   getStudentAbsenInfoInClass,
+  canStudentAccessExamPembahasan,
+  getStudentPembahasanLockInfo,
+  extractTingkatFromKelas,
 } from '../utils/cbtLogic';
 import { downloadSingleStudentResultPdf } from '../utils/cbtPdfGenerator';
 import { MathAndTableRenderer } from './MathAndTableRenderer';
@@ -2290,6 +2293,21 @@ export const StudentExamPortal: React.FC<StudentExamPortalProps> = ({
     const completedMapel = getEffectiveMataPelajaran(activeExam);
     const completedPkg =
       activeStudent.kode_soal || activeExam?.kode_paket || 'PAKET-A';
+    const isPembahasanReleased = canStudentAccessExamPembahasan(
+      activeExam,
+      true
+    );
+    const lockInfo = getStudentPembahasanLockInfo(activeExam);
+    const totalQCount = examQuestions.length || 40;
+    const estBenarCount = Math.round(
+      (Math.max(0, Math.min(100, submittedSummary.skor)) / 100) * totalQCount
+    );
+    const estSalahCount = Math.max(0, totalQCount - estBenarCount);
+    const tingkatKelas = extractTingkatFromKelas(activeStudent.kelas);
+    const kkmStandar =
+      tingkatKelas === '12' ? 78 : tingkatKelas === '11' ? 76 : 75;
+    const isLulusKkm = submittedSummary.skor >= kkmStandar;
+
     return (
       <div className="max-w-7xl mx-auto w-full py-6 px-4 sm:px-6">
         <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
@@ -2297,7 +2315,7 @@ export const StudentExamPortal: React.FC<StudentExamPortalProps> = ({
           <div className="h-2 w-full bg-gradient-to-r from-emerald-500 via-blue-600 to-indigo-600" />
           <div className="p-6 sm:p-8">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700">
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
@@ -2319,6 +2337,28 @@ export const StudentExamPortal: React.FC<StudentExamPortalProps> = ({
                     {activeStudent.token_ujian}
                   </strong>
                 </p>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <span
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold border ${
+                      isLulusKkm
+                        ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                        : 'bg-amber-100 text-amber-900 border-amber-300'
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>
+                      {isLulusKkm
+                        ? `LULUS / TUNTAS KKM (${kkmStandar})`
+                        : `REMEDIAL / BELUM TUNTAS KKM (${kkmStandar})`}
+                    </span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono">
+                    Benar: ~{estBenarCount} Soal
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200 font-mono">
+                    Salah/Kosong: ~{estSalahCount} Soal
+                  </span>
+                </div>
               </div>
               <div className="text-left sm:text-right bg-gradient-to-br from-blue-50 via-indigo-50/70 to-emerald-50/60 border border-blue-200/80 rounded-2xl px-5 py-3.5 shadow-2xs">
                 <div className="text-xs font-bold text-indigo-900 uppercase tracking-wider">
@@ -2336,6 +2376,28 @@ export const StudentExamPortal: React.FC<StudentExamPortalProps> = ({
                 </div>
               </div>
             </div>
+
+            {!isPembahasanReleased && (
+              <div className="mt-5 p-4 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-950">
+                <div className="flex items-start gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-amber-200/80 text-amber-900 flex items-center justify-center shrink-0 mt-0.5">
+                    <Lock className="w-3.5 h-3.5" />
+                  </div>
+                  <div>
+                    <div className="font-extrabold text-amber-900">
+                      {lockInfo.headline}
+                    </div>
+                    <p className="text-[11px] text-amber-800 mt-0.5 leading-relaxed">
+                      {lockInfo.description}
+                    </p>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-extrabold bg-white text-amber-900 border border-amber-300 shrink-0 self-start sm:self-center">
+                  <ShieldCheck className="w-3 h-3 text-amber-700" />
+                  <span>{lockInfo.badgeLabel}</span>
+                </span>
+              </div>
+            )}
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-4 bg-slate-50 border border-slate-200 rounded-xl p-4">
               <div className="text-sm text-slate-700">
@@ -2366,14 +2428,19 @@ export const StudentExamPortal: React.FC<StudentExamPortalProps> = ({
                       totalQuestions: examQuestions.length,
                       tabViolations,
                       aiAnalysis: submittedSummary.aiResult,
-                      questions: examQuestions,
+                      questions: isPembahasanReleased ? examQuestions : [],
                       studentAnswers: answers,
+                      includeQuestionDetails: isPembahasanReleased,
                     })
                   }
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-2xs"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Download Kartu Hasil Nilai &amp; Pembahasan Soal (.PDF)</span>
+                  <span>
+                    {isPembahasanReleased
+                      ? 'Download Kartu Hasil Nilai & Pembahasan Soal (.PDF)'
+                      : 'Download Kartu Bukti Selesai & Ringkasan Nilai (.PDF)'}
+                  </span>
                 </button>
 
                 {/* Hanya muncul jika belum ada hasil evaluasi DAN siswa mendapatkan poin > 0 */}

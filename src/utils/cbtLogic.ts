@@ -10,6 +10,7 @@ export interface CsvQuestionRow {
   opsi_e: string;
   kunci_jawaban: string[];
   bobot: number;
+  pembahasan?: string;
 }
 
 export interface CsvStudentRow {
@@ -122,6 +123,88 @@ export function getEffectiveMataPelajaran(exam?: {
     }
   }
   return 'Sosiologi';
+}
+
+export type PembahasanReleaseModeValue =
+  | 'TUNGGU_UJIAN_SELESAI'
+  | 'LANGSUNG_SETELAH_SUBMIT'
+  | 'KUNCI_PERMANEN';
+
+/**
+ * Mengembalikan mode rilis kunci jawaban & pembahasan pada paket ujian:
+ * - Mode 1 (Default & Paling Aman): 'TUNGGU_UJIAN_SELESAI' — Terkunci selama ujian masih AKTIF/DRAF, baru terbuka setelah status ujian SELESAI atau sakelar rilis_pembahasan diaktifkan.
+ * - Mode 2 (Khusus Latihan / Try Out Mandiri): 'LANGSUNG_SETELAH_SUBMIT' — Langsung tampil begitu siswa mengumpulkan jawaban.
+ * - Mode 3 (Kunci Permanen / Hanya Guru): 'KUNCI_PERMANEN' — Siswa hanya melihat nilai akhir & ringkasan; kunci & pembahasan hanya untuk Guru/Admin.
+ */
+export function getEffectivePembahasanReleaseMode(exam?: {
+  mode_rilis_pembahasan?: string;
+} | null): PembahasanReleaseModeValue {
+  const raw = (exam?.mode_rilis_pembahasan || '').toUpperCase().trim();
+  if (raw === 'LANGSUNG_SETELAH_SUBMIT') return 'LANGSUNG_SETELAH_SUBMIT';
+  if (raw === 'KUNCI_PERMANEN') return 'KUNCI_PERMANEN';
+  return 'TUNGGU_UJIAN_SELESAI';
+}
+
+/**
+ * Menentukan apakah seorang siswa diizinkan menerima dan melihat `kunci_jawaban` beserta `pembahasan` soal:
+ * 1. Siswa WAJIB sudah menyelesaikan ujian tersebut (`hasStudentCompletedExam === true`).
+ * 2. Jika Guru mengaktifkan sakelar `rilis_pembahasan: true`, kunci & pembahasan langsung terbuka bagi siswa yang sudah selesai.
+ * 3. Jika Mode 3 ('KUNCI_PERMANEN') dan sakelar `rilis_pembahasan` tidak aktif -> Terkunci (`false`).
+ * 4. Jika Mode 2 ('LANGSUNG_SETELAH_SUBMIT') -> Langsung terbuka bagi siswa yang sudah selesai (`true`).
+ * 5. Jika Mode 1 ('TUNGGU_UJIAN_SELESAI' - Default) -> Hanya terbuka jika status paket ujian sudah 'SELESAI' (`status_ujian === 'SELESAI'`).
+ */
+export function canStudentAccessExamPembahasan(
+  exam?: {
+    status_ujian?: string;
+    mode_rilis_pembahasan?: string;
+    rilis_pembahasan?: boolean;
+  } | null,
+  hasStudentCompletedExam: boolean = false
+): boolean {
+  if (!hasStudentCompletedExam) return false;
+  if (exam?.rilis_pembahasan === true) return true;
+
+  const mode = getEffectivePembahasanReleaseMode(exam);
+  if (mode === 'KUNCI_PERMANEN') {
+    return false;
+  }
+  if (mode === 'LANGSUNG_SETELAH_SUBMIT') {
+    return true;
+  }
+  // Mode 1 (Default): TUNGGU_UJIAN_SELESAI
+  const statusUpper = (exam?.status_ujian || 'AKTIF').toUpperCase().trim();
+  return statusUpper === 'SELESAI';
+}
+
+export function getStudentPembahasanLockInfo(exam?: {
+  status_ujian?: string;
+  mode_rilis_pembahasan?: string;
+  rilis_pembahasan?: boolean;
+} | null): {
+  mode: PembahasanReleaseModeValue;
+  badgeLabel: string;
+  headline: string;
+  description: string;
+} {
+  const mode = getEffectivePembahasanReleaseMode(exam);
+  if (mode === 'KUNCI_PERMANEN') {
+    return {
+      mode,
+      badgeLabel: 'Mode 3: Kunci & Pembahasan Dirahasiakan Guru',
+      headline:
+        'Kunci jawaban & pembahasan dirahasiakan sesuai kebijakan paket ujian ini',
+      description:
+        'Nilai Akhir, Status Ketuntasan KKM, dan Ringkasan Capaian Anda telah tercatat resmi. Untuk menjaga kerahasiaan bank soal utama, daftar butir soal beserta kunci jawaban hanya dapat diakses melalui Konsol Guru & Pengawas.',
+    };
+  }
+  return {
+    mode,
+    badgeLabel: 'Mode 1: Menunggu Seluruh Sesi Ujian Ditutup',
+    headline:
+      'Kunci jawaban & pembahasan akan dibuka setelah seluruh sesi ujian ditutup oleh Pengawas',
+    description:
+      'Saat ini paket ujian masih berstatus AKTIF (menunggu sesi berikutnya atau ujian susulan selesai). Nilai Akhir, Status Lulus/Remedial KKM, dan Jumlah Benar/Salah Anda sudah resmi tercatat, sedangkan daftar soal, kunci jawaban, dan pembahasan baru akan dibuka serentak setelah seluruh sesi ujian selesai.',
+  };
 }
 
 /**
@@ -770,6 +853,18 @@ const QUESTION_HEADER_ALIASES: Record<string, string[]> = {
     'point',
     'points',
   ],
+  pembahasan: [
+    'pembahasan',
+    'penjelasan',
+    'ulasan',
+    'solusi',
+    'rasional',
+    'diskusi',
+    'explanation',
+    'pembahasan_soal',
+    'kunci_dan_pembahasan',
+    'kunci_bobot_pembahasan',
+  ],
 };
 
 function normalizeHeaderToken(raw: string): string {
@@ -783,11 +878,11 @@ function normalizeHeaderToken(raw: string): string {
 /**
  * Parses Question Bank CSV / Excel content.
  * Supports:
- * - Standard 11-column template (id_soal, jenis_soal, wacana, teks_soal, opsi_a..opsi_e, kunci_jawaban, bobot)
- * - Flexible header names (e.g., no, soal, a, b, c, d, e, kunci, skor)
- * - Multiline quoted wacana/questions
- * - Headerless CSV rows (positional mapping for 6 to 11+ columns)
- * - Optional trailing columns (bobot, opsi_e, wacana, jenis_soal, id_soal)
+ * - Standard 11/12-column template (id_soal, jenis_soal, wacana, teks_soal, opsi_a..opsi_e, kunci_jawaban, bobot, pembahasan)
+ * - Enrichment template for existing questions (id_soal + pembahasan, or full pre-populated rows)
+ * - Flexible header names (e.g., no, soal, a, b, c, d, e, kunci, skor, pembahasan)
+ * - Multiline quoted wacana/questions/pembahasan
+ * - Headerless CSV rows (positional mapping for 6 to 12+ columns)
  */
 export function parseQuestionsCsv(csvText: string): {
   rows: CsvQuestionRow[];
@@ -829,13 +924,17 @@ export function parseQuestionsCsv(csvText: string): {
       }
     });
 
-    // If it matches teks_soal (or opsi_a + opsi_b) and at least 3 known columns, treat as header row
+    // Standard header OR Enrichment header (id_soal + pembahasan, or teks_soal + pembahasan)
     const matchCount = Object.keys(matchedCols).length;
-    if (
+    const isStandardHeader =
       matchCount >= 3 &&
       (matchedCols.teks_soal !== undefined ||
-        (matchedCols.opsi_a !== undefined && matchedCols.opsi_b !== undefined))
-    ) {
+        (matchedCols.opsi_a !== undefined && matchedCols.opsi_b !== undefined));
+    const isEnrichmentHeader =
+      matchedCols.pembahasan !== undefined &&
+      (matchedCols.id_soal !== undefined || matchedCols.teks_soal !== undefined);
+
+    if (isStandardHeader || isEnrichmentHeader) {
       headerRowIdx = scanIdx;
       activeDelimiter = candidateDelim;
       Object.assign(colIndex, matchedCols);
@@ -859,7 +958,7 @@ export function parseQuestionsCsv(csvText: string): {
     if (
       lines.length === 1 &&
       firstTokens.some((t) =>
-        ['id_soal', 'teks_soal', 'pertanyaan', 'kunci_jawaban'].includes(t)
+        ['id_soal', 'teks_soal', 'pertanyaan', 'kunci_jawaban', 'pembahasan'].includes(t)
       )
     ) {
       return {
@@ -883,6 +982,9 @@ export function parseQuestionsCsv(csvText: string): {
       colIndex.opsi_e = 8;
       colIndex.kunci_jawaban = 9;
       colIndex.bobot = 10;
+      if (colCount >= 12) {
+        colIndex.pembahasan = 11;
+      }
     } else if (colCount === 9) {
       colIndex.id_soal = 0;
       colIndex.wacana = 1;
@@ -921,7 +1023,7 @@ export function parseQuestionsCsv(csvText: string): {
       return {
         rows: [],
         errors: [
-          'Format kolom CSV soal tidak dikenali. Pastikan minimal terdapat kolom: teks_soal, opsi_a, opsi_b, opsi_c, opsi_d, dan kunci_jawaban.',
+          'Format kolom CSV soal tidak dikenali. Pastikan minimal terdapat kolom: teks_soal, opsi_a, opsi_b, opsi_c, opsi_d, kunci_jawaban (atau id_soal & pembahasan untuk pelengkap soal).',
         ],
       };
     }
@@ -953,8 +1055,8 @@ export function parseQuestionsCsv(csvText: string): {
     };
 
     const seqNum = rows.length + 1;
-    const id_soal =
-      getVal('id_soal') || `SOAL-${String(seqNum).padStart(2, '0')}`;
+    const rawId = getVal('id_soal');
+    const id_soal = rawId || `SOAL-${String(seqNum).padStart(2, '0')}`;
     const wacana = getVal('wacana');
     const teks_soal = getVal('teks_soal');
     const opsi_a = getVal('opsi_a');
@@ -962,8 +1064,15 @@ export function parseQuestionsCsv(csvText: string): {
     const opsi_c = getVal('opsi_c');
     const opsi_d = getVal('opsi_d');
     const opsi_e = getVal('opsi_e');
+    const pembahasan = getVal('pembahasan');
 
-    if (!teks_soal) {
+    // Allow Enrichment-Only rows (has id_soal/teks_soal + pembahasan even if options or key are omitted)
+    const isEnrichmentOnlyRow =
+      Boolean(pembahasan) &&
+      Boolean(rawId || teks_soal) &&
+      (!opsi_a || !opsi_b || !getVal('kunci_jawaban'));
+
+    if (!teks_soal && !isEnrichmentOnlyRow) {
       errors.push(`Baris ${i + 1} (${id_soal}): Teks pertanyaan soal kosong.`);
       continue;
     }
@@ -976,7 +1085,7 @@ export function parseQuestionsCsv(csvText: string): {
       E: opsi_e,
     });
 
-    if (kunci_jawaban.length === 0) {
+    if (kunci_jawaban.length === 0 && !isEnrichmentOnlyRow) {
       errors.push(
         `Baris ${i + 1} (${id_soal}): Kunci jawaban tidak valid ("${getVal(
           'kunci_jawaban'
@@ -1006,7 +1115,7 @@ export function parseQuestionsCsv(csvText: string): {
       id_soal,
       jenis_soal,
       wacana,
-      teks_soal,
+      teks_soal: teks_soal || '[ENRICH_ONLY]',
       opsi_a,
       opsi_b,
       opsi_c,
@@ -1014,6 +1123,7 @@ export function parseQuestionsCsv(csvText: string): {
       opsi_e,
       kunci_jawaban,
       bobot,
+      pembahasan: pembahasan || undefined,
     });
   }
 
@@ -1043,14 +1153,14 @@ Aulia Rahman;XII IPS 2`;
 
 /**
  * CSV Template for Bulk Question Upload — uses sep=; and semicolon delimiter
- * so Microsoft Excel automatically splits all 11 columns (id_soal..bobot) into Columns A-K
+ * so Microsoft Excel automatically splits all 12 columns (id_soal..bobot..pembahasan) into Columns A-L
  * while preserving commas inside sentences and complex answer keys ("B,D,E").
  */
 export const SAMPLE_CSV_TEMPLATE = `\uFEFFsep=;
-id_soal;jenis_soal;wacana;teks_soal;opsi_a;opsi_b;opsi_c;opsi_d;opsi_e;kunci_jawaban;bobot
-SOAL-01;PG;"Perhatikan konsep interaksi sosial dalam masyarakat multikultural. Interaksi sosial terjadi apabila memenuhi dua syarat utama menurut Soerjono Soekanto.";"Manakah dua syarat utama terjadinya interaksi sosial di masyarakat?";Asimilasi dan Akulturasi;Kontak Sosial dan Komunikasi;Imitasi dan Identifikasi;Sugesti dan Simpati;Kerja Sama dan Akomodasi;B;2
-SOAL-02;Kompleks;"Sebuah penelitian sosiologi mengkaji dampak modernisasi dan digitalisasi terhadap perubahan perilaku remaja di perkotaan (Soal HOTS - Pilihan Ganda Kompleks: Benar Semua = 3 Poin, Benar Sebagian = 1-2 Poin, Salah = 0 Poin).";"Manakah dari pernyataan berikut yang termasuk dampak positif perubahan sosial akibat digitalisasi pendidikan? (Pilih lebih dari satu jawaban benar)";Menurunnya interaksi tatap muka antaranggota keluarga di rumah;Kemudahan akses literatur ilmiah dan jurnal pendidikan dari berbagai daerah;Meningkatnya penyebaran berita bohong (hoaks) tanpa verifikasi sumber;Terbukanya ruang kolaborasi belajar lintas sekolah secara daring;Efisiensi distribusi materi evaluasi berbasis komputer (CBT);"B,D,E";3
-SOAL-03;PG;"Stratifikasi sosial dalam masyarakat dapat bersifat terbuka (open social stratification) maupun tertutup (closed social stratification).";"Faktor utama yang mendorong terjadinya mobilitas sosial vertikal naik pada masyarakat berstratifikasi terbuka adalah...";Garis keturunan keluarga bangsawan sejak lahir;Sistem kasta tradisional yang mengikat pekerjaan;Pendidikan tinggi dan keahlian profesional individu;Pembatasan hak politik berdasarkan suku bangsa;Warisan gelar adat yang tidak dapat dipindahtangankan;C;2`;
+id_soal;jenis_soal;wacana;teks_soal;opsi_a;opsi_b;opsi_c;opsi_d;opsi_e;kunci_jawaban;bobot;pembahasan
+SOAL-01;PG;"Perhatikan konsep interaksi sosial dalam masyarakat multikultural. Interaksi sosial terjadi apabila memenuhi dua syarat utama menurut Soerjono Soekanto.";"Manakah dua syarat utama terjadinya interaksi sosial di masyarakat?";Asimilasi dan Akulturasi;Kontak Sosial dan Komunikasi;Imitasi dan Identifikasi;Sugesti dan Simpati;Kerja Sama dan Akomodasi;B;2;"Menurut Soerjono Soekanto, interaksi sosial tidak mungkin terjadi tanpa memenuhi dua syarat utama, yaitu adanya Kontak Sosial (social contact) dan Komunikasi (communication)."
+SOAL-02;Kompleks;"Sebuah penelitian sosiologi mengkaji dampak modernisasi dan digitalisasi terhadap perubahan perilaku remaja di perkotaan (Soal HOTS - Pilihan Ganda Kompleks: Benar Semua = 3 Poin, Benar Sebagian = 1-2 Poin, Salah = 0 Poin).";"Manakah dari pernyataan berikut yang termasuk dampak positif perubahan sosial akibat digitalisasi pendidikan? (Pilih lebih dari satu jawaban benar)";Menurunnya interaksi tatap muka antaranggota keluarga di rumah;Kemudahan akses literatur ilmiah dan jurnal pendidikan dari berbagai daerah;Meningkatnya penyebaran berita bohong (hoaks) tanpa verifikasi sumber;Terbukanya ruang kolaborasi belajar lintas sekolah secara daring;Efisiensi distribusi materi evaluasi berbasis komputer (CBT);"B,D,E";3;"Dampak positif digitalisasi pendidikan meliputi kemudahan akses literatur ilmiah (B), kolaborasi belajar lintas sekolah secara daring (D), serta efisiensi evaluasi berbasis komputer/CBT (E)."
+SOAL-03;PG;"Stratifikasi sosial dalam masyarakat dapat bersifat terbuka (open social stratification) maupun tertutup (closed social stratification).";"Faktor utama yang mendorong terjadinya mobilitas sosial vertikal naik pada masyarakat berstratifikasi terbuka adalah...";Garis keturunan keluarga bangsawan sejak lahir;Sistem kasta tradisional yang mengikat pekerjaan;Pendidikan tinggi dan keahlian profesional individu;Pembatasan hak politik berdasarkan suku bangsa;Warisan gelar adat yang tidak dapat dipindahtangankan;C;2;"Pada masyarakat berstratifikasi terbuka, saluran utama mobilitas sosial vertikal naik (social climbing) adalah pendidikan tinggi, prestasi, dan keahlian profesional individu."`;
 
 function escapeHtml(val: unknown): string {
   return String(val ?? '')
@@ -1150,6 +1260,7 @@ export function generateQuestionTemplateExcel(): string {
       'opsi_e',
       'kunci_jawaban',
       'bobot',
+      'pembahasan',
     ],
     [
       [
@@ -1164,6 +1275,7 @@ export function generateQuestionTemplateExcel(): string {
         'Kerja Sama dan Akomodasi',
         'B',
         2,
+        'Menurut Soerjono Soekanto, interaksi sosial terjadi apabila memenuhi dua syarat utama, yaitu adanya Kontak Sosial (social contact) dan Komunikasi (communication).',
       ],
       [
         'SOAL-02',
@@ -1177,6 +1289,7 @@ export function generateQuestionTemplateExcel(): string {
         'Efisiensi distribusi materi evaluasi berbasis komputer (CBT)',
         'B,D,E',
         3,
+        'Dampak positif digitalisasi pendidikan meliputi kemudahan akses literatur ilmiah (B), terbukanya ruang kolaborasi belajar lintas sekolah secara daring (D), serta efisiensi distribusi materi evaluasi berbasis komputer/CBT (E).',
       ],
       [
         'SOAL-03',
@@ -1190,9 +1303,151 @@ export function generateQuestionTemplateExcel(): string {
         'Warisan gelar adat yang tidak dapat dipindahtangankan',
         'C',
         2,
+        'Pada masyarakat berstratifikasi terbuka, saluran utama mobilitas sosial vertikal naik (social climbing) adalah pendidikan tinggi, prestasi, dan keahlian profesional individu.',
       ],
     ]
   );
+}
+
+/**
+ * Generates an Excel (.xls) Enrichment Template pre-populated with all existing questions of an exam package
+ * so teachers can easily fill in or update the "pembahasan" column for running or completed exams.
+ */
+export function generateExistingQuestionsEnrichmentExcel(
+  examTitle: string,
+  questionsList: Array<{
+    id: number;
+    teks_soal: string;
+    tipe_soal: string;
+    kunci_jawaban: string[];
+    bobot: number;
+    data_opsi?: {
+      wacana?: string;
+      opsi?: Record<string, string>;
+      id_soal_csv?: string;
+      pembahasan?: string;
+    };
+  }>
+): string {
+  const headers = [
+    'id_soal',
+    'jenis_soal',
+    'wacana',
+    'teks_soal',
+    'opsi_a',
+    'opsi_b',
+    'opsi_c',
+    'opsi_d',
+    'opsi_e',
+    'kunci_jawaban',
+    'bobot',
+    'pembahasan',
+  ];
+
+  const rows: (string | number)[][] =
+    questionsList.length > 0
+      ? questionsList.map((q, idx) => {
+          const idSoal =
+            q.data_opsi?.id_soal_csv || `SOAL-${String(idx + 1).padStart(2, '0')}`;
+          const jenis =
+            String(q.tipe_soal).toUpperCase().includes('KOMPLEKS') ? 'Kompleks' : 'PG';
+          const wacana = q.data_opsi?.wacana || '';
+          const opsi = q.data_opsi?.opsi || {};
+          const kunci = (q.kunci_jawaban || []).join(',');
+          const pembahasan = q.data_opsi?.pembahasan || '';
+          return [
+            idSoal,
+            jenis,
+            wacana,
+            q.teks_soal || '',
+            opsi.A || '',
+            opsi.B || '',
+            opsi.C || '',
+            opsi.D || '',
+            opsi.E || '',
+            kunci,
+            q.bobot || 2,
+            pembahasan,
+          ];
+        })
+      : [
+          [
+            'SOAL-01',
+            'PG',
+            '',
+            `Contoh Soal 1 (Paket "${examTitle}" belum memiliki soal tersimpan)`,
+            'Opsi A',
+            'Opsi B',
+            'Opsi C',
+            'Opsi D',
+            'Opsi E',
+            'A',
+            2,
+            'Tuliskan pembahasan lengkap soal nomor 1 di kolom ini...',
+          ],
+        ];
+
+  return buildExcelHtmlTable(`Pembahasan ${examTitle}`.slice(0, 30), headers, rows);
+}
+
+/**
+ * Generates a semicolon-delimited CSV Enrichment Template pre-populated with all existing questions of an exam package.
+ */
+export function generateExistingQuestionsEnrichmentCsv(
+  questionsList: Array<{
+    id: number;
+    teks_soal: string;
+    tipe_soal: string;
+    kunci_jawaban: string[];
+    bobot: number;
+    data_opsi?: {
+      wacana?: string;
+      opsi?: Record<string, string>;
+      id_soal_csv?: string;
+      pembahasan?: string;
+    };
+  }>
+): string {
+  if (questionsList.length === 0) {
+    return SAMPLE_CSV_TEMPLATE;
+  }
+
+  const escCsv = (val: string) => {
+    const cleaned = (val || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+    if (cleaned.includes(';') || cleaned.includes('"') || cleaned.includes('\n')) {
+      return `"${cleaned.replace(/"/g, '""')}"`;
+    }
+    return cleaned;
+  };
+
+  const header =
+    '\uFEFFsep=;\nid_soal;jenis_soal;wacana;teks_soal;opsi_a;opsi_b;opsi_c;opsi_d;opsi_e;kunci_jawaban;bobot;pembahasan';
+  const lines = questionsList.map((q, idx) => {
+    const idSoal =
+      q.data_opsi?.id_soal_csv || `SOAL-${String(idx + 1).padStart(2, '0')}`;
+    const jenis =
+      String(q.tipe_soal).toUpperCase().includes('KOMPLEKS') ? 'Kompleks' : 'PG';
+    const wacana = q.data_opsi?.wacana || '';
+    const opsi = q.data_opsi?.opsi || {};
+    const kunci = (q.kunci_jawaban || []).join(',');
+    const pembahasan = q.data_opsi?.pembahasan || '';
+    return [
+      escCsv(idSoal),
+      escCsv(jenis),
+      escCsv(wacana),
+      escCsv(q.teks_soal || ''),
+      escCsv(opsi.A || ''),
+      escCsv(opsi.B || ''),
+      escCsv(opsi.C || ''),
+      escCsv(opsi.D || ''),
+      escCsv(opsi.E || ''),
+      escCsv(kunci),
+      String(q.bobot || 2),
+      escCsv(pembahasan),
+    ].join(';');
+  });
+
+  return [header, ...lines].join('\n');
 }
 
 export interface CognitiveQuestionInput {
@@ -1264,18 +1519,21 @@ export function calculateStudentLotsVsHots(
     jawabanSiswa &&
     typeof jawabanSiswa === 'object' &&
     Object.keys(jawabanSiswa).length > 0;
+  const hasAnswerKeys = examQuestions.some(
+    (q) => Array.isArray(q.kunci_jawaban) && q.kunci_jawaban.length > 0
+  );
 
   let lotsScore: number | null = null;
   let hotsScore: number | null = null;
 
-  if (hasAnswers && lotsQuestions.length > 0) {
+  if (hasAnswers && hasAnswerKeys && lotsQuestions.length > 0) {
     const lotsSummary = calculateExamScore(lotsQuestions, jawabanSiswa!);
     if (lotsSummary.rawMax > 0) {
       lotsScore = lotsSummary.normalizedScore;
     }
   }
 
-  if (hasAnswers && hotsQuestions.length > 0) {
+  if (hasAnswers && hasAnswerKeys && hotsQuestions.length > 0) {
     const hotsSummary = calculateExamScore(hotsQuestions, jawabanSiswa!);
     if (hotsSummary.rawMax > 0) {
       hotsScore = hotsSummary.normalizedScore;

@@ -104,6 +104,15 @@
           "type": "array",
           "description": "Optional list of specific student IDs assigned to receive this exam package."
         },
+        "mode_rilis_pembahasan": {
+          "type": "string",
+          "description": "Release mode for answer keys and explanations to students (TUNGGU_UJIAN_SELESAI, LANGSUNG_SETELAH_SUBMIT, KUNCI_PERMANEN).",
+          "maxLength": 40
+        },
+        "rilis_pembahasan": {
+          "type": "boolean",
+          "description": "Teacher override toggle to release answer keys and explanations to completed students."
+        },
         "isDeleted": {
           "type": "boolean",
           "description": "Soft-delete flag marking exam as archived pending 30-day TTL purge."
