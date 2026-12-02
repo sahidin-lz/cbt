@@ -1,19 +1,8 @@
 import React from 'react';
-import { TokenAndDistributionTab } from '../TokenAndDistributionTab';
-import { useAdminDashboard } from '../../context/AdminDashboardContext';
+import { AdminStatusSiswaTab } from './AdminStatusSiswaTab';
 
 export const AdminDistribusiTab: React.FC = () => {
-  const { exams, questions, students, results, onRefreshData } = useAdminDashboard();
-
-  return (
-    <TokenAndDistributionTab
-      exams={exams}
-      questions={questions}
-      students={students}
-      results={results}
-      onRefreshData={onRefreshData}
-    />
-  );
+  return <AdminStatusSiswaTab />;
 };
 
 export default AdminDistribusiTab;

@@ -193,31 +193,27 @@ export const AdminLayout: React.FC = () => {
       badgeIdle: 'bg-blue-50 text-blue-700 border border-blue-200/70',
     },
     {
-      id: 'token_distribusi' as const,
-      to: ADMIN_TAB_ROUTES.token_distribusi,
-      matchIds: ['token_distribusi'],
-      group: 'TAHAP 1 · PERSIAPAN UJIAN',
+      id: 'status_siswa' as const,
+      to: ADMIN_TAB_ROUTES.status_siswa,
+      matchIds: ['status_siswa', 'token_distribusi'],
+      group: 'TAHAP 2 · TOKEN & KONTROL SISWA',
       num: '03',
-      title: 'Token & Distribusi Kartu',
-      subtitle: 'Token Sesi, Bagi Paket & Kartu',
-      badge: 'TOKEN',
+      title: 'Token & Kontrol Siswa',
+      subtitle: 'Token Ujian/Siswa · Buka · Reset · Selesai · Blokir',
+      badge: 'TOKEN & AKSI',
       icon: KeyRound,
       activeClass:
-        'bg-gradient-to-r from-rose-600 to-pink-600 text-white border-rose-500 shadow-xs ring-2 ring-rose-300/60',
+        'bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-700 text-white border-emerald-500 shadow-xs ring-2 ring-amber-300/80',
       iconBoxActive: 'bg-white/20 text-amber-200',
-      iconBoxIdle: 'bg-rose-50 text-rose-600 border border-rose-200/70',
-      badgeActive: 'bg-white/20 text-white',
-      badgeIdle: 'bg-rose-50 text-rose-800 border border-rose-200/70',
+      iconBoxIdle: 'bg-emerald-50 text-emerald-700 border border-emerald-300',
+      badgeActive: 'bg-amber-300 text-slate-950',
+      badgeIdle: 'bg-emerald-100 text-emerald-900 border border-emerald-300',
     },
-
-    // =========================================================================
-    // TAHAP 2: PELAKSANAAN & PENGAWASAN UJIAN
-    // =========================================================================
     {
       id: 'manajemen' as const,
       to: ADMIN_TAB_ROUTES.manajemen,
       matchIds: ['manajemen'],
-      group: 'TAHAP 2 · PENGAWASAN UJIAN',
+      group: 'TAHAP 2 · TOKEN & KONTROL SISWA',
       num: '04',
       title: 'Live Monitor & Anti-Cheat',
       subtitle: 'Radar Ujian Berlangsung Real-Time',
@@ -233,23 +229,6 @@ export const AdminLayout: React.FC = () => {
           ? 'bg-emerald-600 text-white animate-pulse'
           : 'bg-indigo-600 text-white',
     },
-    {
-      id: 'status_siswa' as const,
-      to: ADMIN_TAB_ROUTES.status_siswa,
-      matchIds: ['status_siswa'],
-      group: 'TAHAP 2 · PENGAWASAN UJIAN',
-      num: '05',
-      title: 'Status Siswa & Buka Blokir',
-      subtitle: 'Buka Blokir, Reset Login & Peserta',
-      badge: `${students.length}`,
-      icon: Users,
-      activeClass:
-        'bg-gradient-to-r from-emerald-600 to-teal-600 text-white border-emerald-500 shadow-xs ring-2 ring-emerald-300/60',
-      iconBoxActive: 'bg-white/20 text-amber-200',
-      iconBoxIdle: 'bg-emerald-50 text-emerald-600 border border-emerald-200/70',
-      badgeActive: 'bg-white/20 text-white',
-      badgeIdle: 'bg-emerald-50 text-emerald-800 border border-emerald-200/70',
-    },
 
     // =========================================================================
     // TAHAP 3: KONTROL RILIS NILAI, SOAL & PRESENTASI PEMBAHASAN
@@ -259,7 +238,7 @@ export const AdminLayout: React.FC = () => {
       to: ADMIN_TAB_ROUTES.kontrol_rilis,
       matchIds: ['kontrol_rilis'],
       group: 'TAHAP 3 · RILIS & PEMBAHASAN',
-      num: '06',
+      num: '05',
       title: 'Kontrol Rilis & Download',
       subtitle: 'Atur Keluar Semua atau Hanya Nilai',
       badge: 'OUTPUT',
@@ -276,7 +255,7 @@ export const AdminLayout: React.FC = () => {
       to: ADMIN_TAB_ROUTES.presentasi_pembahasan,
       matchIds: ['presentasi_pembahasan'],
       group: 'TAHAP 3 · RILIS & PEMBAHASAN',
-      num: '07',
+      num: '06',
       title: 'Presentasi Pembahasan',
       subtitle: 'Slide Pembahasan Per Nomor di Kelas',
       badge: 'SLIDE',
@@ -297,7 +276,7 @@ export const AdminLayout: React.FC = () => {
       to: ADMIN_TAB_ROUTES.profil_kelas,
       matchIds: ['profil_kelas'],
       group: 'TAHAP 4 · HASIL & ANALISIS',
-      num: '08',
+      num: '07',
       title: 'Profil Kelas & KKM',
       subtitle: 'Rekap Kelas, Grafik & Standar KKM',
       badge: `${uniqueClasses.length} KLS`,
@@ -314,7 +293,7 @@ export const AdminLayout: React.FC = () => {
       to: ADMIN_TAB_ROUTES.laporan,
       matchIds: ['laporan'],
       group: 'TAHAP 4 · HASIL & ANALISIS',
-      num: '09',
+      num: '08',
       title: 'Laporan & Rekap Nilai',
       subtitle: 'Rekap Nilai, LOTS/HOTS & Export',
       badge: `${results.length}`,
@@ -331,7 +310,7 @@ export const AdminLayout: React.FC = () => {
       to: ADMIN_TAB_ROUTES.anbuso,
       matchIds: ['anbuso'],
       group: 'TAHAP 4 · HASIL & ANALISIS',
-      num: '10',
+      num: '09',
       title: 'Analisis Butir Soal (AnBuso)',
       subtitle: 'Daya Beda, Pengecoh & Remedial',
       badge: 'ANBUSO',
@@ -1152,6 +1131,18 @@ export const AdminLayout: React.FC = () => {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  {activeTab !== 'status_siswa' &&
+                    activeTab !== 'token_distribusi' && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('status_siswa')}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 font-extrabold text-xs transition-colors cursor-pointer shadow-2xs"
+                        title="Buka Menu Terpadu: Token Ujian, Token Login Siswa, Buka Blokir, Reset, Selesai & Blokir Siswa"
+                      >
+                        <KeyRound className="w-3.5 h-3.5" />
+                        <span>Token &amp; Buka/Reset/Blokir Siswa</span>
+                      </button>
+                    )}
                   {activeTab !== 'presentasi_pembahasan' && (
                     <button
                       type="button"
@@ -1241,7 +1232,7 @@ export const AdminLayout: React.FC = () => {
               </div>
             </div>
 
-            {/* BARIS NAVIGASI CEPAT 4 TAHAP AGAR MENU TERSTRUKTUR & MUDAH DIPAHAMI */}
+            {/* BARIS NAVIGASI CEPAT AGAR MENU TERSTRUKTUR & MUDAH DIPAHAMI */}
             {!isHeaderBannerMinimizedUp && (
               <div className="px-4 py-2.5 bg-indigo-50/70 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -1274,26 +1265,27 @@ export const AdminLayout: React.FC = () => {
                   <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
                   <button
                     type="button"
-                    onClick={() => setActiveTab('token_distribusi')}
-                    className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer transition-colors ${
+                    onClick={() => setActiveTab('status_siswa')}
+                    className={`px-2.5 py-1 rounded-lg font-extrabold cursor-pointer transition-colors ${
+                      activeTab === 'status_siswa' ||
                       activeTab === 'token_distribusi'
-                        ? 'bg-rose-600 text-white'
-                        : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                        ? 'bg-emerald-700 text-white ring-2 ring-amber-300'
+                        : 'bg-emerald-100 text-emerald-950 border border-emerald-300 hover:bg-emerald-200'
                     }`}
                   >
-                    3. Token &amp; Kartu
+                    3. Token Siswa/Ujian · Buka · Reset · Selesai · Blokir
                   </button>
                   <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
                   <button
                     type="button"
-                    onClick={() => setActiveTab('status_siswa')}
+                    onClick={() => setActiveTab('manajemen')}
                     className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer transition-colors ${
-                      activeTab === 'status_siswa' || activeTab === 'manajemen'
-                        ? 'bg-emerald-600 text-white'
+                      activeTab === 'manajemen'
+                        ? 'bg-indigo-600 text-white'
                         : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
                     }`}
                   >
-                    4. Pantau &amp; Blokir
+                    4. Radar Live
                   </button>
                   <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
                   <button
@@ -1317,7 +1309,7 @@ export const AdminLayout: React.FC = () => {
                         : 'bg-indigo-100 text-indigo-950 border border-indigo-300 hover:bg-indigo-200'
                     }`}
                   >
-                    6. Presentasi Pembahasan Per Nomor
+                    6. Presentasi Pembahasan
                   </button>
                   <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
                   <button
