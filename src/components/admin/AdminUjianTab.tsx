@@ -163,11 +163,35 @@ export const AdminUjianTab: React.FC = () => {
             >
               01-3. Arsip 30 Hari ({archivedExams.length})
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowUploadPanel(true);
+                setActiveTab('soal');
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white border border-amber-500 shadow-2xs cursor-pointer transition-all"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>+ Menu Khusus Buat Bank Soal &amp; Upload Soal</span>
+            </button>
           </div>
         ) : (
-          <span className="text-xs font-extrabold text-blue-950 px-2">
-            Sub-Tab Menu 01 Jadwal &amp; Paket Ujian
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-extrabold text-blue-950 px-2">
+              Sub-Tab Menu Jadwal &amp; Paket Ujian
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setShowUploadPanel(true);
+                setActiveTab('soal');
+              }}
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-500 hover:bg-amber-600 text-white cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>+ Buat Bank Soal</span>
+            </button>
+          </div>
         )}
         <div className="flex flex-wrap items-center gap-2">
           <span className="hidden sm:inline text-[11px] font-semibold text-slate-500">

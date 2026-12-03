@@ -34,7 +34,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = (props) => {
     <AdminDashboardProvider {...props}>
       <Routes>
         <Route element={<AdminLayout />}>
-          <Route index element={<Navigate to="ujian" replace />} />
+          <Route index element={<Navigate to="bank-soal" replace />} />
           <Route
             path="ujian"
             element={
