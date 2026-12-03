@@ -2760,23 +2760,29 @@ export function resolveStudentExamPackagesBySubject<
     }
   }
 
-  // Pastikan jika suatu mapel sudah aktif untuk kelas ini, semua variasi paket soal (Paket A, B, C, dst.) pada mapel & kelas tersebut ikut tersedia untuk Ujian Susulan / Ujian Ulang
-  for (const [key, group] of subjectGroups.entries()) {
-    for (const candidateEx of allClassMatchedAnyStatus) {
-      const candidateKey = getEffectiveMataPelajaran(candidateEx).toUpperCase().trim();
-      if (
-        candidateKey === key &&
-        !group.exams.some((e) => Number(e.id) === Number(candidateEx.id))
-      ) {
-        group.exams.push(candidateEx);
-      }
-    }
-  }
-
   const allocations: SubjectExamAllocationItem<TExam>[] = [];
 
   for (const [, group] of subjectGroups.entries()) {
-    let pool = [...group.exams].sort((a, b) => {
+    // Jika ada paket yang berstatus AKTIF pada mapel ini, jangan pernah mencampur paket DRAF atau SELESAI ke dalam pool distribusi!
+    const activeOnlyInGroup = group.exams.filter(
+      (e) => (e.status_ujian || 'AKTIF').toUpperCase().trim() === 'AKTIF'
+    );
+    const baseGroupExams =
+      activeOnlyInGroup.length > 0 ? activeOnlyInGroup : group.exams;
+
+    // Jika guru mengaktifkan mode "TUNGGAL_PAKET_INI" (Distribusikan Hanya Paket Ujian Ini Saja),
+    // kunci pool hanya pada paket yang disetel TUNGGAL_PAKET_INI tersebut agar tidak diacak ke paket lain.
+    const singleLockedPackages = baseGroupExams.filter(
+      (e) =>
+        (e.distribusi_paket_mode || '').toUpperCase().trim() ===
+        'TUNGGAL_PAKET_INI'
+    );
+
+    let pool = [
+      ...(singleLockedPackages.length > 0
+        ? singleLockedPackages
+        : baseGroupExams),
+    ].sort((a, b) => {
       const codeA = (a.kode_paket || '').trim().toUpperCase();
       const codeB = (b.kode_paket || '').trim().toUpperCase();
       if (codeA && codeB && codeA !== codeB) {
@@ -2795,7 +2801,15 @@ export function resolveStudentExamPackagesBySubject<
       }
     }
 
-    // 1. Check if any package in this subject has explicit manual student assignment (`MANUAL_SISWA` / `target_siswa_ids`)
+    // 1. Check if any package in this subject is locked as TUNGGAL_PAKET_INI (Hanya Paket Ini Saja)
+    const explicitSingleLocked =
+      pool.length === 1 &&
+      (pool[0].distribusi_paket_mode || '').toUpperCase().trim() ===
+        'TUNGGAL_PAKET_INI'
+        ? pool[0]
+        : null;
+
+    // 2. Check if any package in this subject has explicit manual student assignment (`MANUAL_SISWA` / `target_siswa_ids`)
     const explicitManualMatch = pool.find(
       (ex) =>
         Array.isArray(ex.target_siswa_ids) &&
@@ -2803,8 +2817,7 @@ export function resolveStudentExamPackagesBySubject<
         ex.target_siswa_ids.some((id) => Number(id) === Number(student.id))
     );
 
-    // 2. Check if student has an explicit rotated/assigned package code (e.g. from Ujian Ulang / Ujian Susulan / Tukar Silang Paket)
-    // Cek pada seluruh `pool` terlebih dahulu agar siswa yang ditukar silang paketnya (misal Absen Ganjil ditukar ke PAKET-B) tidak terhalang filter KHUSUS_GANJIL/KHUSUS_GENAP!
+    // 3. Check if student has an explicit rotated/assigned package code (only used when pool.length > 1)
     const rawStudentKodeUpper = (student?.kode_soal || '').trim().toUpperCase();
     const rawStudentVarUpper = (student?.variasi_paket || '').trim().toUpperCase();
     const normalizedStudentLetter =
@@ -2812,7 +2825,11 @@ export function resolveStudentExamPackagesBySubject<
       rawStudentVarUpper.replace(/^PAKET[-_\s]*/i, '').replace(/[^A-Z0-9]/gi, '');
 
     let explicitStudentKodePoolIdx = -1;
-    if ((rawStudentKodeUpper || normalizedStudentLetter) && pool.length > 1) {
+    if (
+      !explicitSingleLocked &&
+      (rawStudentKodeUpper || normalizedStudentLetter) &&
+      pool.length > 1
+    ) {
       explicitStudentKodePoolIdx = pool.findIndex((ex, idx) => {
         const exKode = (ex.kode_paket || '').trim().toUpperCase();
         const exLetter =
@@ -2827,7 +2844,7 @@ export function resolveStudentExamPackagesBySubject<
       });
     }
 
-    // 3. Check if any package in this subject is explicitly set to KHUSUS_GANJIL or KHUSUS_GENAP
+    // 4. Check if any package in this subject is explicitly set to KHUSUS_GANJIL or KHUSUS_GENAP
     const explicitParityMatch = pool.find((ex) => {
       const mode = (ex.distribusi_paket_mode || '').toUpperCase().trim();
       if (mode === 'KHUSUS_GANJIL' && absenInfo.isGanjil) return true;
@@ -2835,7 +2852,7 @@ export function resolveStudentExamPackagesBySubject<
       return false;
     });
 
-    // Filter out packages that are exclusively locked to OTHER students (unless overridden by explicitStudentKodePoolIdx)
+    // Filter out packages that are exclusively locked to OTHER students
     const eligibleAutoPool = pool.filter((ex) => {
       const mode = (ex.distribusi_paket_mode || '').toUpperCase().trim();
       if (
@@ -2856,7 +2873,11 @@ export function resolveStudentExamPackagesBySubject<
 
     const activePool = eligibleAutoPool.length > 0 ? eligibleAutoPool : pool;
 
-    if (explicitManualMatch) {
+    if (explicitSingleLocked) {
+      chosenExam = explicitSingleLocked;
+      chosenIdx = 0;
+      distributionReason = `Khusus Paket Ujian Pilihan Guru (${explicitSingleLocked.kode_paket || 'PAKET-A'} · Tanpa Diacak ke Paket Lain)`;
+    } else if (explicitManualMatch) {
       chosenExam = explicitManualMatch;
       chosenIdx = Math.max(0, pool.findIndex((e) => e.id === explicitManualMatch.id));
       distributionReason = `Distribusi Khusus Siswa Terpilih (No. Absen ${absenInfo.noAbsen})`;
@@ -2888,19 +2909,29 @@ export function resolveStudentExamPackagesBySubject<
             ? `Varian Ganjil-Genap Kelas (Absen #${absenInfo.noAbsen} ${absenInfo.ganjilGenapLabel})`
             : `Varian Proporsional Kelas (Absen #${absenInfo.noAbsen} → Varian ${String.fromCharCode(65 + vIdx)})`;
       } else {
-        distributionReason = `Paket Utama Mapel ${group.displayName} (Kelas ${studentKelas})`;
+        distributionReason = `Paket Tunggal Mapel ${group.displayName} (Kelas ${studentKelas})`;
       }
     }
 
-    const totalPackages =
-      pool.length > 1
+    const isSinglePackageForced =
+      Boolean(explicitSingleLocked) ||
+      (pool.length === 1 && !chosenExam.mode_multi_paket);
+
+    const totalPackages = isSinglePackageForced
+      ? 1
+      : pool.length > 1
         ? pool.length
         : chosenExam.mode_multi_paket
           ? Math.max(2, chosenExam.jumlah_paket || 2)
           : 1;
 
     let explicitMultiVariantIdx = -1;
-    if (pool.length === 1 && chosenExam.mode_multi_paket && (rawStudentKodeUpper || rawStudentVarUpper)) {
+    if (
+      !isSinglePackageForced &&
+      pool.length === 1 &&
+      chosenExam.mode_multi_paket &&
+      (rawStudentKodeUpper || rawStudentVarUpper)
+    ) {
       const letterMatch =
         rawStudentKodeUpper.replace(/^PAKET[-_\s]*/i, '').replace(/[^A-Z]/g, '') ||
         rawStudentVarUpper.replace(/[^A-Z]/g, '');
@@ -2912,8 +2943,9 @@ export function resolveStudentExamPackagesBySubject<
       }
     }
 
-    const variantIdx =
-      pool.length > 1
+    const variantIdx = isSinglePackageForced
+      ? 0
+      : pool.length > 1
         ? chosenIdx
         : chosenExam.mode_multi_paket
           ? explicitMultiVariantIdx >= 0
@@ -2921,7 +2953,13 @@ export function resolveStudentExamPackagesBySubject<
             : absenInfo.rankIndex % totalPackages
           : 0;
 
-    const letter = String.fromCharCode(65 + (variantIdx % 26));
+    const rawChosenKode = (chosenExam.kode_paket || 'PAKET-A').trim().toUpperCase();
+    const chosenKodeLetter =
+      rawChosenKode.replace(/^PAKET[-_\s]*/i, '').replace(/[^A-Z0-9]/gi, '') || 'A';
+
+    const letter = isSinglePackageForced
+      ? chosenKodeLetter
+      : String.fromCharCode(65 + (variantIdx % 26));
     const uniqueKodePakets = new Set(
       pool
         .map((e) => (e.kode_paket || '').trim().toUpperCase())
@@ -2930,7 +2968,9 @@ export function resolveStudentExamPackagesBySubject<
     const hasDistinctKodePaket = uniqueKodePakets.size === pool.length;
 
     let assignedPackageCode: string;
-    if (pool.length > 1) {
+    if (isSinglePackageForced) {
+      assignedPackageCode = rawChosenKode;
+    } else if (pool.length > 1) {
       assignedPackageCode =
         hasDistinctKodePaket && chosenExam.kode_paket
           ? chosenExam.kode_paket.trim().toUpperCase()
@@ -2938,18 +2978,7 @@ export function resolveStudentExamPackagesBySubject<
     } else if (chosenExam.mode_multi_paket) {
       assignedPackageCode = `PAKET-${letter}`;
     } else {
-      const rawExamKode = (chosenExam.kode_paket || '').trim().toUpperCase();
-      const rawStudentKode = (student?.kode_soal || '').trim().toUpperCase();
-      const modeUpper = (chosenExam.distribusi_paket_mode || '').toUpperCase().trim();
-      if (modeUpper === 'KHUSUS_GENAP' && (!rawExamKode || rawExamKode === 'PAKET-A')) {
-        assignedPackageCode = 'PAKET-B';
-      } else if (rawExamKode && rawExamKode !== 'PAKET-A') {
-        assignedPackageCode = rawExamKode;
-      } else if (rawStudentKode) {
-        assignedPackageCode = rawStudentKode;
-      } else {
-        assignedPackageCode = rawExamKode || 'PAKET-A';
-      }
+      assignedPackageCode = rawChosenKode;
     }
 
     allocations.push({

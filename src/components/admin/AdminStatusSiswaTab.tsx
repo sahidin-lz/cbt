@@ -35,13 +35,21 @@ import {
   generateExamToken,
   getEffectiveExamSessionToken,
   getEffectiveMataPelajaran,
+  extractTingkatFromKelas,
 } from '../../utils/cbtLogic';
-import { updateExamSessionTokenCbt } from '../../lib/cbtFirestoreService';
+import {
+  updateExamSessionTokenCbt,
+  saveExamCbt,
+  toggleExamStatusCbt,
+  batchAssignPackageVariantsCbt,
+} from '../../lib/cbtFirestoreService';
 import { useAdminDashboard } from '../../context/AdminDashboardContext';
 import { TokenAndDistributionTab } from '../TokenAndDistributionTab';
 import { ExamItem } from '../../types/cbt';
 
-export const AdminStatusSiswaTab: React.FC = () => {
+export const AdminStatusSiswaTab: React.FC<{
+  defaultOpenDistPanel?: boolean;
+}> = ({ defaultOpenDistPanel = false }) => {
   const {
     exams,
     questions,
@@ -105,7 +113,12 @@ export const AdminStatusSiswaTab: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isStudentFormOpen, setIsStudentFormOpen] = useState(false);
   const [isClassManagerOpen, setIsClassManagerOpen] = useState(false);
-  const [showAdvancedDistPanel, setShowAdvancedDistPanel] = useState(false);
+  const [showAdvancedDistPanel, setShowAdvancedDistPanel] = useState(
+    defaultOpenDistPanel
+  );
+  const [lockingDistExamId, setLockingDistExamId] = useState<number | null>(
+    null
+  );
 
   // State untuk manajemen cepat Token Sesi Ujian langsung di halaman ini
   const [updatingTokenExamId, setUpdatingTokenExamId] = useState<number | null>(null);
@@ -186,6 +199,89 @@ export const AdminStatusSiswaTab: React.FC = () => {
       );
     } finally {
       setUpdatingTokenExamId(null);
+    }
+  };
+
+  // 1-Klik: Kunci & Distribusikan HANYA Paket Ujian Ini Saja (Tanpa Diacak ke Paket Lain)
+  const handleQuickDistributeOnlySingleExam = async (chosenExam: ExamItem) => {
+    setLockingDistExamId(chosenExam.id);
+    setQuickActionBanner(null);
+    try {
+      const chosenMapel = getEffectiveMataPelajaran(chosenExam);
+      const chosenKode = (chosenExam.kode_paket || 'PAKET-A').toUpperCase();
+      const chosenLetter = (chosenKode.slice(-1) as 'A' | 'B' | 'C' | 'D') || 'A';
+      const targetStudents = students.filter((st) => {
+        if (
+          chosenExam.target_tingkat &&
+          chosenExam.target_tingkat !== 'SEMUA'
+        ) {
+          return (
+            extractTingkatFromKelas(st.kelas) === chosenExam.target_tingkat
+          );
+        }
+        return true;
+      });
+
+      for (const ex of exams) {
+        if (Number(ex.id) === Number(chosenExam.id)) continue;
+        const sameMapel =
+          getEffectiveMataPelajaran(ex).toUpperCase() ===
+          chosenMapel.toUpperCase();
+        const sameTingkat =
+          ex.target_tingkat === chosenExam.target_tingkat ||
+          ex.target_tingkat === 'SEMUA' ||
+          chosenExam.target_tingkat === 'SEMUA';
+        if (sameMapel && sameTingkat && (ex.status_ujian || 'AKTIF') === 'AKTIF') {
+          await toggleExamStatusCbt(ex, 'DRAF');
+        }
+      }
+
+      await saveExamCbt(
+        {
+          judul_ujian: chosenExam.judul_ujian,
+          durasi_menit: chosenExam.durasi_menit,
+          target_tingkat: chosenExam.target_tingkat || '10',
+          target_kelas: chosenExam.target_kelas || 'SEMUA',
+          kategori_ujian: chosenExam.kategori_ujian,
+          status_ujian: 'AKTIF',
+          target_rombel: Array.isArray(chosenExam.target_rombel)
+            ? chosenExam.target_rombel
+            : [],
+          acak_soal: chosenExam.acak_soal,
+          acak_opsi: chosenExam.acak_opsi,
+          kode_paket: chosenKode,
+          mode_multi_paket: false,
+          jumlah_paket: 1,
+          token_sesi:
+            chosenExam.token_sesi || getEffectiveExamSessionToken(chosenExam),
+          tampilkan_nilai: chosenExam.tampilkan_nilai !== false,
+          pengumuman: chosenExam.pengumuman || '',
+          mata_pelajaran: chosenMapel,
+          distribusi_paket_mode: 'TUNGGAL_PAKET_INI',
+          target_siswa_ids: targetStudents.map((s) => Number(s.id)),
+          mode_rilis_pembahasan:
+            chosenExam.mode_rilis_pembahasan || 'TUNGGU_UJIAN_SELESAI',
+          rilis_pembahasan: Boolean(chosenExam.rilis_pembahasan),
+        },
+        chosenExam.id
+      );
+
+      if (targetStudents.length > 0) {
+        await batchAssignPackageVariantsCbt(
+          targetStudents.map((st) => ({
+            ...st,
+            kode_soal: chosenKode,
+            variasi_paket: chosenLetter,
+          }))
+        );
+      }
+
+      await onRefreshData();
+      setQuickActionBanner(
+        `BERHASIL DIKUNCI: 100% siswa target (${targetStudents.length} siswa) sekarang HANYA menerima paket "${chosenExam.judul_ujian}" (${chosenKode} · Token: ${getEffectiveExamSessionToken(chosenExam)}) tanpa diacak ke paket lain.`
+      );
+    } finally {
+      setLockingDistExamId(null);
     }
   };
 
@@ -296,17 +392,17 @@ export const AdminStatusSiswaTab: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowAdvancedDistPanel((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl border cursor-pointer transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-extrabold rounded-xl border cursor-pointer transition-colors ${
                 showAdvancedDistPanel
-                  ? 'bg-indigo-600 text-white border-indigo-500'
-                  : 'bg-white/10 hover:bg-white/20 text-cyan-200 border-white/15'
+                  ? 'bg-emerald-600 text-white border-emerald-500 ring-2 ring-amber-300'
+                  : 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white border-amber-400 shadow-2xs'
               }`}
             >
-              <Layers className="w-3.5 h-3.5" />
+              <CheckCircle2 className="w-3.5 h-3.5" />
               <span>
                 {showAdvancedDistPanel
-                  ? 'Tutup Distribusi Paket'
-                  : 'Atur Distribusi Paket Ganjil/Genap'}
+                  ? 'Tutup Menu Distribusi Paket Pilihan'
+                  : 'Menu Distribusi HANYA Paket Ujian Pilihan Saya'}
               </span>
             </button>
           </div>
@@ -318,11 +414,11 @@ export const AdminStatusSiswaTab: React.FC = () => {
             <div className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
               <KeyRound className="w-3.5 h-3.5 text-indigo-600" />
               <span>
-                Daftar Token Sesi Ujian Aktif (Berikan Token Ini Saat Siswa Klik &ldquo;Mulai Ujian&rdquo;):
+                Daftar Token Sesi Ujian &amp; Distribusi Paket Pilihan (Klik &ldquo;Distribusikan HANYA Paket Ini&rdquo; agar Tidak Diacak ke Paket Lain):
               </span>
             </div>
             <span className="text-[11px] text-slate-500">
-              Klik <strong>Acak Token</strong> atau <strong>Ubah</strong> untuk mengganti token ujian kapan saja
+              Klik <strong>Distribusikan HANYA Paket Ini</strong> untuk mengunci semua siswa ke 1 paket pilihan Anda
             </span>
           </div>
 
@@ -336,15 +432,31 @@ export const AdminStatusSiswaTab: React.FC = () => {
                 const sessionToken = getEffectiveExamSessionToken(ex);
                 const isEditingThis = editingTokenExamId === ex.id;
                 const isUpdatingThis = updatingTokenExamId === ex.id;
+                const isLockingThis = lockingDistExamId === ex.id;
                 const copyId = `exam-token-${ex.id}`;
 
                 return (
                   <div
                     key={ex.id}
-                    className="p-3 rounded-xl bg-white border border-slate-200/90 flex flex-col justify-between gap-2.5 shadow-2xs"
+                    className={`p-3 rounded-xl bg-white border flex flex-col justify-between gap-2.5 shadow-2xs ${
+                      ex.distribusi_paket_mode === 'TUNGGAL_PAKET_INI' &&
+                      (ex.status_ujian || 'AKTIF') === 'AKTIF'
+                        ? 'border-amber-400 ring-2 ring-amber-200'
+                        : 'border-slate-200/90'
+                    }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1 mb-0.5">
+                          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-mono text-[10px] font-extrabold">
+                            {ex.kode_paket || 'PAKET-A'}
+                          </span>
+                          {ex.distribusi_paket_mode === 'TUNGGAL_PAKET_INI' && (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-extrabold">
+                              HANYA PAKET INI (100% SISWA)
+                            </span>
+                          )}
+                        </div>
                         <div className="text-xs font-bold text-slate-900 truncate">
                           {ex.judul_ujian}
                         </div>
@@ -391,6 +503,21 @@ export const AdminStatusSiswaTab: React.FC = () => {
                       </div>
                     ) : (
                       <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
+                        <button
+                          type="button"
+                          disabled={isLockingThis}
+                          onClick={() => handleQuickDistributeOnlySingleExam(ex)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white text-[11px] font-extrabold cursor-pointer shadow-2xs disabled:opacity-50"
+                          title="Kunci & distribusikan HANYA paket ujian ini saja tanpa diacak ke paket lain"
+                        >
+                          <CheckCircle2 className="w-3 h-3" />
+                          <span>
+                            {isLockingThis
+                              ? 'Mengunci...'
+                              : 'Distribusikan HANYA Paket Ini'}
+                          </span>
+                        </button>
+
                         <button
                           type="button"
                           onClick={() => handleCopyText(sessionToken, copyId)}

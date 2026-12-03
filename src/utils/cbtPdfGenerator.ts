@@ -360,18 +360,14 @@ export function resolveStudentPrecisionRecord(params: {
     onlyPackagesWithQuestions: false,
   });
 
-  // Prefer allAllocations when a subject has more packages in allAllocations (e.g., 2 packages where 1 is still DRAF) or when activeAllocations is empty
+  // Always prioritize activeAllocations (active/locked exam packages); only fall back to allAllocations for subjects that have 0 active packages
   const mergedAllocMap = new Map<string, (typeof allAllocations)[0]>();
   for (const alloc of activeAllocations) {
     mergedAllocMap.set(alloc.mataPelajaran.toUpperCase(), alloc);
   }
   for (const alloc of allAllocations) {
     const key = alloc.mataPelajaran.toUpperCase();
-    const existing = mergedAllocMap.get(key);
-    if (
-      !existing ||
-      alloc.allPackagesInSubject.length > existing.allPackagesInSubject.length
-    ) {
+    if (!mergedAllocMap.has(key)) {
       mergedAllocMap.set(key, alloc);
     }
   }

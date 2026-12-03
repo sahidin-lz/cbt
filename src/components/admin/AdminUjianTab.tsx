@@ -27,11 +27,22 @@ import {
   getEffectivePembahasanReleaseMode,
   canStudentAccessExamPembahasan,
 } from '../../utils/cbtLogic';
+import {
+  saveExamCbt,
+  toggleExamStatusCbt,
+  batchAssignPackageVariantsCbt,
+} from '../../lib/cbtFirestoreService';
 import { useAdminDashboard } from '../../context/AdminDashboardContext';
+import { TokenAndDistributionTab } from '../TokenAndDistributionTab';
+import { ExamItem } from '../../types/cbt';
 
 export const AdminUjianTab: React.FC = () => {
   const {
     exams,
+    questions,
+    students,
+    results,
+    onRefreshData,
     activeBankQuestions,
     filteredExams,
     uniqueClasses,
@@ -115,6 +126,95 @@ export const AdminUjianTab: React.FC = () => {
   } = useAdminDashboard();
 
   const [isArchivePanelOpen, setIsArchivePanelOpen] = useState(false);
+  const [isSinglePackageDistOpen, setIsSinglePackageDistOpen] = useState(true);
+  const [lockingExamId, setLockingExamId] = useState<number | null>(null);
+  const [lockDistBanner, setLockDistBanner] = useState<string | null>(null);
+
+  // 1-Klik: Kunci & Distribusikan HANYA Paket Ujian Ini Saja (Tanpa Diacak ke Semua Paket)
+  const handleLockSingleExamDistribution = async (chosenExam: ExamItem) => {
+    setLockingExamId(chosenExam.id);
+    setLockDistBanner(null);
+    try {
+      const chosenMapel = getEffectiveMataPelajaran(chosenExam);
+      const chosenKode = (chosenExam.kode_paket || 'PAKET-A').toUpperCase();
+      const chosenLetter = (chosenKode.slice(-1) as 'A' | 'B' | 'C' | 'D') || 'A';
+      const targetStudents = students.filter((st) => {
+        if (
+          chosenExam.target_tingkat &&
+          chosenExam.target_tingkat !== 'SEMUA'
+        ) {
+          return (
+            extractTingkatFromKelas(st.kelas) === chosenExam.target_tingkat
+          );
+        }
+        return true;
+      });
+
+      // 1. Set semua paket ujian lain pada Mapel & Tingkat yang sama menjadi DRAF agar tidak ikut diacak
+      for (const ex of exams) {
+        if (Number(ex.id) === Number(chosenExam.id)) continue;
+        const sameMapel =
+          getEffectiveMataPelajaran(ex).toUpperCase() ===
+          chosenMapel.toUpperCase();
+        const sameTingkat =
+          ex.target_tingkat === chosenExam.target_tingkat ||
+          ex.target_tingkat === 'SEMUA' ||
+          chosenExam.target_tingkat === 'SEMUA';
+        if (sameMapel && sameTingkat && (ex.status_ujian || 'AKTIF') === 'AKTIF') {
+          await toggleExamStatusCbt(ex, 'DRAF');
+        }
+      }
+
+      // 2. Aktifkan paket ujian pilihan guru & kunci ke mode TUNGGAL_PAKET_INI
+      await saveExamCbt(
+        {
+          judul_ujian: chosenExam.judul_ujian,
+          durasi_menit: chosenExam.durasi_menit,
+          target_tingkat: chosenExam.target_tingkat || '10',
+          target_kelas: chosenExam.target_kelas || 'SEMUA',
+          kategori_ujian: chosenExam.kategori_ujian,
+          status_ujian: 'AKTIF',
+          target_rombel: Array.isArray(chosenExam.target_rombel)
+            ? chosenExam.target_rombel
+            : [],
+          acak_soal: chosenExam.acak_soal,
+          acak_opsi: chosenExam.acak_opsi,
+          kode_paket: chosenKode,
+          mode_multi_paket: false,
+          jumlah_paket: 1,
+          token_sesi:
+            chosenExam.token_sesi || getEffectiveExamSessionToken(chosenExam),
+          tampilkan_nilai: chosenExam.tampilkan_nilai !== false,
+          pengumuman: chosenExam.pengumuman || '',
+          mata_pelajaran: chosenMapel,
+          distribusi_paket_mode: 'TUNGGAL_PAKET_INI',
+          target_siswa_ids: targetStudents.map((s) => Number(s.id)),
+          mode_rilis_pembahasan:
+            chosenExam.mode_rilis_pembahasan || 'TUNGGU_UJIAN_SELESAI',
+          rilis_pembahasan: Boolean(chosenExam.rilis_pembahasan),
+        },
+        chosenExam.id
+      );
+
+      // 3. Kunci dokumen seluruh siswa target ke kode paket pilihan ini saja
+      if (targetStudents.length > 0) {
+        await batchAssignPackageVariantsCbt(
+          targetStudents.map((st) => ({
+            ...st,
+            kode_soal: chosenKode,
+            variasi_paket: chosenLetter,
+          }))
+        );
+      }
+
+      await onRefreshData();
+      setLockDistBanner(
+        `BERHASIL DIKUNCI: 100% siswa target (${targetStudents.length} siswa) sekarang HANYA menerima paket "${chosenExam.judul_ujian}" (${chosenKode} · Token: ${getEffectiveExamSessionToken(chosenExam)}) tanpa diacak ke paket lain.`
+      );
+    } finally {
+      setLockingExamId(null);
+    }
+  };
 
   return (
     <>
@@ -154,6 +254,22 @@ export const AdminUjianTab: React.FC = () => {
             </button>
             <button
               type="button"
+              onClick={() =>
+                setIsSinglePackageDistOpen((p) => !p)
+              }
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer transition-all ${
+                isSinglePackageDistOpen
+                  ? 'bg-gradient-to-r from-emerald-600 to-teal-700 text-white border-emerald-600 shadow-2xs ring-2 ring-amber-300'
+                  : 'bg-emerald-50 text-emerald-900 border-emerald-300 hover:bg-emerald-100'
+              }`}
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>
+                01-3. Menu Distribusi HANYA Paket Ujian Pilihan Saya
+              </span>
+            </button>
+            <button
+              type="button"
               onClick={() => setIsArchivePanelOpen((p) => !p)}
               className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer transition-all ${
                 isArchivePanelOpen
@@ -161,7 +277,7 @@ export const AdminUjianTab: React.FC = () => {
                   : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
               }`}
             >
-              01-3. Arsip 30 Hari ({archivedExams.length})
+              01-4. Arsip 30 Hari ({archivedExams.length})
             </button>
             <button
               type="button"
@@ -180,6 +296,14 @@ export const AdminUjianTab: React.FC = () => {
             <span className="text-xs font-extrabold text-blue-950 px-2">
               Sub-Tab Menu Jadwal &amp; Paket Ujian
             </span>
+            <button
+              type="button"
+              onClick={() => setIsSinglePackageDistOpen((p) => !p)}
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Distribusi HANYA Paket Pilihan Saya</span>
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -217,6 +341,35 @@ export const AdminUjianTab: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {lockDistBanner && (
+        <div className="p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-400 text-xs font-extrabold text-emerald-950 flex items-center justify-between gap-2 shadow-2xs">
+          <span className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{lockDistBanner}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setLockDistBanner(null)}
+            className="text-[11px] underline text-emerald-800 cursor-pointer shrink-0"
+          >
+            Tutup
+          </button>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* MENU KHUSUS PERSIAPAN UJIAN: DISTRIBUSI HANYA PAKET UJIAN PILIHAN SAYA */}
+      {/* ===================================================================== */}
+      {isSinglePackageDistOpen && (
+        <TokenAndDistributionTab
+          exams={exams}
+          questions={questions}
+          students={students}
+          results={results}
+          onRefreshData={onRefreshData}
+        />
+      )}
 
       {/* ===================================================================== */}
       {/* TAB 1: MANAJEMEN UJIAN & DISTRIBUSI SOAL KE 3 TINGKATAN KELAS          */}
@@ -508,8 +661,11 @@ export const AdminUjianTab: React.FC = () => {
                       onChange={(e) => setNewExamDistribusiMode(e.target.value)}
                       className="w-full px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-md"
                     >
+                      <option value="TUNGGAL_PAKET_INI">
+                        Hanya Paket Ujian Ini Saja — 100% Siswa Menerima Paket Ini Tanpa Diacak ke Paket Lain
+                      </option>
                       <option value="OTOMATIS_GANJIL_GENAP">
-                        Otomatis Ganjil-Genap per Kelas (Jika ≥2 Paket Mapel Sama)
+                        Otomatis Ganjil-Genap per Kelas (Jika ≥2 Paket Aktif Mapel Sama)
                       </option>
                       <option value="KHUSUS_GANJIL">
                         Khusus Siswa Absen GANJIL (1, 3, 5...) di Setiap Kelas
@@ -945,6 +1101,11 @@ export const AdminUjianTab: React.FC = () => {
                                     <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-indigo-600 text-white">
                                       Mapel: {getEffectiveMataPelajaran(ex)}
                                     </span>
+                                    {ex.distribusi_paket_mode === 'TUNGGAL_PAKET_INI' && (
+                                      <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-400 text-slate-950">
+                                        Hanya Paket Ini Saja (100% Siswa)
+                                      </span>
+                                    )}
                                     {ex.distribusi_paket_mode === 'KHUSUS_GANJIL' && (
                                       <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-900">
                                         Khusus Absen Ganjil
@@ -1164,7 +1325,21 @@ export const AdminUjianTab: React.FC = () => {
                                   {qCount} Soal
                                 </td>
                                 <td className="py-3.5 px-4 text-right">
-                                  <div className="inline-flex items-center justify-end gap-1.5">
+                                  <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                                    <button
+                                      type="button"
+                                      disabled={lockingExamId === ex.id}
+                                      onClick={() => handleLockSingleExamDistribution(ex)}
+                                      title="Kunci & distribusikan HANYA paket ujian ini saja ke seluruh siswa target tanpa diacak ke paket lain"
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-extrabold text-white bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-2xs disabled:opacity-50"
+                                    >
+                                      <CheckCircle2 className="w-3.5 h-3.5" />
+                                      <span>
+                                        {lockingExamId === ex.id
+                                          ? 'Mengunci...'
+                                          : 'Distribusikan HANYA Paket Ini'}
+                                      </span>
+                                    </button>
                                     <button
                                       type="button"
                                       onClick={() => setDryRunExam(ex)}
