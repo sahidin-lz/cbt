@@ -74,7 +74,7 @@ service cloud.firestore {
         data.keys().hasOnly(['id', 'exam_id', 'teks_soal', 'tipe_soal', 'data_opsi', 'kunci_jawaban', 'bobot', 'version', 'parent_question_id', 'is_archived_version', 'archived_at', 'version_label', 'authorUid', 'updatedAt']) &&
         data.id is number && data.id >= 1 &&
         data.exam_id is number && data.exam_id >= 1 &&
-        data.teks_soal is string && data.teks_soal.size() >= 1 && data.teks_soal.size() <= 4000 &&
+        data.teks_soal is string && data.teks_soal.size() >= 1 && data.teks_soal.size() <= 250000 &&
         data.tipe_soal is string && data.tipe_soal.size() >= 2 && data.tipe_soal.size() <= 20 &&
         (data.tipe_soal == 'PG' || data.tipe_soal == 'Kompleks') &&
         data.bobot is number && data.bobot >= 1 && data.bobot <= 100 &&

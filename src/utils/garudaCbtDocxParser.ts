@@ -73,46 +73,54 @@ export async function compressWordMediaImageToBase64(
   maxWidth = 800,
   quality = 0.7
 ): Promise<string> {
+  const cleanRaw = (rawDataUrl || '').replace(/\s+/g, '');
   if (typeof window === 'undefined' || typeof document === 'undefined') {
-    return rawDataUrl;
+    return cleanRaw;
   }
-  if (rawDataUrl.startsWith('data:image/svg+xml')) {
-    return rawDataUrl;
+  if (cleanRaw.startsWith('data:image/svg+xml')) {
+    return cleanRaw;
   }
 
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
       try {
-        let { width, height } = img;
-        if (width > maxWidth) {
-          height = Math.round((height * maxWidth) / width);
-          width = maxWidth;
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, width);
-        canvas.height = Math.max(1, height);
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve(rawDataUrl);
-          return;
-        }
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const encodeAt = (targetMaxW: number, targetQual: number): string => {
+          let { width, height } = img;
+          if (width > targetMaxW) {
+            height = Math.round((height * targetMaxW) / width);
+            width = targetMaxW;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, width);
+          canvas.height = Math.max(1, height);
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return cleanRaw;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-        // Try WebP first (smaller file size), fallback to JPEG quality 0.7
-        let compressed = canvas.toDataURL('image/webp', quality);
-        if (!compressed.startsWith('data:image/webp')) {
-          compressed = canvas.toDataURL('image/jpeg', quality);
+          let out = canvas.toDataURL('image/webp', targetQual);
+          if (!out.startsWith('data:image/webp')) {
+            out = canvas.toDataURL('image/jpeg', targetQual);
+          }
+          return out.replace(/\s+/g, '');
+        };
+
+        let compressed = encodeAt(maxWidth, quality);
+        if (compressed.length > 35000) {
+          const secondPass = encodeAt(Math.min(maxWidth, 640), Math.min(quality, 0.62));
+          if (secondPass.length < compressed.length) {
+            compressed = secondPass;
+          }
         }
-        resolve(compressed.length < rawDataUrl.length ? compressed : rawDataUrl);
+        resolve(compressed.length < cleanRaw.length ? compressed : cleanRaw);
       } catch {
-        resolve(rawDataUrl);
+        resolve(cleanRaw);
       }
     };
-    img.onerror = () => resolve(rawDataUrl);
-    img.src = rawDataUrl;
+    img.onerror = () => resolve(cleanRaw);
+    img.src = cleanRaw;
   });
 }
 

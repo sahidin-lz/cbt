@@ -88,12 +88,26 @@ export function normalizeImageTokens(input: string): string {
   if (!input) return '';
   let out = input;
 
-  // Convert <img ... src="..." ...> to [IMG:src]
+  // 1. Convert complete <img ... src="..." ...> to [IMG:src]
   out = out.replace(/<img\b[^>]*?\bsrc=["']([^"']+)["'][^>]*?>/gi, (_m, src) => {
     return `[IMG:${src.trim()}]`;
   });
 
-  // Convert Markdown ![alt](src) to [IMG:src]
+  // 2. Catch any truncated <img src="data:image/..." that lost its closing quote/bracket due to legacy 4000-char limit
+  out = out.replace(
+    /<img\b[^>]*?\bsrc=["'](data:image\/[^"'>\s]+)(?:["'][^>]*?>|$)/gi,
+    (_m, src) => {
+      return `[IMG_TRUNCATED:${src.trim()}]`;
+    }
+  );
+
+  // 3. Catch any unclosed [IMG:data:image/... token at end of string
+  out = out.replace(
+    /\[IMG:(data:image\/[^\]\s]+)$/gi,
+    (_m, src) => `[IMG_TRUNCATED:${src.trim()}]`
+  );
+
+  // 4. Convert Markdown ![alt](src) to [IMG:src]
   out = out.replace(/!\[[^\]]*\]\((data:image\/[^)]+|https?:\/\/[^)]+|\/[^)]+)\)/gi, (_m, src) => {
     return `[IMG:${src.trim()}]`;
   });
@@ -197,6 +211,55 @@ function parseHtmlTableToGrid(htmlTable: string): {
 
 const ARABIC_SCRIPT_REGEX = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
 
+const CbtQuestionImage: React.FC<{
+  src: string;
+  isTruncated?: boolean;
+  inline?: boolean;
+  onZoomImage?: (src: string) => void;
+}> = ({ src, isTruncated = false, inline = false, onZoomImage }) => {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return (
+      <span className="inline-flex items-center gap-2 px-3 py-1.5 my-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold">
+        <span>
+          ⚠️ Gambar soal ini terpotong pada penyimpanan lama (batas 4.000 karakter sudah dihapus). Silakan klik <strong>Import Word (Garuda CBT)</strong> lalu <strong>Simpan ke Bank Soal</strong> ulang untuk memuat gambar penuh.
+        </span>
+      </span>
+    );
+  }
+
+  return (
+    <span
+      className={
+        inline
+          ? 'inline-flex items-center my-1 mr-2 align-middle'
+          : 'block my-2.5'
+      }
+    >
+      <img
+        src={src}
+        alt="Ilustrasi / Gambar Soal CBT"
+        onError={() => setFailed(true)}
+        onClick={(e) => {
+          if (onZoomImage && !isTruncated) {
+            e.stopPropagation();
+            onZoomImage(src);
+          }
+        }}
+        title="Klik untuk memperbesar gambar soal"
+        className={`max-w-full h-auto my-2 rounded-lg border border-slate-200 bg-white shadow-2xs object-contain transition-transform ${
+          onZoomImage ? 'cursor-zoom-in hover:border-blue-400' : ''
+        } ${
+          inline
+            ? 'max-h-32 sm:max-h-40 max-w-[240px] sm:max-w-[300px] p-1'
+            : 'max-h-72 sm:max-h-80 max-w-full p-1.5'
+        }`}
+      />
+    </span>
+  );
+};
+
 /**
  * Renders a segment of text with:
  * - Images ([IMG:...], <img src="...">, ![alt](src))
@@ -215,52 +278,38 @@ const MathInlineSegment: React.FC<{
     const normalizedText = normalizeImageTokens(text);
 
     // Regex matches:
-    // 1. Image token: [IMG:...]
+    // 1. Image token: [IMG:...] or [IMG_TRUNCATED:...]
     // 2. Native MathML block: <math[\s\S]*?<\/math>
     // 3. Arabic RTL wrapper: <div\b[^>]*\bdir=["']rtl["'][^>]*>[\s\S]*?<\/div>
     // 4. Display math: $$...$$ or \[...\] or [RUMUS:...] or [EQ:...]
     // 5. Inline math: $...$ or \(...\) or standalone \ce{...}
     // 6. HTML sub/sup/strong/em/br tags: <sub>...</sub>, <sup>...</sup>, <strong>...</strong>, <em>...</em>, <br\s*\/?>
     const tokenRegex =
-      /(\[IMG:[^\]]+\]|<math\b[\s\S]*?<\/math>|<div\b[^>]*?\bdir=["']rtl["'][^>]*>[\s\S]*?<\/div>|\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\[(?:RUMUS|EQ):[\s\S]*?\]|\$[^\$\n]+?\$|\\\([\s\S]*?\\\)|\\ce\{[^{}]+\}|<sup>[\s\S]*?<\/sup>|<sub>[\s\S]*?<\/sub>|<strong>[\s\S]*?<\/strong>|<em>[\s\S]*?<\/em>|<br\s*\/?>)/gi;
+      /(\[IMG(?:_TRUNCATED)?:[^\]]+\]|<math\b[\s\S]*?<\/math>|<div\b[^>]*?\bdir=["']rtl["'][^>]*>[\s\S]*?<\/div>|\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\[(?:RUMUS|EQ):[\s\S]*?\]|\$[^\$\n]+?\$|\\\([\s\S]*?\\\)|\\ce\{[^{}]+\}|<sup>[\s\S]*?<\/sup>|<sub>[\s\S]*?<\/sub>|<strong>[\s\S]*?<\/strong>|<em>[\s\S]*?<\/em>|<br\s*\/?>)/gi;
 
     const splitParts = normalizedText.split(tokenRegex);
 
     return splitParts.map((segment, idx) => {
       if (!segment) return null;
 
-      // 1. Embedded Image [IMG:...]
-      if (segment.startsWith('[IMG:') && segment.endsWith(']')) {
-        const imgSrc = segment.slice(5, -1).trim();
+      // 1. Embedded Image [IMG:...] or [IMG_TRUNCATED:...]
+      if (
+        (segment.startsWith('[IMG:') ||
+          segment.startsWith('[IMG_TRUNCATED:')) &&
+        segment.endsWith(']')
+      ) {
+        const isTrunc = segment.startsWith('[IMG_TRUNCATED:');
+        const prefixLen = isTrunc ? 15 : 5;
+        const imgSrc = segment.slice(prefixLen, -1).trim();
         if (!imgSrc) return null;
         return (
-          <span
+          <CbtQuestionImage
             key={idx}
-            className={
-              inline
-                ? 'inline-flex items-center my-1 mr-2 align-middle'
-                : 'block my-2.5'
-            }
-          >
-            <img
-              src={imgSrc}
-              alt="Ilustrasi / Gambar Soal CBT"
-              onClick={(e) => {
-                if (onZoomImage) {
-                  e.stopPropagation();
-                  onZoomImage(imgSrc);
-                }
-              }}
-              title="Klik untuk memperbesar gambar soal"
-              className={`max-w-full h-auto my-2 rounded-lg border border-slate-200 bg-white shadow-2xs object-contain transition-transform ${
-                onZoomImage ? 'cursor-zoom-in hover:border-blue-400' : ''
-              } ${
-                inline
-                  ? 'max-h-32 sm:max-h-40 max-w-[240px] sm:max-w-[300px] p-1'
-                  : 'max-h-72 sm:max-h-80 max-w-full p-1.5'
-              }`}
-            />
-          </span>
+            src={imgSrc}
+            isTruncated={isTrunc}
+            inline={inline}
+            onZoomImage={onZoomImage}
+          />
         );
       }
 

@@ -420,7 +420,8 @@ const clearedQuestionExamIdsCache = new Set<number>();
 function buildExamQuestionsBundleDoc(
   examId: number,
   examQuestions: QuestionItem[],
-  nowIso: string
+  nowIso: string,
+  extraMeta?: { chunk_count?: number; chunk_index?: number }
 ) {
   const sanitizedItems = examQuestions
     .filter((q) => Number(q.exam_id) === Number(examId))
@@ -428,7 +429,7 @@ function buildExamQuestionsBundleDoc(
     .map((q) => ({
       id: Number(q.id),
       exam_id: Number(examId),
-      teks_soal: String(q.teks_soal || '').slice(0, 4000),
+      teks_soal: String(q.teks_soal || ''),
       tipe_soal: q.tipe_soal === 'Kompleks' ? 'Kompleks' : 'PG',
       data_opsi: q.data_opsi || {
         wacana: '',
@@ -460,6 +461,12 @@ function buildExamQuestionsBundleDoc(
     data_opsi: {
       is_bundle: true,
       ...(sanitizedItems.length === 0 ? { cleared: true } : {}),
+      ...(extraMeta?.chunk_count !== undefined
+        ? { chunk_count: extraMeta.chunk_count }
+        : {}),
+      ...(extraMeta?.chunk_index !== undefined
+        ? { chunk_index: extraMeta.chunk_index }
+        : {}),
       items: sanitizedItems,
       wacana: '',
       opsi: { A: '-', B: '-', C: '-', D: '-', E: '-' },
@@ -494,10 +501,48 @@ export async function syncExamQuestionsBundleToFirestore(
   if (!db) return;
   const nowIso = new Date().toISOString();
   try {
+    // Split cleanItems into chunks <= 700KB so Base64 images never exceed Firestore's 1 MiB doc limit
+    const MAX_CHUNK_BYTES = 700000;
+    const chunks: QuestionItem[][] = [];
+    let currentChunk: QuestionItem[] = [];
+    let currentBytes = 0;
+
+    for (const item of cleanItems) {
+      const itemBytes = JSON.stringify(item).length;
+      if (
+        currentChunk.length > 0 &&
+        currentBytes + itemBytes > MAX_CHUNK_BYTES
+      ) {
+        chunks.push(currentChunk);
+        currentChunk = [item];
+        currentBytes = itemBytes;
+      } else {
+        currentChunk.push(item);
+        currentBytes += itemBytes;
+      }
+    }
+    if (currentChunk.length > 0 || chunks.length === 0) {
+      chunks.push(currentChunk);
+    }
+
+    const totalChunks = chunks.length;
     await setDoc(
       doc(db, 'questions', `bundle_${numExamId}`),
-      buildExamQuestionsBundleDoc(numExamId, cleanItems, nowIso)
+      buildExamQuestionsBundleDoc(numExamId, chunks[0], nowIso, {
+        chunk_count: totalChunks,
+        chunk_index: 0,
+      })
     );
+
+    for (let c = 1; c < totalChunks; c++) {
+      await setDoc(
+        doc(db, 'questions', `bundle_${numExamId}_part_${c + 1}`),
+        buildExamQuestionsBundleDoc(numExamId, chunks[c], nowIso, {
+          chunk_count: totalChunks,
+          chunk_index: c,
+        })
+      );
+    }
   } catch (err) {
     try {
       handleFirestoreError(
@@ -565,7 +610,33 @@ export async function fetchExamQuestionsBundleOnce(
           return [];
         }
 
-        const bundledItems: QuestionItem[] = raw.data_opsi.items
+        let rawItemsList: any[] = [...raw.data_opsi.items];
+        const chunkCount = Number(raw.data_opsi.chunk_count || 1);
+        if (chunkCount > 1) {
+          const extraPartPromises = [];
+          for (let c = 1; c < chunkCount; c++) {
+            const partDocId = `bundle_${numExamId}_part_${c + 1}`;
+            extraPartPromises.push(
+              (forceServer
+                ? getDocFromServer(doc(db, 'questions', partDocId)).catch(() =>
+                    safeGetSingleDoc('questions', partDocId)
+                  )
+                : safeGetSingleDoc('questions', partDocId)
+              ).catch(() => null)
+            );
+          }
+          const extraSnaps = await Promise.all(extraPartPromises);
+          extraSnaps.forEach((pSnap) => {
+            if (pSnap && pSnap.exists()) {
+              const pRaw = pSnap.data() as any;
+              if (Array.isArray(pRaw?.data_opsi?.items)) {
+                rawItemsList = rawItemsList.concat(pRaw.data_opsi.items);
+              }
+            }
+          });
+        }
+
+        const bundledItems: QuestionItem[] = rawItemsList
           .map((item: any) => ({
             id: Number(item.id),
             exam_id: Number(item.exam_id || numExamId),
@@ -3626,13 +3697,20 @@ export async function uploadQuestionsCsvCbt(
       );
     });
 
-    // 2. Normalized teks_soal match
+    // 2. Normalized teks_soal match (including matching previously 4000-char truncated image stems)
     if (!matchedQ && incomingStemNorm) {
-      matchedQ = sortedExisting.find(
-        (q) =>
-          !matchedExistingIds.has(Number(q.id)) &&
-          normalizeStem(q.teks_soal) === incomingStemNorm
-      );
+      matchedQ = sortedExisting.find((q) => {
+        if (matchedExistingIds.has(Number(q.id))) return false;
+        const existingNorm = normalizeStem(q.teks_soal);
+        if (existingNorm === incomingStemNorm) return true;
+        if (
+          q.teks_soal.length >= 3800 &&
+          incomingStemNorm.startsWith(existingNorm.slice(0, 3500))
+        ) {
+          return true;
+        }
+        return false;
+      });
     }
 
     // 3. Sequence number match (e.g. SOAL-01 -> 1st question) when in 'enrich_only' mode or enrichment-only row
@@ -3662,10 +3740,10 @@ export async function uploadQuestionsCsvCbt(
         if (row.wacana) {
           matchedQ.data_opsi.wacana = row.wacana;
         }
-        if (row.opsi_a && row.opsi_b) {
+        if (row.opsi_a || row.opsi_b) {
           matchedQ.data_opsi.opsi = {
-            A: row.opsi_a,
-            B: row.opsi_b,
+            A: row.opsi_a || '',
+            B: row.opsi_b || '',
             C: row.opsi_c || '',
             D: row.opsi_d || '',
             E: row.opsi_e || '',

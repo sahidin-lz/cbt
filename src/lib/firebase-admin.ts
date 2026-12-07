@@ -93,7 +93,7 @@ export async function syncCbtStateToFirestore(
       list.push({
         id: Number(q.id),
         exam_id: exId,
-        teks_soal: String(q.teks_soal || '').slice(0, 4000),
+        teks_soal: String(q.teks_soal || ''),
         tipe_soal: q.tipe_soal === 'Kompleks' ? 'Kompleks' : 'PG',
         data_opsi: q.data_opsi || {
           wacana: '',
