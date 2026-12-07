@@ -23,3 +23,18 @@
   -webkit-touch-callout: none;
 }
 
+.font-arab {
+  font-family: 'Amiri', 'Noto Naskh Arabic', 'Traditional Arabic', serif;
+  line-height: 2.25 !important;
+  letter-spacing: 0;
+  word-spacing: 2px;
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+
+math {
+  font-family: 'Cambria Math', 'Latin Modern Math', 'STIX Two Math', 'Times New Roman', serif;
+  font-size: 1.08em;
+}
+
+

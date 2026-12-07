@@ -195,12 +195,16 @@ function parseHtmlTableToGrid(htmlTable: string): {
   return { beforeTable, headers, rows, afterTable };
 }
 
+const ARABIC_SCRIPT_REGEX = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+
 /**
  * Renders a segment of text with:
  * - Images ([IMG:...], <img src="...">, ![alt](src))
+ * - Native MathML (<math ...>...</math>) from Word Equations (<m:oMath>)
+ * - Arabic RTL blocks (<div dir="rtl" class="font-arab ...">...</div>) or raw Arabic text
  * - Display Math ($$...$$, \[...\], [RUMUS:...], [EQ:...])
  * - Inline Math ($...$, \(...\), \ce{...})
- * - HTML <sup>...</sup> and <sub>...</sub>
+ * - HTML <sup>...</sup>, <sub>...</sub>, <strong>...</strong>, <em>...</em>, <br/>
  */
 const MathInlineSegment: React.FC<{
   text: string;
@@ -212,11 +216,13 @@ const MathInlineSegment: React.FC<{
 
     // Regex matches:
     // 1. Image token: [IMG:...]
-    // 2. Display math: $$...$$ or \[...\] or [RUMUS:...] or [EQ:...]
-    // 3. Inline math: $...$ or \(...\) or standalone \ce{...}
-    // 4. HTML sub/sup tags: <sub>...</sub>, <sup>...</sup>
+    // 2. Native MathML block: <math[\s\S]*?<\/math>
+    // 3. Arabic RTL wrapper: <div\b[^>]*\bdir=["']rtl["'][^>]*>[\s\S]*?<\/div>
+    // 4. Display math: $$...$$ or \[...\] or [RUMUS:...] or [EQ:...]
+    // 5. Inline math: $...$ or \(...\) or standalone \ce{...}
+    // 6. HTML sub/sup/strong/em/br tags: <sub>...</sub>, <sup>...</sup>, <strong>...</strong>, <em>...</em>, <br\s*\/?>
     const tokenRegex =
-      /(\[IMG:[^\]]+\]|\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\[(?:RUMUS|EQ):[\s\S]*?\]|\$[^\$\n]+?\$|\\\([\s\S]*?\\\)|\\ce\{[^{}]+\}|<sup>[\s\S]*?<\/sup>|<sub>[\s\S]*?<\/sub>)/gi;
+      /(\[IMG:[^\]]+\]|<math\b[\s\S]*?<\/math>|<div\b[^>]*?\bdir=["']rtl["'][^>]*>[\s\S]*?<\/div>|\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\[(?:RUMUS|EQ):[\s\S]*?\]|\$[^\$\n]+?\$|\\\([\s\S]*?\\\)|\\ce\{[^{}]+\}|<sup>[\s\S]*?<\/sup>|<sub>[\s\S]*?<\/sub>|<strong>[\s\S]*?<\/strong>|<em>[\s\S]*?<\/em>|<br\s*\/?>)/gi;
 
     const splitParts = normalizedText.split(tokenRegex);
 
@@ -246,7 +252,7 @@ const MathInlineSegment: React.FC<{
                 }
               }}
               title="Klik untuk memperbesar gambar soal"
-              className={`rounded-lg border border-slate-200 bg-white shadow-2xs object-contain transition-transform ${
+              className={`max-w-full h-auto my-2 rounded-lg border border-slate-200 bg-white shadow-2xs object-contain transition-transform ${
                 onZoomImage ? 'cursor-zoom-in hover:border-blue-400' : ''
               } ${
                 inline
@@ -258,7 +264,49 @@ const MathInlineSegment: React.FC<{
         );
       }
 
-      // 2. Display math $$...$$ or \[...\] or [RUMUS:...] or [EQ:...]
+      // 2. Native MathML (<math xmlns="http://www.w3.org/1998/Math/MathML">...</math>)
+      if (
+        segment.toLowerCase().startsWith('<math') &&
+        segment.toLowerCase().endsWith('</math>')
+      ) {
+        const isBlockMath = /display=["']block["']/i.test(segment);
+        return (
+          <span
+            key={idx}
+            className={
+              isBlockMath && !inline
+                ? 'my-2 block text-center overflow-x-auto py-1.5 px-2 bg-slate-50/70 rounded-lg border border-slate-200/70'
+                : 'inline-block px-1 align-middle'
+            }
+            dangerouslySetInnerHTML={{ __html: segment }}
+          />
+        );
+      }
+
+      // 3. Arabic RTL Wrapper (<div dir="rtl" class="font-arab ...">...</div>)
+      if (
+        /^<div\b[^>]*?\bdir=["']rtl["'][^>]*>/i.test(segment) &&
+        segment.toLowerCase().endsWith('</div>')
+      ) {
+        const innerHtml = segment
+          .replace(/^<div\b[^>]*>/i, '')
+          .replace(/<\/div>$/i, '');
+        return (
+          <div
+            key={idx}
+            dir="rtl"
+            className="font-arab text-right text-xl leading-loose my-1.5 px-2 py-1 rounded-lg bg-amber-50/30"
+          >
+            <MathInlineSegment
+              text={innerHtml}
+              inline
+              onZoomImage={onZoomImage}
+            />
+          </div>
+        );
+      }
+
+      // 4. Display math $$...$$ or \[...\] or [RUMUS:...] or [EQ:...]
       const isDisplayDollar =
         segment.startsWith('$$') && segment.endsWith('$$') && segment.length >= 4;
       const isDisplayBracket =
@@ -303,7 +351,7 @@ const MathInlineSegment: React.FC<{
         }
       }
 
-      // 3. Inline math $...$ or \(...\) or standalone \ce{...}
+      // 5. Inline math $...$ or \(...\) or standalone \ce{...}
       const isInlineDollar =
         segment.startsWith('$') && segment.endsWith('$') && segment.length >= 2;
       const isInlineParen =
@@ -342,7 +390,7 @@ const MathInlineSegment: React.FC<{
         }
       }
 
-      // 4. HTML <sup> and <sub>
+      // 6. HTML <sup>, <sub>, <strong>, <em>, <br/>
       if (
         segment.toLowerCase().startsWith('<sup>') &&
         segment.toLowerCase().endsWith('</sup>')
@@ -361,6 +409,53 @@ const MathInlineSegment: React.FC<{
           <sub key={idx} className="text-[75%] font-semibold text-slate-800">
             {segment.slice(5, -6)}
           </sub>
+        );
+      }
+      if (
+        segment.toLowerCase().startsWith('<strong>') &&
+        segment.toLowerCase().endsWith('</strong>')
+      ) {
+        return (
+          <strong key={idx} className="font-bold text-slate-900">
+            {segment.slice(8, -9)}
+          </strong>
+        );
+      }
+      if (
+        segment.toLowerCase().startsWith('<em>') &&
+        segment.toLowerCase().endsWith('</em>')
+      ) {
+        return (
+          <em key={idx} className="italic">
+            {segment.slice(4, -5)}
+          </em>
+        );
+      }
+      if (/^<br\s*\/?>$/i.test(segment)) {
+        return <br key={idx} />;
+      }
+
+      // 7. Auto-detect unwrapped Arabic characters (/[\u0600-\u06FF]/)
+      if (ARABIC_SCRIPT_REGEX.test(segment)) {
+        if (inline) {
+          return (
+            <span
+              key={idx}
+              dir="rtl"
+              className="font-arab text-right text-xl leading-loose inline-block px-1"
+            >
+              {segment}
+            </span>
+          );
+        }
+        return (
+          <div
+            key={idx}
+            dir="rtl"
+            className="font-arab text-right text-xl leading-loose my-1.5"
+          >
+            {segment}
+          </div>
         );
       }
 

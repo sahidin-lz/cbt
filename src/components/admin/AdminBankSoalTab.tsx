@@ -34,6 +34,7 @@ import { saveExamCbt } from '../../lib/cbtFirestoreService';
 import { QuestionEquationAndImageHelper } from '../QuestionEquationAndImageHelper';
 import { MathAndTableRenderer } from '../MathAndTableRenderer';
 import { useAdminDashboard } from '../../context/AdminDashboardContext';
+import { GarudaCbtDocxImportWidget } from './GarudaCbtDocxImportModal';
 
 type BankSoalDedicatedSubMenu =
   | 'buat_paket_baru'
@@ -304,6 +305,17 @@ export const AdminBankSoalTab: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <GarudaCbtDocxImportWidget
+              variant="header-button"
+              exams={exams}
+              activeBankQuestions={activeBankQuestions}
+              selectedExamId={selectedExamId}
+              setSelectedExamId={setSelectedExamId}
+              quickExamTitle={quickExamTitle}
+              quickExamTingkat={quickExamTingkat}
+              onRefreshData={onRefreshData}
+              onFeedback={(fb) => setBankSoalFeedback(fb)}
+            />
             <button
               type="button"
               onClick={() => handleExportQuestionsExcel(true)}
@@ -460,6 +472,21 @@ export const AdminBankSoalTab: React.FC = () => {
               </div>
             </div>
           </button>
+        </div>
+
+        {/* PANEL UTAMA IMPORT WORD (.DOCX) TEMPLATE GARUDA CBT + DRAG & DROP + MODAL PREVIEW */}
+        <div className="px-5 pt-4">
+          <GarudaCbtDocxImportWidget
+            variant="dropzone-panel"
+            exams={exams}
+            activeBankQuestions={activeBankQuestions}
+            selectedExamId={selectedExamId}
+            setSelectedExamId={setSelectedExamId}
+            quickExamTitle={quickExamTitle}
+            quickExamTingkat={quickExamTingkat}
+            onRefreshData={onRefreshData}
+            onFeedback={(fb) => setBankSoalFeedback(fb)}
+          />
         </div>
 
         {/* NOTIFIKASI STATUS / FEEDBACK */}

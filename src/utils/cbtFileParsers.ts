@@ -8,6 +8,7 @@ import {
   normalizeAnswerKeys,
 } from './cbtLogic';
 import { QuestionItem } from '../types/cbt';
+import { parseGarudaCbtDocxFile } from './garudaCbtDocxParser';
 
 export interface ParsedQuestionsOutcome {
   rows: CsvQuestionRow[];
@@ -1199,6 +1200,19 @@ export async function parseQuestionsFromFile(
   // 1. Word Formats (.docx or .doc saved as .docx)
   if (ext === 'docx' || (ext === 'doc' && isZipArchive)) {
     try {
+      const garudaParsed = await parseGarudaCbtDocxFile({
+        name: fileName || 'garuda_cbt.docx',
+        buffer,
+      });
+      if (garudaParsed.questions.length > 0) {
+        return {
+          rows: garudaParsed.csvRows,
+          errors: garudaParsed.warnings,
+          formatDetected:
+            'Microsoft Word (.docx) — Template Tabel Garuda CBT (JSZip + DOMParser: Gambar, Arab RTL & MathML)',
+          csvRepresentation: garudaParsed.csvRepresentation,
+        };
+      }
       return await parseDocxArrayBufferWithImagesAndMath(buffer);
     } catch (err: any) {
       return {
