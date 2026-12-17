@@ -9,8 +9,6 @@ import {
   FileSpreadsheet,
   Filter,
   RefreshCw,
-  ChevronDown,
-  ChevronUp,
   Search,
   Users,
   Sparkles,
@@ -74,8 +72,6 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
   uniqueClasses,
   availableMataPelajaran,
   teacherName = 'Sahidin, S.Sos.',
-  isMinimized = false,
-  onToggleMinimize,
 }) => {
   const [selectedQuestionNumber, setSelectedQuestionNumber] = useState<string>('ALL');
   const [filterTypeCognitive, setFilterTypeCognitive] = useState<
@@ -448,75 +444,53 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
   };
 
   return (
-    <div className="bg-white border border-indigo-200/80 rounded-2xl overflow-hidden shadow-xs">
-      {/* Header Banner with Minimize Toggle */}
-      <div className="bg-gradient-to-r from-indigo-950 via-blue-900 to-slate-900 px-6 py-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
+      {/* Clean Header */}
+      <div className="bg-white border-b border-slate-200 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-amber-300">
-            <BarChart3 className="w-3.5 h-3.5" />
-            <span>Sub-Modul 5C · Analisis Mendalam Per Kelas &amp; Per Butir Soal</span>
+          <div className="flex items-center gap-2 text-xs font-semibold text-indigo-700">
+            <BarChart3 className="w-4 h-4 shrink-0" />
+            <span>Analisis Mendalam Per Kelas &amp; Per Butir Soal</span>
           </div>
-          <h2 className="text-base sm:text-lg font-extrabold text-white mt-0.5">
+          <h2 className="text-base sm:text-lg font-bold text-slate-900 mt-0.5">
             Bedah &amp; Analisis Capaian Per Kelas, Per Paket &amp; Per Nomor Soal (
             {selectedClass === 'SEMUA' ? 'Semua Kelas' : `Kelas ${selectedClass}`} ·{' '}
             {filteredQuestionItems.length} Soal)
           </h2>
-          {!isMinimized && (
-            <p className="text-xs text-blue-200/90 mt-0.5 max-w-4xl">
-              Pilih <strong>Kelas/Rombel</strong>, <strong>Paket Ujian</strong>, atau{' '}
-              <strong>Nomor Butir Soal Spesifik (#1 s/d #{report.items.length})</strong> untuk melihat daya serap tiap soal, distribusi jawaban A–E, perbandingan antar kelas, serta daftar siswa yang benar/parsial/salah pada soal tersebut.
-            </p>
-          )}
+          <p className="text-xs text-slate-600 mt-1 max-w-4xl">
+            Pilih <strong>Kelas/Rombel</strong>, <strong>Paket Ujian</strong>, atau{' '}
+            <strong>Nomor Butir Soal Spesifik (#1 s/d #{report.items.length})</strong> untuk melihat daya serap tiap soal, distribusi jawaban A–E, perbandingan antar kelas, serta daftar siswa yang benar/parsial/salah pada soal tersebut.
+          </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={handleTriggerReanalyze}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs cursor-pointer transition-colors shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs cursor-pointer transition-colors whitespace-nowrap"
             title="Hitung dan Analisis Ulang Seluruh Data Kelas & Butir Soal"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Analisis Ulang</span>
           </button>
-          {onToggleMinimize && (
-            <button
-              type="button"
-              onClick={onToggleMinimize}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white cursor-pointer transition-colors"
-            >
-              {isMinimized ? (
-                <>
-                  <ChevronDown className="w-3.5 h-3.5 text-amber-300" />
-                  <span>Buka Analisis Per Soal</span>
-                </>
-              ) : (
-                <>
-                  <ChevronUp className="w-3.5 h-3.5 text-amber-300" />
-                  <span>Minimize</span>
-                </>
-              )}
-            </button>
-          )}
         </div>
       </div>
 
-      {!isMinimized && (
-        <div className="p-6 space-y-5">
-          {/* Interactive Multi-Filter Bar: Pilih Per Kelas, Per Paket, Per Nomor Soal, Per Tipe/Kognitif */}
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-50/90 via-blue-50/70 to-slate-50 border border-indigo-200/80 space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-extrabold text-indigo-950">
-                <Filter className="w-4 h-4 text-indigo-600" />
-                <span>
-                  Filter Multi-Dimensi: Pilih Per Kelas, Paket Ujian, Nomor Soal &amp; Level Kognitif
+      <div className="p-5 sm:p-6 space-y-5">
+        {/* Interactive Multi-Filter Bar: Pilih Per Kelas, Per Paket, Per Nomor Soal, Per Tipe/Kognitif */}
+        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+              <Filter className="w-4 h-4 text-indigo-600" />
+              <span>
+                Filter Multi-Dimensi: Pilih Per Kelas, Paket Ujian, Nomor Soal &amp; Level Kognitif
+              </span>
+              {reanalysisStamp && (
+                <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-mono">
+                  Dianalisis ulang: {reanalysisStamp}
                 </span>
-                {reanalysisStamp && (
-                  <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-mono">
-                    Dianalisis ulang: {reanalysisStamp}
-                  </span>
-                )}
-              </div>
+              )}
+            </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 <button
@@ -532,7 +506,7 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
                   type="button"
                   onClick={handleExportPerQuestionExcel}
                   disabled={filteredQuestionItems.length === 0}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-lg cursor-pointer shadow-2xs"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg cursor-pointer"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5" />
                   <span>Excel Per Soal (.xls)</span>
@@ -552,13 +526,13 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               {/* 1. Pilih Kelas / Rombel */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   1. Pilih Kelas / Rombel
                 </label>
                 <select
                   value={selectedClass}
                   onChange={(e) => onSelectClass(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-bold text-indigo-950 bg-white border border-indigo-300 rounded-xl cursor-pointer"
+                  className="w-full px-3 py-2 text-xs font-semibold text-slate-900 bg-white border border-slate-300 rounded-lg cursor-pointer"
                 >
                   <option value="SEMUA">Semua Kelas ({results.length} Hasil)</option>
                   {uniqueClasses.map((cls) => (
@@ -571,7 +545,7 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
 
               {/* 2. Pilih Mata Pelajaran */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   2. Pilih Mata Pelajaran
                 </label>
                 <select
@@ -580,7 +554,7 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
                     onSelectMapel(e.target.value);
                     onSelectExamId('SEMUA');
                   }}
-                  className="w-full px-3 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-xl cursor-pointer"
+                  className="w-full px-3 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg cursor-pointer"
                 >
                   <option value="SEMUA">
                     Semua Mapel ({availableMataPelajaran.length})
@@ -595,7 +569,7 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
 
               {/* 3. Pilih Paket Ujian */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   3. Pilih Paket Soal Ujian
                 </label>
                 <select
@@ -609,7 +583,7 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
                     setSelectedQuestionNumber('ALL');
                     setInspectedQuestionNumber(null);
                   }}
-                  className="w-full px-3 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-xl cursor-pointer"
+                  className="w-full px-3 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg cursor-pointer"
                 >
                   <option value="SEMUA">
                     Otomatis Paket Aktif ({activeExam?.judul_ujian || 'Semua'})
@@ -624,7 +598,7 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
 
               {/* 4. Pilih Spesifik Nomor Butir Soal */}
               <div>
-                <label className="block text-[11px] font-bold text-indigo-900 mb-1">
+                <label className="block text-xs font-semibold text-slate-900 mb-1">
                   4. Pilih Per Butir Soal (#1–#{report.items.length})
                 </label>
                 <select
@@ -637,7 +611,7 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
                       setInspectedQuestionNumber(null);
                     }
                   }}
-                  className="w-full px-3 py-2 text-xs font-extrabold text-indigo-950 bg-amber-50/90 border border-amber-400 rounded-xl cursor-pointer"
+                  className="w-full px-3 py-2 text-xs font-bold text-indigo-950 bg-indigo-50/60 border border-indigo-300 rounded-lg cursor-pointer"
                 >
                   <option value="ALL">
                     Semua Butir Soal (1 s/d {report.items.length})
@@ -657,13 +631,13 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
 
               {/* 5. Filter Tipe & Level Kognitif */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   5. Tipe &amp; Level Kognitif
                 </label>
                 <select
                   value={filterTypeCognitive}
                   onChange={(e) => setFilterTypeCognitive(e.target.value as any)}
-                  className="w-full px-3 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-xl cursor-pointer"
+                  className="w-full px-3 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg cursor-pointer"
                 >
                   <option value="ALL">Semua Tipe &amp; Level</option>
                   <option value="PG">PG Tunggal (1 Kunci)</option>
@@ -674,10 +648,10 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
               </div>
             </div>
 
-            {/* Quick Pill Filter for Mastery Status + Quick Jump Question Buttons */}
-            <div className="pt-2 border-t border-indigo-200/60 flex flex-wrap items-center justify-between gap-2">
+            {/* Quick Filter for Mastery Status + Quick Jump Question Buttons */}
+            <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-bold text-slate-600 mr-1">
+                <span className="text-xs font-semibold text-slate-600 mr-1">
                   Status Ketuntasan Butir:
                 </span>
                 {(
@@ -717,10 +691,10 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
                     key={val}
                     type="button"
                     onClick={() => setFilterMasteryPriority(val)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                       filterMasteryPriority === val
-                        ? 'bg-indigo-600 text-white shadow-2xs'
-                        : 'bg-white hover:bg-indigo-50 text-slate-700 border border-slate-200'
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200'
                     }`}
                   >
                     {label}
@@ -741,7 +715,7 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
                     setFilterMasteryPriority('ALL');
                     onSelectClass('SEMUA');
                   }}
-                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 cursor-pointer"
                 >
                   Reset Semua Filter Soal &amp; Kelas
                 </button>
@@ -750,9 +724,9 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
 
             {/* Interactive Number Grid Picker (Pilih Cepat Nomor Soal 1..N) */}
             {report.items.length > 0 && (
-              <div className="pt-2 border-t border-indigo-200/60 space-y-1.5">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-bold text-indigo-950">
+              <div className="pt-3 border-t border-slate-200 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-slate-900">
                     Klik Cepat Nomor Soal untuk Bedah Detail Soal &amp; Jawaban Siswa:
                   </span>
                   <span className="text-slate-500">
@@ -766,9 +740,9 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
                       setSelectedQuestionNumber('ALL');
                       setInspectedQuestionNumber(null);
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition-all ${
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
                       !effectiveInspectedNum
-                        ? 'bg-slate-900 text-amber-300 ring-2 ring-amber-400'
+                        ? 'bg-indigo-600 text-white'
                         : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-100'
                     }`}
                   >
@@ -792,9 +766,9 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
                           setSelectedQuestionNumber(String(it.questionNumber));
                         }}
                         title={`Soal #${it.questionNumber} (${it.questionType} · ${it.cognitiveLevel}) — Daya Serap: ${pct}%`}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-mono font-extrabold border cursor-pointer transition-all ${
+                        className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold border cursor-pointer transition-all ${
                           isSelected
-                            ? 'bg-indigo-600 text-white border-indigo-700 ring-2 ring-indigo-300 scale-105'
+                            ? 'bg-indigo-600 text-white border-2 border-indigo-800'
                             : colorCls
                         }`}
                       >
@@ -811,7 +785,7 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
           {/* DETAILED SINGLE QUESTION INSPECTOR (WHEN A QUESTION IS SELECTED)  */}
           {/* ================================================================= */}
           {inspectedItem && (
-            <div className="border-2 border-indigo-500 rounded-2xl overflow-hidden bg-gradient-to-b from-indigo-50/40 to-white shadow-sm space-y-5 p-5">
+            <div className="border border-indigo-300 rounded-xl overflow-hidden bg-white shadow-xs space-y-5 p-5">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-indigo-200 pb-4">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -876,23 +850,23 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
 
               {/* 4 KPI Cards for this specific question */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-                <div className="p-3.5 rounded-xl bg-white border border-blue-200">
-                  <div className="text-[11px] font-bold text-blue-800 uppercase">
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-xs font-semibold text-blue-800">
                     Daya Serap Soal ({selectedClass === 'SEMUA' ? 'Semua Kelas' : selectedClass})
                   </div>
-                  <div className="text-2xl font-extrabold font-mono text-blue-950 mt-1">
+                  <div className="text-2xl font-bold font-mono tabular-nums text-blue-950 mt-1">
                     {Math.round(inspectedItem.difficultyIndex * 100)}%
                   </div>
-                  <div className="text-[11px] text-slate-600 mt-0.5">
+                  <div className="text-xs text-slate-600 mt-0.5">
                     Kategori Kesukaran: <strong>{inspectedItem.difficultyCategory}</strong>
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-white border border-emerald-200">
-                  <div className="text-[11px] font-bold text-emerald-800 uppercase">
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-xs font-semibold text-emerald-800">
                     Rincian Jawaban Siswa
                   </div>
-                  <div className="text-xs font-extrabold font-mono text-slate-900 mt-1.5 space-y-0.5">
+                  <div className="text-xs font-bold font-mono text-slate-900 mt-1.5 space-y-0.5">
                     <div className="text-emerald-700">
                       ✓ Benar Penuh: {inspectedItem.fullCorrectCount} siswa
                     </div>
@@ -907,30 +881,30 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-white border border-purple-200">
-                  <div className="text-[11px] font-bold text-purple-800 uppercase">
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-xs font-semibold text-purple-800">
                     Daya Beda (D) &amp; Korelasi
                   </div>
-                  <div className="text-xl font-extrabold font-mono text-purple-950 mt-1">
+                  <div className="text-xl font-bold font-mono tabular-nums text-purple-950 mt-1">
                     D = {inspectedItem.discriminationIndex.toFixed(2)}{' '}
                     <span className="text-xs font-normal text-purple-700">
                       ({inspectedItem.discriminationCategory})
                     </span>
                   </div>
-                  <div className="text-[11px] text-slate-600 mt-0.5 font-mono">
+                  <div className="text-xs text-slate-600 mt-0.5 font-mono">
                     Atas (PA): {inspectedItem.upperProportion} · Bawah (PB):{' '}
                     {inspectedItem.lowerProportion}
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-white border border-amber-200">
-                  <div className="text-[11px] font-bold text-amber-900 uppercase">
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-xs font-semibold text-amber-900">
                     Status &amp; Rekomendasi Soal
                   </div>
-                  <div className="text-xs font-extrabold text-slate-900 mt-1">
+                  <div className="text-xs font-bold text-slate-900 mt-1">
                     {inspectedItem.remedialPriority}
                   </div>
-                  <div className="text-[11px] text-slate-600 mt-0.5">
+                  <div className="text-xs text-slate-600 mt-0.5">
                     Bank Soal: <strong>{inspectedItem.itemDecision}</strong>
                   </div>
                 </div>
@@ -982,9 +956,9 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
                             {stat && (
                               <div className="shrink-0 text-right font-mono">
                                 <span
-                                  className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                                  className={`px-2 py-0.5 rounded text-xs font-bold ${
                                     isKey
-                                      ? 'bg-emerald-600 text-white'
+                                      ? 'bg-emerald-700 text-white'
                                       : 'bg-slate-200 text-slate-800'
                                   }`}
                                 >
@@ -999,7 +973,7 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
 
                     {inspectedQuestionObj.data_opsi?.pembahasan?.trim() ? (
                       <div className="p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200 text-xs text-slate-800 space-y-1">
-                        <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-900">
+                        <div className="text-xs font-bold text-emerald-900">
                           Pembahasan &amp; Rasional Jawaban (Kunci: {inspectedItem.correctKeys.join(', ')})
                         </div>
                         <div className="text-slate-800 leading-relaxed">
@@ -1007,7 +981,7 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
                         </div>
                       </div>
                     ) : (
-                      <div className="p-2.5 rounded-lg bg-amber-50/60 border border-dashed border-amber-200 text-[11px] text-amber-800">
+                      <div className="p-2.5 rounded-lg bg-amber-50/60 border border-dashed border-amber-200 text-xs text-amber-800">
                         Pembahasan tertulis untuk soal ini belum dilengkapi di Bank Soal.
                       </div>
                     )}
@@ -1076,7 +1050,7 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
                                 }}
                               />
                             </div>
-                            <div className="text-[11px] font-mono text-slate-600 mt-1.5 flex flex-wrap items-center gap-2">
+                            <div className="text-xs font-mono text-slate-600 mt-1.5 flex flex-wrap items-center gap-2">
                               <span className="text-emerald-700 font-semibold">
                                 ✓ Penuh: {cStat.fullCorrect}
                               </span>
@@ -1104,14 +1078,14 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
               <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
                   <div>
-                    <h4 className="text-xs sm:text-sm font-extrabold text-slate-900">
+                    <h4 className="text-xs sm:text-sm font-bold text-slate-900">
                       Daftar Respons Siswa pada Soal No. {inspectedItem.questionNumber} (
                       {selectedClass === 'SEMUA'
                         ? 'Semua Kelas'
                         : `Kelas ${selectedClass}`}{' '}
                       — {inspectedQuestionStudentRows.length} Siswa)
                     </h4>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-xs text-slate-500">
                       Filter siswa yang menjawab Benar Penuh, Benar Sebagian (Parsial Humanis), atau Salah pada nomor soal ini.
                     </p>
                   </div>
@@ -1183,7 +1157,7 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
                           </td>
                           <td className="py-2 px-3 text-center">
                             <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded font-bold text-[11px] ${
+                              className={`inline-flex items-center px-2 py-0.5 rounded font-bold text-xs ${
                                 row.status === 'Benar Penuh'
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : row.status === 'Benar Sebagian'
@@ -1257,7 +1231,7 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
                         <div className="font-semibold text-slate-900 line-clamp-2">
                           {item.topicSummary}
                         </div>
-                        <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-slate-500">
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1 text-xs text-slate-500">
                           <span className="px-1.5 py-0.5 rounded bg-slate-100 font-mono font-bold text-slate-700">
                             {item.questionCode}
                           </span>
@@ -1296,11 +1270,11 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
                         >
                           {masteryPct}%
                         </div>
-                        <div className="text-[10px] text-slate-500">
+                        <div className="text-xs text-slate-500">
                           {item.difficultyCategory} · D:{item.discriminationIndex.toFixed(2)}
                         </div>
                       </td>
-                      <td className="py-3 px-3 text-center font-mono text-[11px]">
+                      <td className="py-3 px-3 text-center font-mono text-xs">
                         <span className="text-emerald-700 font-bold" title="Benar Penuh">
                           ✓{item.fullCorrectCount}
                         </span>
@@ -1321,7 +1295,7 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
                           {item.optionStats.map((opt) => (
                             <div
                               key={opt.option}
-                              className={`p-1 rounded border text-center font-mono text-[10px] ${
+                              className={`p-1 rounded border text-center font-mono text-xs ${
                                 opt.isKey
                                   ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-extrabold'
                                   : 'bg-slate-50 border-slate-200 text-slate-600'
@@ -1391,8 +1365,7 @@ export const QuestionLevelReportPanel: React.FC<QuestionLevelReportPanelProps> =
               </tbody>
             </table>
           </div>
-        </div>
-      )}
+      </div>
     </div>
   );
 };

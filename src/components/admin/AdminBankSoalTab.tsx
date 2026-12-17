@@ -35,6 +35,7 @@ import { QuestionEquationAndImageHelper } from '../QuestionEquationAndImageHelpe
 import { MathAndTableRenderer } from '../MathAndTableRenderer';
 import { useAdminDashboard } from '../../context/AdminDashboardContext';
 import { GarudaCbtDocxImportWidget } from './GarudaCbtDocxImportModal';
+import { PageHeader } from '../ui/PageHeader';
 
 type BankSoalDedicatedSubMenu =
   | 'buat_paket_baru'
@@ -148,9 +149,9 @@ export const AdminBankSoalTab: React.FC = () => {
     handleExportQuestionsCsv,
   } = useAdminDashboard();
 
-  // Dedicated 4-Tab Sub-Menu state for creating & managing Bank Soal
+  // 4-Tab Sub-Menu state for creating & managing Bank Soal
   const [activeSubMenu, setActiveSubMenu] = useState<BankSoalDedicatedSubMenu>(
-    exams.length === 0 ? 'buat_paket_baru' : 'buat_paket_baru'
+    exams.length === 0 ? 'buat_paket_baru' : 'daftar_bank_soal'
   );
 
   // Local state for dedicated "+ Buat Bank Soal Baru (Wadah / Paket Soal)" form
@@ -286,198 +287,22 @@ export const AdminBankSoalTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* ===================================================================== */}
-      {/* PUSAT MENU KHUSUS BUAT & KELOLA BANK SOAL (4 SUB-MENU TERPADU)        */}
-      {/* ===================================================================== */}
-      <div className="bg-white border-2 border-amber-300 rounded-2xl overflow-hidden shadow-xs">
-        <div className="bg-gradient-to-r from-amber-500 via-orange-600 to-indigo-800 px-5 py-4 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-white/20 text-amber-100 text-[11px] font-extrabold uppercase tracking-wider">
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>Menu Khusus Buat &amp; Kelola Bank Soal Terpadu</span>
-            </div>
-            <h2 className="text-lg sm:text-xl font-extrabold tracking-tight">
-              Pusat Pembuatan Bank Soal, Upload Word/Excel &amp; Input Pembahasan
-            </h2>
-            <p className="text-xs text-amber-100/95">
-              Pilih salah satu dari <strong>4 Menu Khusus Bank Soal</strong> di bawah untuk membuat wadah Bank Soal baru, mengunggah file Word/Excel/CSV, atau mengetik soal manual per nomor.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <GarudaCbtDocxImportWidget
-              variant="header-button"
-              exams={exams}
-              activeBankQuestions={activeBankQuestions}
-              selectedExamId={selectedExamId}
-              setSelectedExamId={setSelectedExamId}
-              quickExamTitle={quickExamTitle}
-              quickExamTingkat={quickExamTingkat}
-              onRefreshData={onRefreshData}
-              onFeedback={(fb) => setBankSoalFeedback(fb)}
-            />
-            <button
-              type="button"
-              onClick={() => handleExportQuestionsExcel(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-extrabold text-slate-950 bg-amber-300 hover:bg-amber-200 rounded-xl cursor-pointer shadow-2xs"
-            >
-              <FileSpreadsheet className="w-4 h-4" />
-              <span>Ekspor Semua Bank Soal (.xls)</span>
-            </button>
-          </div>
-        </div>
-
-        {/* 4 TOMBOL SUB-MENU KHUSUS BANK SOAL */}
-        <div className="p-3.5 bg-amber-50/60 border-b border-amber-200/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+      <PageHeader
+        title="Bank Soal"
+        description="Buat paket soal baru, impor dari Word atau Excel, dan kelola butir soal serta pembahasan."
+        secondaryActions={
           <button
             type="button"
-            onClick={() => setActiveSubMenu('buat_paket_baru')}
-            className={`text-left p-3.5 rounded-xl border-2 transition-all cursor-pointer flex items-start gap-3 ${
-              activeSubMenu === 'buat_paket_baru'
-                ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white border-amber-600 shadow-xs ring-2 ring-amber-300'
-                : 'bg-white hover:bg-amber-50/70 text-slate-800 border-amber-200'
-            }`}
+            onClick={() => handleExportQuestionsExcel(true)}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg cursor-pointer"
           >
-            <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                activeSubMenu === 'buat_paket_baru'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-amber-100 text-amber-700'
-              }`}
-            >
-              <FolderPlus className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs font-extrabold leading-snug">
-                1. + Buat Bank Soal Baru
-              </div>
-              <div
-                className={`text-[11px] mt-0.5 ${
-                  activeSubMenu === 'buat_paket_baru'
-                    ? 'text-amber-100'
-                    : 'text-slate-500'
-                }`}
-              >
-                Buat wadah/paket Bank Soal baru per Mapel &amp; Kelas
-              </div>
-            </div>
+            <FileSpreadsheet className="w-4 h-4 text-slate-500" />
+            <span>Ekspor Excel</span>
           </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setQuestionInputMode('csv');
-              setShowUploadPanel(true);
-              setActiveSubMenu('upload_file_soal');
-            }}
-            className={`text-left p-3.5 rounded-xl border-2 transition-all cursor-pointer flex items-start gap-3 ${
-              activeSubMenu === 'upload_file_soal'
-                ? 'bg-gradient-to-r from-indigo-600 to-blue-700 text-white border-indigo-600 shadow-xs ring-2 ring-indigo-300'
-                : 'bg-white hover:bg-indigo-50/70 text-slate-800 border-indigo-200'
-            }`}
-          >
-            <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                activeSubMenu === 'upload_file_soal'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-indigo-100 text-indigo-700'
-              }`}
-            >
-              <Upload className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs font-extrabold leading-snug">
-                2. Upload Word / Excel / CSV
-              </div>
-              <div
-                className={`text-[11px] mt-0.5 ${
-                  activeSubMenu === 'upload_file_soal'
-                    ? 'text-indigo-100'
-                    : 'text-slate-500'
-                }`}
-              >
-                Impor soal massal &amp; unduh template pembahasan
-              </div>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setQuestionInputMode('manual');
-              setShowUploadPanel(true);
-              setActiveSubMenu('input_soal_manual');
-            }}
-            className={`text-left p-3.5 rounded-xl border-2 transition-all cursor-pointer flex items-start gap-3 ${
-              activeSubMenu === 'input_soal_manual'
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-700 text-white border-emerald-600 shadow-xs ring-2 ring-emerald-300'
-                : 'bg-white hover:bg-emerald-50/70 text-slate-800 border-emerald-200'
-            }`}
-          >
-            <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                activeSubMenu === 'input_soal_manual'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-emerald-100 text-emerald-700'
-              }`}
-            >
-              <PenTool className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs font-extrabold leading-snug">
-                3. Ketik Soal &amp; Pembahasan Manual
-              </div>
-              <div
-                className={`text-[11px] mt-0.5 ${
-                  activeSubMenu === 'input_soal_manual'
-                    ? 'text-emerald-100'
-                    : 'text-slate-500'
-                }`}
-              >
-                Input butir soal, gambar, rumus &amp; kunci per nomor
-              </div>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveSubMenu('daftar_bank_soal')}
-            className={`text-left p-3.5 rounded-xl border-2 transition-all cursor-pointer flex items-start gap-3 ${
-              activeSubMenu === 'daftar_bank_soal'
-                ? 'bg-gradient-to-r from-slate-800 to-slate-900 text-white border-slate-800 shadow-xs ring-2 ring-slate-300'
-                : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-200'
-            }`}
-          >
-            <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                activeSubMenu === 'daftar_bank_soal'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-slate-100 text-slate-700'
-              }`}
-            >
-              <Layers className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs font-extrabold leading-snug">
-                4. Daftar Bank Soal ({exams.length} Paket)
-              </div>
-              <div
-                className={`text-[11px] mt-0.5 ${
-                  activeSubMenu === 'daftar_bank_soal'
-                    ? 'text-slate-300'
-                    : 'text-slate-500'
-                }`}
-              >
-                Kelola {activeBankQuestions.length} butir soal aktif &amp; coba ujian
-              </div>
-            </div>
-          </button>
-        </div>
-
-        {/* PANEL UTAMA IMPORT WORD (.DOCX) TEMPLATE GARUDA CBT + DRAG & DROP + MODAL PREVIEW */}
-        <div className="px-5 pt-4">
+        }
+        primaryAction={
           <GarudaCbtDocxImportWidget
-            variant="dropzone-panel"
+            variant="header-button"
             exams={exams}
             activeBankQuestions={activeBankQuestions}
             selectedExamId={selectedExamId}
@@ -487,7 +312,47 @@ export const AdminBankSoalTab: React.FC = () => {
             onRefreshData={onRefreshData}
             onFeedback={(fb) => setBankSoalFeedback(fb)}
           />
-        </div>
+        }
+        tabs={[
+          {
+            id: 'daftar_bank_soal',
+            label: 'Daftar Bank Soal',
+            count: exams.length,
+          },
+          { id: 'buat_paket_baru', label: 'Buat Paket Baru' },
+          { id: 'upload_file_soal', label: 'Upload Word / Excel' },
+          { id: 'input_soal_manual', label: 'Input Soal Manual' },
+        ]}
+        activeTabId={activeSubMenu}
+        onTabChange={(tabId) => {
+          const next = tabId as BankSoalDedicatedSubMenu;
+          if (next === 'upload_file_soal') {
+            setQuestionInputMode('csv');
+            setShowUploadPanel(true);
+          } else if (next === 'input_soal_manual') {
+            setQuestionInputMode('manual');
+            setShowUploadPanel(true);
+          }
+          setActiveSubMenu(next);
+        }}
+      />
+
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        {activeSubMenu === 'upload_file_soal' && (
+          <div className="p-5 border-b border-slate-200">
+            <GarudaCbtDocxImportWidget
+              variant="dropzone-panel"
+              exams={exams}
+              activeBankQuestions={activeBankQuestions}
+              selectedExamId={selectedExamId}
+              setSelectedExamId={setSelectedExamId}
+              quickExamTitle={quickExamTitle}
+              quickExamTingkat={quickExamTingkat}
+              onRefreshData={onRefreshData}
+              onFeedback={(fb) => setBankSoalFeedback(fb)}
+            />
+          </div>
+        )}
 
         {/* NOTIFIKASI STATUS / FEEDBACK */}
         {(bankSoalFeedback || uploadStatus) && (
@@ -511,7 +376,7 @@ export const AdminBankSoalTab: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setBankSoalFeedback(null)}
-                className="text-[11px] font-bold underline shrink-0 cursor-pointer"
+                className="text-xs font-bold underline shrink-0 cursor-pointer"
               >
                 Tutup
               </button>
@@ -526,7 +391,7 @@ export const AdminBankSoalTab: React.FC = () => {
           <div className="p-5 sm:p-6 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
               <div>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[11px] font-extrabold">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-900 text-xs font-extrabold">
                   LANGKAH 1 · BUAT WADAH / PAKET BANK SOAL BARU
                 </span>
                 <h3 className="text-base font-extrabold text-slate-900 mt-1">
@@ -568,7 +433,7 @@ export const AdminBankSoalTab: React.FC = () => {
                     value={newBankTitle}
                     onChange={(e) => setNewBankTitle(e.target.value)}
                     placeholder="Contoh: Bank Soal Sosiologi Kelas X - Bab Interaksi Sosial (PTS Ganjil)"
-                    className="w-full px-3.5 py-2.5 text-sm bg-white border-2 border-amber-300 focus:border-amber-500 rounded-xl font-semibold text-slate-900 focus:outline-none"
+                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 focus:border-indigo-500 rounded-xl font-semibold text-slate-900 focus:outline-none"
                   />
                 </div>
 
@@ -703,7 +568,7 @@ export const AdminBankSoalTab: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isCreatingBankPackage}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-extrabold text-xs sm:text-sm shadow-xs cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm cursor-pointer disabled:opacity-50"
                 >
                   <Plus className="w-4 h-4" />
                   <span>
@@ -729,7 +594,7 @@ export const AdminBankSoalTab: React.FC = () => {
                 <label className="block text-xs font-extrabold text-indigo-950">
                   Pilih Paket Bank Soal Tujuan (Tempat Menyimpan Butir Soal):
                 </label>
-                <p className="text-[11px] text-indigo-800">
+                <p className="text-xs text-indigo-800">
                   Soal yang Anda unggah atau ketik di bawah akan disimpan ke dalam paket Bank Soal yang dipilih ini.
                 </p>
               </div>
@@ -739,7 +604,7 @@ export const AdminBankSoalTab: React.FC = () => {
                   <select
                     value={currentExam?.id || ''}
                     onChange={(e) => setSelectedExamId(Number(e.target.value))}
-                    className="px-3.5 py-2 text-xs font-extrabold bg-white border-2 border-indigo-400 rounded-xl text-slate-900 min-w-[260px]"
+                    className="px-3.5 py-2 text-xs font-semibold bg-white border border-indigo-300 rounded-xl text-slate-900 min-w-[260px]"
                   >
                     {exams.map((ex) => {
                       const qCount = activeBankQuestions.filter(
@@ -762,7 +627,7 @@ export const AdminBankSoalTab: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveSubMenu('buat_paket_baru')}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>+ Buat Paket Bank Soal Baru</span>
@@ -773,7 +638,7 @@ export const AdminBankSoalTab: React.FC = () => {
             {!currentExam && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-amber-50 border border-amber-200">
                 <div>
-                  <label className="block text-[11px] font-bold text-amber-900 mb-1">
+                  <label className="block text-xs font-bold text-amber-900 mb-1">
                     Judul Paket Cepat (otomatis dibuat saat simpan soal)
                   </label>
                   <input
@@ -784,7 +649,7 @@ export const AdminBankSoalTab: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-amber-900 mb-1">
+                  <label className="block text-xs font-bold text-amber-900 mb-1">
                     Tingkatan Target
                   </label>
                   <select
@@ -810,11 +675,11 @@ export const AdminBankSoalTab: React.FC = () => {
                       <span className="text-xs font-extrabold text-slate-900">
                         1. Template Baru (Soal + Pembahasan Bergabung)
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-bold">
+                      <span className="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-xs font-bold">
                         Upload Soal Baru
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-600">
+                    <p className="text-xs text-slate-600">
                       Gunakan template ini saat mengunggah paket soal baru yang sudah dilengkapi kolom/baris <strong>Pembahasan</strong>.
                     </p>
                     <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -859,18 +724,18 @@ export const AdminBankSoalTab: React.FC = () => {
                       <span className="text-xs font-extrabold text-emerald-950">
                         2. Template Melengkapi Pembahasan Soal yang Sudah Ada
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">
+                      <span className="px-2 py-0.5 rounded bg-emerald-700 text-white text-xs font-bold">
                         Aman untuk Ujian Berjalan ({currentExamQuestions.length} Soal)
                       </span>
                     </div>
-                    <p className="text-[11px] text-emerald-900">
+                    <p className="text-xs text-emerald-900">
                       Unduh template yang <strong>sudah berisi {currentExamQuestions.length} soal dari paket &quot;{currentExam?.judul_ujian || 'Aktif'}&quot;</strong>. Anda cukup mengisi kolom <strong>Pembahasan</strong> lalu upload kembali — ID soal &amp; nilai siswa dijamin tidak berubah.
                     </p>
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <button
                         type="button"
                         onClick={handleDownloadEnrichmentWord}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>Template Pelengkap Word (.doc)</span>
@@ -940,7 +805,7 @@ export const AdminBankSoalTab: React.FC = () => {
                             {modeOpt.title}
                           </div>
                           <div
-                            className={`text-[11px] mt-0.5 ${
+                            className={`text-xs mt-0.5 ${
                               isSelected ? 'text-indigo-100' : 'text-slate-500'
                             }`}
                           >
@@ -958,7 +823,7 @@ export const AdminBankSoalTab: React.FC = () => {
                     <span className="text-xs font-extrabold text-slate-900">
                       Klik untuk Pilih File Soal Word / Excel / CSV (.docx, .doc, .xlsx, .xls, .csv)
                     </span>
-                    <span className="text-[11px] text-slate-500 mt-1">
+                    <span className="text-xs text-slate-500 mt-1">
                       Langsung memproses soal, gambar, tabel, rumus &amp; pembahasan ke paket &quot;{currentExam?.judul_ujian || quickExamTitle}&quot;
                     </span>
                     <input
@@ -979,7 +844,7 @@ export const AdminBankSoalTab: React.FC = () => {
                       className="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl"
                     />
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold text-slate-600">
+                      <span className="text-xs font-semibold text-slate-600">
                         Paket Tujuan:{' '}
                         <strong className="text-indigo-700">
                           {currentExam?.judul_ujian || quickExamTitle}
@@ -1015,7 +880,7 @@ export const AdminBankSoalTab: React.FC = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
                       Tipe Soal
                     </label>
                     <select
@@ -1032,7 +897,7 @@ export const AdminBankSoalTab: React.FC = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
                       Bobot Poin
                     </label>
                     <input
@@ -1045,7 +910,7 @@ export const AdminBankSoalTab: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
                       Kunci Jawaban
                     </label>
                     <div className="flex items-center gap-1.5 pt-1">
@@ -1058,7 +923,7 @@ export const AdminBankSoalTab: React.FC = () => {
                             onClick={() => handleToggleManualKunci(letter)}
                             className={`w-8 h-8 rounded-lg text-xs font-extrabold border cursor-pointer ${
                               active
-                                ? 'bg-emerald-600 text-white border-emerald-600'
+                                ? 'bg-emerald-700 text-white border-emerald-700'
                                 : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                             }`}
                           >
@@ -1071,7 +936,7 @@ export const AdminBankSoalTab: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
                     Wacana / Stimulus Panjang / Gambar (Opsional — mendukung paste gambar Ctrl+V)
                   </label>
                   <textarea
@@ -1085,7 +950,7 @@ export const AdminBankSoalTab: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
                     Teks Pertanyaan Utama (Wajib)
                   </label>
                   <textarea
@@ -1132,7 +997,7 @@ export const AdminBankSoalTab: React.FC = () => {
                     },
                   ].map((opt) => (
                     <div key={opt.key}>
-                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
                         {opt.label}
                       </label>
                       <input
@@ -1147,7 +1012,7 @@ export const AdminBankSoalTab: React.FC = () => {
                 </div>
 
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 space-y-1.5">
-                  <label className="block text-[11px] font-extrabold text-emerald-950">
+                  <label className="block text-xs font-extrabold text-emerald-950">
                     Pembahasan &amp; Rasional Jawaban (Opsional — Mendukung Rumus{' '}
                     <code className="font-mono">$...$</code>, Kimia{' '}
                     <code className="font-mono">\ce&#123;...&#125;</code> &amp; Paste Gambar Ctrl+V)
@@ -1166,7 +1031,7 @@ export const AdminBankSoalTab: React.FC = () => {
                   <button
                     type="submit"
                     disabled={isSavingQuestion}
-                    className="px-5 py-2.5 text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-xl cursor-pointer shadow-2xs"
+                    className="px-5 py-2.5 text-xs font-extrabold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-xl cursor-pointer"
                   >
                     {isSavingQuestion
                       ? 'Menyimpan...'
@@ -1208,7 +1073,7 @@ export const AdminBankSoalTab: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveSubMenu('buat_paket_baru')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-extrabold text-white bg-amber-500 hover:bg-amber-600 rounded-xl shadow-2xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-extrabold text-slate-950 bg-amber-500 hover:bg-amber-400 rounded-xl cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>+ Buat Bank Soal Baru</span>
@@ -1261,11 +1126,11 @@ export const AdminBankSoalTab: React.FC = () => {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px] font-bold">
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-xs font-bold">
                         {ex.kode_paket || 'PAKET-A'}
                       </span>
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                        className={`px-2 py-0.5 rounded text-xs font-bold ${
                           ex.status_ujian === 'AKTIF'
                             ? 'bg-emerald-100 text-emerald-800'
                             : ex.status_ujian === 'SELESAI'
@@ -1275,12 +1140,12 @@ export const AdminBankSoalTab: React.FC = () => {
                       >
                         {ex.status_ujian || 'DRAF'}
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-bold">
+                      <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-xs font-bold">
                         {getEffectiveMataPelajaran(ex)}
                       </span>
                       {count > 0 && (
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          className={`px-2 py-0.5 rounded text-xs font-bold ${
                             pembahasanFilledCount === count
                               ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                               : pembahasanFilledCount > 0
@@ -1295,7 +1160,7 @@ export const AdminBankSoalTab: React.FC = () => {
                     <h3 className="text-sm font-extrabold text-slate-900 truncate">
                       {ex.judul_ujian}
                     </h3>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-xs text-slate-500 mt-0.5">
                       {formatDistribusiLabel(
                         ex.target_tingkat,
                         ex.target_kelas
@@ -1312,7 +1177,7 @@ export const AdminBankSoalTab: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => openPackageDetail(ex.id)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer"
                   >
                     <Eye className="w-3.5 h-3.5" />
                     <span>Kelola / Detail</span>
@@ -1327,7 +1192,7 @@ export const AdminBankSoalTab: React.FC = () => {
                       setShowUploadPanel(true);
                       setActiveSubMenu('upload_file_soal');
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>Upload Word/Excel</span>
@@ -1340,7 +1205,7 @@ export const AdminBankSoalTab: React.FC = () => {
                       setShowUploadPanel(true);
                       setActiveSubMenu('input_soal_manual');
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>+ Ketik Soal</span>
@@ -1348,7 +1213,7 @@ export const AdminBankSoalTab: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setDryRunExam(ex)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 cursor-pointer"
                     title="Simulasi / Coba Ujian (Dry-Run) sebelum publikasi"
                   >
                     <FlaskConical className="w-3.5 h-3.5" />
@@ -1360,7 +1225,7 @@ export const AdminBankSoalTab: React.FC = () => {
                     onClick={() =>
                       handleClearBankSoalOnly(ex.id, ex.judul_ujian)
                     }
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-40 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-40 cursor-pointer"
                     title="Kosongkan butir soal saja, paket ujian tetap tersimpan"
                   >
                     <Eraser className="w-3.5 h-3.5" />
@@ -1374,7 +1239,7 @@ export const AdminBankSoalTab: React.FC = () => {
                         questionCount: count,
                       })
                     }
-                    className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-bold bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-bold bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 cursor-pointer"
                     title="Hapus Paket & Bank Soal"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -1414,7 +1279,7 @@ export const AdminBankSoalTab: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsBankSoalDetailOpen((p) => !p)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer"
                 >
                   {isBankSoalDetailOpen ? (
                     <>
@@ -1443,7 +1308,7 @@ export const AdminBankSoalTab: React.FC = () => {
                   setActiveSubMenu('input_soal_manual');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>+ Tambah Soal ke Paket Ini</span>
@@ -1469,7 +1334,7 @@ export const AdminBankSoalTab: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setDryRunExam(currentExam)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer"
               >
                 <FlaskConical className="w-3.5 h-3.5" />
                 <span>Coba Ujian (Dry-Run)</span>
@@ -1553,7 +1418,7 @@ export const AdminBankSoalTab: React.FC = () => {
                       setQuestionViewMode(mode.id);
                       setIsBankSoalDetailOpen(true);
                     }}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer ${
                       questionViewMode === mode.id
                         ? 'bg-indigo-600 text-white'
                         : 'text-slate-600 hover:bg-slate-100'
@@ -1623,7 +1488,7 @@ export const AdminBankSoalTab: React.FC = () => {
                     setActiveSubMenu('input_soal_manual');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer"
                 >
                   <PenTool className="w-4 h-4" />
                   <span>+ Ketik Soal &amp; Pembahasan Manual</span>
@@ -1839,11 +1704,11 @@ const QuestionDetailCard: React.FC<QuestionDetailCardProps> = ({
           <span className="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-mono text-xs font-extrabold">
             No. {index + 1}
           </span>
-          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px] font-bold">
+          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-xs font-bold">
             {q.data_opsi?.id_soal_csv || `Q-${q.id}`}
           </span>
           <span
-            className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+            className={`px-2 py-0.5 rounded text-xs font-bold ${
               isKompleks
                 ? 'bg-violet-100 text-violet-800'
                 : 'bg-blue-100 text-blue-800'
@@ -1853,15 +1718,15 @@ const QuestionDetailCard: React.FC<QuestionDetailCardProps> = ({
             {q.bobot || (isKompleks ? 3 : 2)}
           </span>
           {(q.version || 1) > 1 && (
-            <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 font-mono text-[11px] font-extrabold">
+            <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 font-mono text-xs font-extrabold">
               {q.version_label || `soal_v${q.version}`}
             </span>
           )}
-          <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono text-[11px] font-bold">
+          <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono text-xs font-bold">
             Kunci: {q.kunci_jawaban?.join(', ') || '-'}
           </span>
           <span
-            className={`px-2 py-0.5 rounded text-[11px] font-bold border ${
+            className={`px-2 py-0.5 rounded text-xs font-bold border ${
               hasPembahasan
                 ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                 : 'bg-amber-50 text-amber-800 border-amber-200'
@@ -1876,7 +1741,7 @@ const QuestionDetailCard: React.FC<QuestionDetailCardProps> = ({
             <button
               type="button"
               onClick={onToggleExpand}
-              className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+              className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
             >
               {isExpanded ? 'Tutup' : 'Detail'}
             </button>
@@ -1884,7 +1749,7 @@ const QuestionDetailCard: React.FC<QuestionDetailCardProps> = ({
           <button
             type="button"
             onClick={onEdit}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 cursor-pointer"
           >
             <Edit3 className="w-3.5 h-3.5" />
             <span>
@@ -1894,7 +1759,7 @@ const QuestionDetailCard: React.FC<QuestionDetailCardProps> = ({
           <button
             type="button"
             onClick={onDelete}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-red-50 hover:bg-red-100 text-red-700 cursor-pointer"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold bg-red-50 hover:bg-red-100 text-red-700 cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -1909,7 +1774,7 @@ const QuestionDetailCard: React.FC<QuestionDetailCardProps> = ({
         <div className="space-y-3 pt-2 border-t border-slate-100">
           {q.data_opsi?.wacana && (
             <div className="rounded-lg bg-indigo-50/50 border border-indigo-200 p-3 text-xs text-slate-800">
-              <div className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-800 mb-1">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-indigo-800 mb-1">
                 Wacana / Stimulus
               </div>
               <MathAndTableRenderer content={q.data_opsi.wacana} />
@@ -1932,7 +1797,7 @@ const QuestionDetailCard: React.FC<QuestionDetailCardProps> = ({
                   <span
                     className={`w-6 h-6 rounded font-mono font-extrabold flex items-center justify-center shrink-0 ${
                       isKunci
-                        ? 'bg-emerald-600 text-white'
+                        ? 'bg-emerald-700 text-white'
                         : 'bg-white border border-slate-300 text-slate-700'
                     }`}
                   >
@@ -1949,14 +1814,14 @@ const QuestionDetailCard: React.FC<QuestionDetailCardProps> = ({
           {hasPembahasan ? (
             <div className="rounded-xl bg-emerald-50/80 border border-emerald-200 p-3.5 text-xs text-slate-800 space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-900">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-900">
                   Pembahasan &amp; Rasional Jawaban (Kunci:{' '}
                   {q.kunci_jawaban?.join(', ') || '-'})
                 </span>
                 <button
                   type="button"
                   onClick={onEdit}
-                  className="text-[11px] font-bold text-emerald-800 hover:underline cursor-pointer"
+                  className="text-xs font-bold text-emerald-800 hover:underline cursor-pointer"
                 >
                   Ubah Pembahasan
                 </button>
@@ -1975,7 +1840,7 @@ const QuestionDetailCard: React.FC<QuestionDetailCardProps> = ({
               <button
                 type="button"
                 onClick={onEdit}
-                className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer"
               >
                 + Tambah Pembahasan
               </button>

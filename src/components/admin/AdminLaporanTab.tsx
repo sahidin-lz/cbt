@@ -1,7 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
-  ChevronDown,
-  ChevronUp,
   Download,
   RefreshCw,
   Sparkles,
@@ -21,6 +19,8 @@ import { ClassPerformanceLotsHotsChart } from '../ClassPerformanceLotsHotsChart'
 import { QuestionLevelReportPanel } from '../QuestionLevelReportPanel';
 import { useAdminDashboard } from '../../context/AdminDashboardContext';
 
+type ReportSubTab = 'siswa' | 'ringkasan' | 'lots_hots' | 'kelas' | 'butir_soal';
+
 export const AdminLaporanTab: React.FC = () => {
   const {
     exams,
@@ -29,18 +29,6 @@ export const AdminLaporanTab: React.FC = () => {
     results,
     onRefreshData,
     teacherProfile,
-    isSubMenuBarMinimized,
-    setIsSubMenuBarMinimized,
-    isReportSummaryMinimized,
-    setIsReportSummaryMinimized,
-    isReportLotsHotsMinimized,
-    setIsReportLotsHotsMinimized,
-    isReportClassTableMinimized,
-    setIsReportClassTableMinimized,
-    isReportQuestionPanelMinimized,
-    setIsReportQuestionPanelMinimized,
-    isReportStudentListMinimized,
-    setIsReportStudentListMinimized,
     filterResultTingkat,
     setFilterResultTingkat,
     filterResultKelas,
@@ -70,216 +58,74 @@ export const AdminLaporanTab: React.FC = () => {
     getKkmForKelas,
   } = useAdminDashboard();
 
+  const [activeSubTab, setActiveSubTab] = useState<ReportSubTab>('siswa');
+
   return (
     <>
-      {/* ===================================================================== */}
-      {/* KONTROL SUB-TAB EKSKLUSIF MENU 07: LAPORAN & REKAP NILAI KELAS         */}
-      {/* ===================================================================== */}
-      <div className="bg-white border border-purple-200/80 rounded-2xl p-2.5 shadow-2xs space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {!isSubMenuBarMinimized ? (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-extrabold text-purple-950 mr-1 px-1">
-                Sub-Tab Laporan &amp; Rekap Nilai:
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsReportStudentListMinimized(false);
-                  setIsReportSummaryMinimized(true);
-                  setIsReportLotsHotsMinimized(true);
-                  setIsReportClassTableMinimized(true);
-                  setIsReportQuestionPanelMinimized(true);
-                }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer transition-all ${
-                  !isReportStudentListMinimized
-                    ? 'bg-purple-600 text-white border-purple-600 shadow-2xs'
-                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                }`}
-              >
-                7A. Daftar Nilai &amp; Evaluasi Siswa ({filteredResults.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsReportStudentListMinimized(true);
-                  setIsReportSummaryMinimized(false);
-                  setIsReportLotsHotsMinimized(true);
-                  setIsReportClassTableMinimized(true);
-                  setIsReportQuestionPanelMinimized(true);
-                }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer transition-all ${
-                  !isReportSummaryMinimized
-                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
-                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                }`}
-              >
-                7B. Statistik Sekolah &amp; Export
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsReportStudentListMinimized(true);
-                  setIsReportSummaryMinimized(true);
-                  setIsReportLotsHotsMinimized(false);
-                  setIsReportClassTableMinimized(true);
-                  setIsReportQuestionPanelMinimized(true);
-                }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer transition-all ${
-                  !isReportLotsHotsMinimized
-                    ? 'bg-teal-600 text-white border-teal-600 shadow-2xs'
-                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                }`}
-              >
-                7C. Visualisasi Performa Kelas: LOTS vs HOTS
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsReportStudentListMinimized(true);
-                  setIsReportSummaryMinimized(true);
-                  setIsReportLotsHotsMinimized(true);
-                  setIsReportClassTableMinimized(false);
-                  setIsReportQuestionPanelMinimized(true);
-                }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer transition-all ${
-                  !isReportClassTableMinimized
-                    ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
-                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                }`}
-              >
-                7D. Rekapitulasi Per Kelas ({classAnalyticsData.perClass.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsReportStudentListMinimized(true);
-                  setIsReportSummaryMinimized(true);
-                  setIsReportLotsHotsMinimized(true);
-                  setIsReportClassTableMinimized(true);
-                  setIsReportQuestionPanelMinimized(false);
-                }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer transition-all ${
-                  !isReportQuestionPanelMinimized
-                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
-                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                }`}
-              >
-                7E. Analisis Per Kelas &amp; Per Soal
-              </button>
-            </div>
-          ) : (
-            <span className="text-xs font-extrabold text-purple-950 px-2">
-              Sub-Tab Menu 07 Laporan &amp; Rekap Nilai
-            </span>
-          )}
-          <div className="flex items-center gap-2">
-            <span className="hidden sm:inline text-[11px] font-semibold text-slate-500">
-              Mode Tab Terpisah (1 tampilan aktif)
-            </span>
-            <button
-              type="button"
-              onClick={() => setIsSubMenuBarMinimized((prev) => !prev)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
-            >
-              {isSubMenuBarMinimized ? (
-                <>
-                  <ChevronDown className="w-3.5 h-3.5" />
-                  <span>Buka Sub-Tab</span>
-                </>
-              ) : (
-                <>
-                  <ChevronUp className="w-3.5 h-3.5" />
-                  <span>Minimize</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
+      <div className="bg-white border border-slate-200 rounded-xl p-2 flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('siswa')}
+          className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+            activeSubTab === 'siswa'
+              ? 'bg-indigo-600 text-white'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          Daftar Nilai ({filteredResults.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('ringkasan')}
+          className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+            activeSubTab === 'ringkasan'
+              ? 'bg-indigo-600 text-white'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          Statistik &amp; Ekspor
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('lots_hots')}
+          className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+            activeSubTab === 'lots_hots'
+              ? 'bg-indigo-600 text-white'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          Grafik LOTS vs HOTS
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('kelas')}
+          className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+            activeSubTab === 'kelas'
+              ? 'bg-indigo-600 text-white'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          Rekapitulasi Kelas ({classAnalyticsData.perClass.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('butir_soal')}
+          className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+            activeSubTab === 'butir_soal'
+              ? 'bg-indigo-600 text-white'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          Analisis Per Soal
+        </button>
       </div>
 
-      {/* ===================================================================== */}
-      {/* TAB 7: ANALISIS & DOWNLOAD HASIL UJIAN SISWA PER KELAS DAN SEMUANYA    */}
-      {/* ===================================================================== */}
       <div className="space-y-6">
-        {/* Panel Rekapitulasi Analisis & Download Per Kelas dan Semua Kelas (tampil hanya untuk sub-tab 7B/7C/7D) */}
-        {(!isReportSummaryMinimized ||
-          !isReportLotsHotsMinimized ||
-          !isReportClassTableMinimized) && (
-          <div className="bg-white border border-indigo-200/80 rounded-2xl overflow-hidden shadow-xs">
-            <div className="bg-gradient-to-r from-indigo-950 via-blue-900 to-slate-900 px-6 py-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                  Sub-Modul 7B–7D · Pusat Pelaporan &amp; Evaluasi Akademik Per Kelas
-                </div>
-                <h2 className="text-lg font-extrabold text-white mt-0.5">
-                  Analisis Statistik, Grafik LOTS/HOTS &amp; Rekapitulasi Per Kelas
-                </h2>
-                {!isReportSummaryMinimized && (
-                  <p className="text-xs text-blue-200/90 mt-1 max-w-4xl leading-relaxed">
-                    Lihat analisis capaian nilai rata-rata, ketuntasan, sebaran predikat (A/B/C/D), serta unduh laporan hasil ujian siswa baik{' '}
-                    <strong className="text-amber-300">per kelas (rombel)</strong> maupun{' '}
-                    <strong className="text-amber-300">semua kelas sekaligus</strong> dalam format PDF, Excel (.xls) &amp; CSV.
-                  </p>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setIsReportSummaryMinimized((p) => !p)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-amber-300 cursor-pointer"
-                >
-                  {isReportSummaryMinimized ? (
-                    <>
-                      <ChevronDown className="w-3.5 h-3.5" />
-                      <span>Buka Statistik</span>
-                    </>
-                  ) : (
-                    <>
-                      <ChevronUp className="w-3.5 h-3.5" />
-                      <span>Minimize Statistik</span>
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsReportLotsHotsMinimized((p) => !p)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-emerald-300 cursor-pointer"
-                >
-                  {isReportLotsHotsMinimized ? (
-                    <>
-                      <ChevronDown className="w-3.5 h-3.5" />
-                      <span>Buka LOTS vs HOTS</span>
-                    </>
-                  ) : (
-                    <>
-                      <ChevronUp className="w-3.5 h-3.5" />
-                      <span>Minimize LOTS vs HOTS</span>
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsReportClassTableMinimized((p) => !p)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white cursor-pointer"
-                >
-                  {isReportClassTableMinimized ? (
-                    <>
-                      <ChevronDown className="w-3.5 h-3.5 text-cyan-300" />
-                      <span>Buka Tabel Kelas</span>
-                    </>
-                  ) : (
-                    <>
-                      <ChevronUp className="w-3.5 h-3.5 text-cyan-300" />
-                      <span>Minimize Tabel Kelas</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {/* Dedicated Full-Width Export & Action Bar */}
-            <div className="px-6 py-3.5 bg-gradient-to-r from-indigo-50/80 via-blue-50/60 to-emerald-50/50 border-b border-indigo-100 flex flex-wrap items-center gap-2.5">
+        {(activeSubTab === 'ringkasan' ||
+          activeSubTab === 'lots_hots' ||
+          activeSubTab === 'kelas') && (
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={() =>
@@ -293,7 +139,7 @@ export const AdminLaporanTab: React.FC = () => {
                   })
                 }
                 disabled={students.length === 0}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:opacity-50 rounded-lg transition-all cursor-pointer shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Download Rekap &amp; Kartu Nilai (.PDF)</span>
@@ -302,7 +148,7 @@ export const AdminLaporanTab: React.FC = () => {
                 type="button"
                 onClick={() => handleExportResultsExcel('all')}
                 disabled={students.length === 0 && results.length === 0}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 Download Semua Hasil Ujian (.xls)
@@ -344,17 +190,17 @@ export const AdminLaporanTab: React.FC = () => {
 
             <div className="p-6 space-y-5">
               {/* Info Banner Formula Penilaian Humanis & Anti-Ngarang */}
-              <div className="p-3.5 rounded-xl bg-gradient-to-r from-indigo-50/90 via-blue-50/80 to-emerald-50/80 border border-indigo-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-indigo-600 text-white">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-indigo-600 text-white">
                       Formula Penilaian Humanis &amp; Adil Aktif
                     </span>
                     <span className="text-xs font-bold text-slate-900">
                       Apresiasi Poin Parsial PG Kompleks &amp; Proteksi Anti-Menebak
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-600 leading-relaxed">
+                  <p className="text-xs text-slate-600 leading-relaxed">
                     Setiap jawaban benar pada soal <strong>PG Kompleks (Multi-Jawaban)</strong> tetap mendapatkan poin proporsional meskipun terdapat sebagian opsi yang terlewat atau meleset wajar, namun tetap memberikan <strong>0 poin</strong> jika siswa mencentang semua opsi (asal tebak). Nilai peserta dari ujian hari sebelumnya otomatis diperbarui secara adil.
                   </p>
                 </div>
@@ -365,11 +211,11 @@ export const AdminLaporanTab: React.FC = () => {
                 )}
               </div>
 
-              {/* 4 Kartu Ringkasan Statistik Keseluruhan (Sub-Modul 5A-1) */}
-              {!isReportSummaryMinimized && (
+              {/* 4 Kartu Ringkasan Statistik Keseluruhan */}
+              {activeSubTab === 'ringkasan' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="p-4 rounded-2xl bg-gradient-to-br from-blue-50 via-white to-indigo-50/40 border border-blue-200/90 shadow-2xs">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-blue-800">
+                  <div className="p-4 rounded-xl bg-white border border-slate-200">
+                    <div className="text-xs font-bold uppercase tracking-wider text-blue-800">
                       Rata-Rata Skor Sekolah
                     </div>
                     <div className="text-2xl font-extrabold font-mono tabular-nums text-blue-950 mt-1">
@@ -389,7 +235,7 @@ export const AdminLaporanTab: React.FC = () => {
                         }}
                       />
                     </div>
-                    <div className="text-[11px] font-medium text-slate-600 mt-1.5">
+                    <div className="text-xs font-medium text-slate-600 mt-1.5">
                       Tertinggi:{' '}
                       <strong className="font-mono text-emerald-700">
                         {classAnalyticsData.overall.highestScore}
@@ -401,8 +247,8 @@ export const AdminLaporanTab: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-teal-50/40 border border-emerald-200/90 shadow-2xs">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                  <div className="p-4 rounded-xl bg-white border border-slate-200">
+                    <div className="text-xs font-bold uppercase tracking-wider text-emerald-800">
                       Tingkat Ketuntasan KKM (&ge; 70)
                     </div>
                     <div className="text-2xl font-extrabold font-mono tabular-nums text-emerald-950 mt-1">
@@ -419,7 +265,7 @@ export const AdminLaporanTab: React.FC = () => {
                         }}
                       />
                     </div>
-                    <div className="text-[11px] font-medium text-slate-600 mt-1.5">
+                    <div className="text-xs font-medium text-slate-600 mt-1.5">
                       <strong className="font-mono text-emerald-800">
                         {classAnalyticsData.overall.passCount}
                       </strong>{' '}
@@ -431,8 +277,8 @@ export const AdminLaporanTab: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-50 via-white to-orange-50/40 border border-amber-200/90 shadow-2xs">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
+                  <div className="p-4 rounded-xl bg-white border border-slate-200">
+                    <div className="text-xs font-bold uppercase tracking-wider text-amber-900">
                       Sebaran Predikat (A / B / C / D)
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5 font-mono tabular-nums text-xs font-extrabold mt-2">
@@ -449,13 +295,13 @@ export const AdminLaporanTab: React.FC = () => {
                         D: {classAnalyticsData.overall.gradeDistribution.D}
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-600 mt-2">
+                    <div className="text-xs text-slate-600 mt-2">
                       A (&ge;85), B (70–84), C (55–69), D (&lt;55)
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-gradient-to-br from-purple-50 via-white to-indigo-50/40 border border-purple-200/90 shadow-2xs">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-purple-800">
+                  <div className="p-4 rounded-xl bg-white border border-slate-200">
+                    <div className="text-xs font-bold uppercase tracking-wider text-purple-800">
                       Cakupan Evaluasi LOTS vs HOTS
                     </div>
                     <div className="text-2xl font-extrabold font-mono tabular-nums text-purple-950 mt-1">
@@ -469,7 +315,7 @@ export const AdminLaporanTab: React.FC = () => {
                         type="button"
                         disabled={results.length === 0 || isAnalyzingBatchClass}
                         onClick={() => handleBatchAiAnalysisForList(results)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold disabled:opacity-50 cursor-pointer transition-colors"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold disabled:opacity-50 cursor-pointer transition-colors"
                       >
                         <Sparkles className="w-3 h-3 text-amber-300" />
                         <span>
@@ -483,18 +329,13 @@ export const AdminLaporanTab: React.FC = () => {
                 </div>
               )}
 
-              {/* Visualisasi Performa Kelas: Komparasi LOTS vs HOTS (Eksklusif Sub-Tab 6C) */}
-              {!isReportLotsHotsMinimized && (
+              {/* Visualisasi Performa Kelas: Komparasi LOTS vs HOTS */}
+              {activeSubTab === 'lots_hots' && (
                 <ClassPerformanceLotsHotsChart
                   classAnalytics={classAnalyticsData}
                   questions={questions}
                   exams={exams}
                   selectedClassFilter={filterResultKelas}
-                  isMinimized={false}
-                  onToggleMinimize={() => {
-                    setIsReportLotsHotsMinimized(true);
-                    setIsReportStudentListMinimized(false);
-                  }}
                   onSelectClass={(kls) => {
                     setFilterResultTingkat('SEMUA');
                     setFilterResultKelas(kls);
@@ -502,15 +343,15 @@ export const AdminLaporanTab: React.FC = () => {
                 />
               )}
 
-              {/* Tabel Rekapitulasi Analisis & Download Per Kelas (Sub-Modul 5B) */}
-              {!isReportClassTableMinimized && classAnalyticsData.perClass.length > 0 && (
+              {/* Tabel Rekapitulasi Analisis & Download Per Kelas */}
+              {activeSubTab === 'kelas' && classAnalyticsData.perClass.length > 0 && (
                 <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-indigo-50 via-blue-50 to-slate-50 px-4 py-2.5 rounded-xl border border-indigo-100">
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-4 py-3 rounded-xl border border-slate-200">
                     <div>
                       <h3 className="text-sm font-extrabold text-indigo-950">
                         Tabel Analisis Capaian &amp; Download Hasil Ujian Per Kelas
                       </h3>
-                      <span className="text-[11px] font-mono font-semibold text-indigo-700">
+                      <span className="text-xs font-mono font-semibold text-indigo-700">
                         {classAnalyticsData.perClass.length} Kelas Terdaftar · Filter Mapel:{' '}
                         {filterResultMapel === 'SEMUA'
                           ? 'Semua Mata Pelajaran'
@@ -621,10 +462,9 @@ export const AdminLaporanTab: React.FC = () => {
                                     onClick={() => {
                                       setFilterResultTingkat('SEMUA');
                                       setFilterResultKelas(cls.kelas);
-                                      setIsReportClassTableMinimized(true);
-                                      setIsReportStudentListMinimized(false);
+                                      setActiveSubTab('siswa');
                                     }}
-                                    className="px-2.5 py-1 text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded cursor-pointer"
+                                    className="px-2.5 py-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded cursor-pointer"
                                   >
                                     Lihat Kelas
                                   </button>
@@ -653,7 +493,7 @@ export const AdminLaporanTab: React.FC = () => {
                                         includeSummaryPage: true,
                                       });
                                     }}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 rounded cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 rounded cursor-pointer"
                                   >
                                     <Download className="w-3 h-3" />
                                     Kartu &amp; Nilai (.PDF)
@@ -666,7 +506,7 @@ export const AdminLaporanTab: React.FC = () => {
                                     onClick={() =>
                                       handleExportResultsExcel({ kelas: cls.kelas })
                                     }
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 rounded cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 rounded cursor-pointer"
                                   >
                                     <Download className="w-3 h-3" />
                                     Excel Kelas (.xls)
@@ -679,7 +519,7 @@ export const AdminLaporanTab: React.FC = () => {
                                     onClick={() =>
                                       handleExportResultsCsv({ kelas: cls.kelas })
                                     }
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 disabled:opacity-40 rounded cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 disabled:opacity-40 rounded cursor-pointer"
                                   >
                                     <Download className="w-3 h-3" />
                                     CSV Kelas
@@ -690,7 +530,7 @@ export const AdminLaporanTab: React.FC = () => {
                                       clsResults.length === 0 || isAnalyzingBatchClass
                                     }
                                     onClick={() => handleBatchAiAnalysisForList(clsResults)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-blue-800 bg-blue-100/80 hover:bg-blue-200 disabled:opacity-40 rounded cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-blue-800 bg-blue-100/80 hover:bg-blue-200 disabled:opacity-40 rounded cursor-pointer"
                                   >
                                     <Sparkles className="w-3 h-3" />
                                     Evaluasi Kelas
@@ -709,10 +549,8 @@ export const AdminLaporanTab: React.FC = () => {
           </div>
         )}
 
-        {/* ================================================================= */}
-        {/* SUB-MODUL 5C: ANALISIS PER KELAS & PER BUTIR SOAL TERPADU (6E)    */}
-        {/* ================================================================= */}
-        {!isReportQuestionPanelMinimized && (
+        {/* Analisis Per Butir Soal Terpadu */}
+        {activeSubTab === 'butir_soal' && (
           <QuestionLevelReportPanel
             exams={exams}
             questions={questions}
@@ -733,94 +571,51 @@ export const AdminLaporanTab: React.FC = () => {
             uniqueClasses={uniqueClasses}
             availableMataPelajaran={availableMataPelajaran}
             teacherName={teacherProfile.name}
-            isMinimized={false}
-            onToggleMinimize={() => {
-              setIsReportQuestionPanelMinimized(true);
-              setIsReportStudentListMinimized(false);
-            }}
           />
         )}
 
-        {/* Tabel Detail Hasil Ujian Siswa (Eksklusif Sub-Tab 6A) */}
-        {!isReportStudentListMinimized && (
-          <div className="bg-white border border-indigo-200/80 rounded-2xl overflow-hidden shadow-xs">
-            {/* Full-Width Colorful Institutional Header Banner (Never Squished) */}
-            <div className="bg-gradient-to-r from-indigo-950 via-blue-900 to-slate-900 px-6 py-4 text-white">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                    Sub-Modul 5D · Daftar Nilai, Pembahasan Soal &amp; Evaluasi Kognitif Siswa
-                  </div>
-                  <h2 className="text-base sm:text-lg font-extrabold text-white mt-0.5">
-                    Daftar Nilai &amp; Evaluasi Capaian Peserta (
-                    {filterResultKelas === 'SEMUA'
-                      ? 'Semua Kelas'
-                      : `Kelas ${filterResultKelas}`}{' '}
-                    — {filteredResults.length} Peserta)
-                  </h2>
-                  {!isReportStudentListMinimized && (
-                    <p className="text-xs text-blue-200/90 mt-0.5">
-                      Pilih filter Kelas/Rombel di bawah untuk melihat nilai akhir, mengunduh PDF Nilai lengkap beserta rincian soal &amp; jawaban siswa, atau mengunduh Excel kelas.
-                    </p>
-                  )}
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="px-3 py-1.5 rounded-xl bg-white/15 border border-white/20 text-xs font-mono font-bold text-amber-200 shrink-0">
-                    {filteredResults.length} Hasil Ujian
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setIsReportStudentListMinimized((prev) => !prev)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white cursor-pointer"
-                  >
-                    {isReportStudentListMinimized ? (
-                      <>
-                        <ChevronDown className="w-3.5 h-3.5 text-amber-300" />
-                        <span>Buka Daftar Nilai</span>
-                      </>
-                    ) : (
-                      <>
-                        <ChevronUp className="w-3.5 h-3.5 text-amber-300" />
-                        <span>Minimize</span>
-                      </>
-                    )}
-                  </button>
-                </div>
+        {/* Tabel Detail Hasil Ujian Siswa */}
+        {activeSubTab === 'siswa' && (
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-6 py-4 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900">
+                  Daftar Nilai &amp; Evaluasi Peserta ({filterResultKelas === 'SEMUA' ? 'Semua Kelas' : `Kelas ${filterResultKelas}`} — {filteredResults.length} Peserta)
+                </h2>
+                <p className="text-sm text-slate-600 mt-0.5">
+                  Filter kelas untuk melihat nilai akhir, mengunduh PDF nilai lengkap, atau mengekspor Excel.
+                </p>
               </div>
             </div>
 
-            {!isReportStudentListMinimized && (
-              <>
-                {/* Dedicated Full-Width Filter & Action Bar */}
-                <div className="px-6 py-3.5 bg-gradient-to-r from-indigo-50/80 via-blue-50/60 to-emerald-50/50 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {/* Filter 3 Tingkatan */}
-                    <div className="flex items-center gap-1 p-1 bg-white rounded-lg border border-indigo-200 shadow-2xs">
-                      {(
-                        [
-                          ['SEMUA', 'Semua'],
-                          ['10', 'Kelas X'],
-                          ['11', 'Kelas XI'],
-                          ['12', 'Kelas XII'],
-                        ] as const
-                      ).map(([val, label]) => (
-                        <button
-                          key={val}
-                          type="button"
-                          onClick={() => {
-                            setFilterResultTingkat(val);
-                            setFilterResultKelas('SEMUA');
-                          }}
-                          className={`px-2.5 py-1 text-xs font-bold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                            filterResultTingkat === val
-                              ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-xs'
-                              : 'text-slate-600 hover:text-indigo-900 hover:bg-indigo-50'
-                          }`}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
+            <div className="px-6 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-1 p-1 bg-white rounded-lg border border-slate-200">
+                  {(
+                    [
+                      ['SEMUA', 'Semua'],
+                      ['10', 'Kelas X'],
+                      ['11', 'Kelas XI'],
+                      ['12', 'Kelas XII'],
+                    ] as const
+                  ).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => {
+                        setFilterResultTingkat(val);
+                        setFilterResultKelas('SEMUA');
+                      }}
+                      className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                        filterResultTingkat === val
+                          ? 'bg-indigo-600 text-white'
+                          : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
 
                     {/* Dropdown Filter Kelas Spesifik */}
                     <select
@@ -880,7 +675,7 @@ export const AdminLaporanTab: React.FC = () => {
                       type="button"
                       onClick={() => handleExportResultsExcel('filtered')}
                       disabled={students.length === 0 && filteredResults.length === 0}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-lg transition-colors cursor-pointer shadow-2xs"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
                       {filterResultKelas !== 'SEMUA'
@@ -975,7 +770,7 @@ export const AdminLaporanTab: React.FC = () => {
                                   <div>{st?.nama || `Siswa #${resItem.student_id}`}</div>
                                   {hasMultipleAttempts && (
                                     <span
-                                      className={`inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded text-[10px] font-extrabold border ${
+                                      className={`inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded text-xs font-extrabold border ${
                                         isRetakeRow
                                           ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
                                           : 'bg-indigo-100 text-indigo-900 border-indigo-300'
@@ -1000,7 +795,7 @@ export const AdminLaporanTab: React.FC = () => {
                                   <div className="font-semibold text-slate-900">
                                     {ex?.judul_ujian || `Ujian #${resItem.exam_id}`}
                                   </div>
-                                  <div className="text-[11px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-1.5">
+                                  <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-1.5">
                                     <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 font-mono font-bold border border-indigo-200">
                                       {resItem.kode_soal ||
                                         st?.kode_soal ||
@@ -1010,7 +805,7 @@ export const AdminLaporanTab: React.FC = () => {
                                     <span>·</span>
                                     <span>{getEffectiveMataPelajaran(ex)}</span>
                                   </div>
-                                  <div className="text-[10px] font-mono text-slate-600 mt-1">
+                                  <div className="text-xs font-mono text-slate-600 mt-1">
                                     Waktu Ujian:{' '}
                                     <strong className="text-slate-800">
                                       {formatExamAttemptTimeFull(resItem.created_at)}
@@ -1031,12 +826,12 @@ export const AdminLaporanTab: React.FC = () => {
                                       }`}
                                     >
                                       {resItem.skor_angka}
-                                      <span className="text-[11px] font-normal opacity-75 ml-0.5">
+                                      <span className="text-xs font-normal opacity-75 ml-0.5">
                                         /100
                                       </span>
                                     </span>
                                     {hasMultipleAttempts && firstAttempt && latestAttempt && (
-                                      <div className="text-[10px] font-mono bg-slate-100 border border-slate-200 rounded px-2 py-0.5 text-slate-700 text-right">
+                                      <div className="text-xs font-mono bg-slate-100 border border-slate-200 rounded px-2 py-0.5 text-slate-700 text-right">
                                         <div>
                                           Sebelum ({formatExamAttemptTimeShort(firstAttempt.created_at)}):{' '}
                                           <strong>{firstAttempt.skor_angka}</strong>
@@ -1074,11 +869,11 @@ export const AdminLaporanTab: React.FC = () => {
                                                   : 'Perlu Bimbingan (D)')}
                                         </div>
                                         {hasAi ? (
-                                          <span className="text-[11px] text-emerald-700 font-semibold">
+                                          <span className="text-xs text-emerald-700 font-semibold">
                                             Evaluasi LOTS/HOTS Tersedia
                                           </span>
                                         ) : (
-                                          <span className="text-[11px] text-slate-500">
+                                          <span className="text-xs text-slate-500">
                                             {resItem.skor_angka >= rowKkm
                                               ? `Tuntas (≥${rowKkm})`
                                               : `Perlu Remedial (<${rowKkm})`}
@@ -1211,8 +1006,6 @@ export const AdminLaporanTab: React.FC = () => {
                     </div>
                   )}
                 </div>
-              </>
-            )}
           </div>
         )}
       </div>

@@ -3,8 +3,6 @@ import {
   Presentation,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
-  ChevronDown,
   Eye,
   EyeOff,
   CheckCircle2,
@@ -17,10 +15,7 @@ import {
   Save,
   X,
   Layers,
-  Users,
   SlidersHorizontal,
-  PanelLeftClose,
-  PanelLeftOpen,
   HelpCircle,
   Lightbulb,
   Target,
@@ -144,11 +139,6 @@ export const AdminPresentasiPembahasanTab: React.FC = () => {
   // Mode Proyektor / Fullscreen & Ukuran Font
   const [isProjectorFullscreen, setIsProjectorFullscreen] = useState<boolean>(false);
   const [fontScale, setFontScale] = useState<'normal' | 'large' | 'xlarge'>('large');
-
-  // Kontrol Minimize 4 Arah di dalam Modul Presentasi
-  const [isTopToolbarMinimized, setIsTopToolbarMinimized] = useState<boolean>(false);
-  const [isNumberGridMinimized, setIsNumberGridMinimized] = useState<boolean>(false);
-  const [slideLayoutAlign, setSlideLayoutAlign] = useState<'full' | 'left' | 'right'>('full');
 
   // State Edit Cepat Pembahasan & Catatan Diskusi Guru per Nomor
   const [isEditingPembahasan, setIsEditingPembahasan] = useState<boolean>(false);
@@ -438,56 +428,45 @@ export const AdminPresentasiPembahasanTab: React.FC = () => {
     >
       <div
         className={`mx-auto transition-all duration-300 ${
-          isProjectorFullscreen
-            ? 'max-w-[1440px]'
-            : slideLayoutAlign === 'left'
-              ? 'w-full lg:w-3/4 mr-auto'
-              : slideLayoutAlign === 'right'
-                ? 'w-full lg:w-3/4 ml-auto'
-                : 'w-full'
+          isProjectorFullscreen ? 'max-w-[1440px]' : 'w-full'
         } space-y-4`}
       >
-        {/* ================================================================= */}
-        {/* HEADER & KONTROL PRESENTASI PEMBAHASAN PER NOMOR                  */}
-        {/* ================================================================= */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
-          <div className="bg-slate-900 text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800">
+        {/* HEADER & KONTROL PRESENTASI PEMBAHASAN PER NOMOR */}
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 bg-white">
             <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
-                <span className="font-semibold text-amber-300 flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <span className="font-semibold text-indigo-700 flex items-center gap-1.5">
                   <Presentation className="w-3.5 h-3.5" />
-                  <span>Studio Presentasi Pembahasan Kelas</span>
+                  <span>Presentasi Pembahasan Kelas</span>
                 </span>
                 {selectedExam && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="font-medium text-cyan-200">
+                    <span className="font-medium text-slate-700">
                       {getEffectiveMataPelajaran(selectedExam)}
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span className="font-mono tabular-nums text-slate-300">
+                    <span className="font-mono tabular-nums text-slate-600">
                       {countWithPembahasan}/{examQuestions.length} Soal Berpembahasan
                     </span>
                   </>
                 )}
               </div>
-              <h2 className="text-lg sm:text-xl font-bold tracking-tight text-white">
+              <h2 className="text-lg font-bold tracking-tight text-slate-900">
                 Presentasi &amp; Bedah Pembahasan Soal Per Nomor
               </h2>
             </div>
 
-            {/* Tombol Kontrol Tata Letak, Tema Slide, Minimize 4 Arah & Layar Penuh */}
-            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-              {/* Toggle 2 Kolom (Soal Kiri - Pembahasan Kanan) vs 1 Kolom */}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setIsSplitTwoColumnView((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
                   isSplitTwoColumnView
-                    ? 'bg-indigo-600 text-white border-indigo-500'
-                    : 'bg-white/10 hover:bg-white/20 text-white border-white/15'
+                    ? 'bg-indigo-600 text-white border-indigo-600'
+                    : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
                 }`}
-                title="Ubah tata letak antara Split 2 Kolom (Soal di Kiri, Pembahasan di Kanan) atau Tumpuk Vertikal"
               >
                 {isSplitTwoColumnView ? (
                   <>
@@ -502,23 +481,21 @@ export const AdminPresentasiPembahasanTab: React.FC = () => {
                 )}
               </button>
 
-              {/* Toggle Tema Kanvas Slide (Terang / Gelap Proyektor) */}
               <button
                 type="button"
                 onClick={() =>
                   setCanvasTheme((prev) => (prev === 'light' ? 'dark' : 'light'))
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-amber-300 cursor-pointer transition-colors"
-                title="Ganti tema tampilan slide antara Terang Akademik dan Gelap Fokus Proyektor"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer transition-colors"
               >
                 {isDarkCanvas ? (
                   <>
-                    <Sun className="w-3.5 h-3.5" />
+                    <Sun className="w-3.5 h-3.5 text-amber-500" />
                     <span>Mode Terang</span>
                   </>
                 ) : (
                   <>
-                    <Moon className="w-3.5 h-3.5" />
+                    <Moon className="w-3.5 h-3.5 text-slate-600" />
                     <span>Mode Gelap</span>
                   </>
                 )}
@@ -526,86 +503,11 @@ export const AdminPresentasiPembahasanTab: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => setIsTopToolbarMinimized((prev) => !prev)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-slate-200 cursor-pointer"
-                title="Minimize / Buka Filter & Kontrol Atas"
-              >
-                {isTopToolbarMinimized ? (
-                  <>
-                    <ChevronDown className="w-3.5 h-3.5" />
-                    <span>Buka Filter</span>
-                  </>
-                ) : (
-                  <>
-                    <ChevronUp className="w-3.5 h-3.5" />
-                    <span>Lipat Atas</span>
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsNumberGridMinimized((prev) => !prev)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-cyan-200 cursor-pointer"
-                title="Minimize / Buka Peta Nomor Soal"
-              >
-                {isNumberGridMinimized ? (
-                  <>
-                    <ChevronDown className="w-3.5 h-3.5" />
-                    <span>Buka Nomor</span>
-                  </>
-                ) : (
-                  <>
-                    <ChevronUp className="w-3.5 h-3.5" />
-                    <span>Lipat Nomor</span>
-                  </>
-                )}
-              </button>
-
-              {!isProjectorFullscreen && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSlideLayoutAlign((prev) =>
-                        prev === 'left' ? 'full' : 'left'
-                      )
-                    }
-                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer ${
-                      slideLayoutAlign === 'left'
-                        ? 'bg-amber-400 text-slate-950 border-amber-300'
-                        : 'bg-white/10 hover:bg-white/20 text-white border-white/15'
-                    }`}
-                  >
-                    <PanelLeftClose className="w-3.5 h-3.5" />
-                    <span>Kiri</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSlideLayoutAlign((prev) =>
-                        prev === 'right' ? 'full' : 'right'
-                      )
-                    }
-                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer ${
-                      slideLayoutAlign === 'right'
-                        ? 'bg-amber-400 text-slate-950 border-amber-300'
-                        : 'bg-white/10 hover:bg-white/20 text-white border-white/15'
-                    }`}
-                  >
-                    <PanelLeftOpen className="w-3.5 h-3.5" />
-                    <span>Kanan</span>
-                  </button>
-                </>
-              )}
-
-              <button
-                type="button"
                 onClick={() => setIsProjectorFullscreen((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                   isProjectorFullscreen
-                    ? 'bg-rose-500 hover:bg-rose-600 text-white'
-                    : 'bg-amber-400 hover:bg-amber-300 text-slate-950'
+                    ? 'bg-red-600 hover:bg-red-700 text-white'
+                    : 'bg-indigo-600 hover:bg-indigo-700 text-white'
                 }`}
               >
                 {isProjectorFullscreen ? (
@@ -623,9 +525,7 @@ export const AdminPresentasiPembahasanTab: React.FC = () => {
             </div>
           </div>
 
-          {/* TOOLBAR PEMILIH PAKET UJIAN, FILTER KELAS & PENGATURAN SLIDE */}
-          {!isTopToolbarMinimized && (
-            <div className="p-4 bg-slate-50 border-b border-slate-200/80 space-y-3">
+          <div className="p-4 bg-slate-50 border-b border-slate-200 space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-3">
                 <div className="md:col-span-2">
                   <label
@@ -787,11 +687,10 @@ export const AdminPresentasiPembahasanTab: React.FC = () => {
                   </button>
                 </div>
               </div>
-            </div>
-          )}
+          </div>
 
           {/* PALET NAVIGASI NOMOR SOAL (1 s/d N) */}
-          {!isNumberGridMinimized && examQuestions.length > 0 && (
+          {examQuestions.length > 0 && (
             <div className="p-3.5 bg-white">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                 <span className="text-xs font-semibold text-slate-600">
@@ -835,7 +734,7 @@ export const AdminPresentasiPembahasanTab: React.FC = () => {
                       }`}
                       className={`min-w-11 h-11 px-2 rounded-xl font-mono tabular-nums text-xs font-bold transition-all cursor-pointer flex flex-col items-center justify-center border ${
                         isCurrent
-                          ? 'bg-indigo-600 text-white border-indigo-700 ring-2 ring-indigo-300 shadow-xs'
+                          ? 'bg-indigo-600 text-white border-2 border-indigo-800'
                           : hasPembahasan
                             ? 'bg-emerald-50/80 hover:bg-emerald-100 text-emerald-950 border-emerald-300'
                             : 'bg-amber-50/70 hover:bg-amber-100 text-amber-900 border-amber-300'
@@ -844,14 +743,14 @@ export const AdminPresentasiPembahasanTab: React.FC = () => {
                       <span>{idx + 1}</span>
                       {qStat && qStat.totalAnswered > 0 && (
                         <span
-                          className={`text-[9px] leading-none mt-0.5 ${
+                          className={`text-xs leading-none mt-0.5 ${
                             isCurrent
-                              ? 'text-amber-300'
+                              ? 'text-indigo-100'
                               : qStat.correctPercent >= 70
                                 ? 'text-emerald-700'
                                 : qStat.correctPercent >= 40
                                   ? 'text-amber-700'
-                                  : 'text-rose-700'
+                                  : 'text-red-700'
                           }`}
                         >
                           {qStat.correctPercent}%
@@ -903,13 +802,7 @@ export const AdminPresentasiPembahasanTab: React.FC = () => {
             </div>
 
             {/* BAR NAVIGASI ATAS SLIDE */}
-            <div
-              className={`px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border-b ${
-                isDarkCanvas
-                  ? 'bg-slate-950 border-slate-800 text-white'
-                  : 'bg-slate-900 border-slate-800 text-white'
-              }`}
-            >
+            <div className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border-b bg-slate-900 border-slate-800 text-white">
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"
@@ -1146,16 +1039,16 @@ export const AdminPresentasiPembahasanTab: React.FC = () => {
 
                         if (isKeyRevealed && isCorrectOption) {
                           optionCardStyle = isDarkCanvas
-                            ? 'bg-emerald-950/70 border-emerald-500 text-emerald-100 ring-2 ring-emerald-500/30'
-                            : 'bg-emerald-50/90 border-emerald-500 text-emerald-950 ring-2 ring-emerald-200';
+                            ? 'bg-emerald-950/70 border-2 border-emerald-500 text-emerald-100'
+                            : 'bg-emerald-50/90 border-2 border-emerald-700 text-emerald-950';
                         } else if (isPickedByClass && isKeyRevealed && !isCorrectOption) {
                           optionCardStyle = isDarkCanvas
                             ? 'bg-rose-950/60 border-rose-500 text-rose-100'
                             : 'bg-rose-50/80 border-rose-400 text-rose-950';
                         } else if (isPickedByClass) {
                           optionCardStyle = isDarkCanvas
-                            ? 'bg-indigo-950/80 border-indigo-400 text-white ring-2 ring-indigo-400/30'
-                            : 'bg-indigo-50/90 border-indigo-500 text-indigo-950 ring-2 ring-indigo-200';
+                            ? 'bg-indigo-950/80 border-2 border-indigo-400 text-white'
+                            : 'bg-indigo-50/90 border-2 border-indigo-600 text-indigo-950';
                         }
 
                         return (
@@ -1177,7 +1070,7 @@ export const AdminPresentasiPembahasanTab: React.FC = () => {
                                 <span
                                   className={`w-9 h-9 rounded-xl font-mono font-extrabold text-base flex items-center justify-center shrink-0 border transition-colors ${
                                     isKeyRevealed && isCorrectOption
-                                      ? 'bg-emerald-600 text-white border-emerald-700'
+                                      ? 'bg-emerald-700 text-white border-emerald-800'
                                       : isPickedByClass && isKeyRevealed && !isCorrectOption
                                         ? 'bg-rose-600 text-white border-rose-700'
                                         : isPickedByClass
@@ -1203,7 +1096,7 @@ export const AdminPresentasiPembahasanTab: React.FC = () => {
                               {/* Status Label Opsi (Kunci Jawaban / Tebakan Kelas / Pengecoh) */}
                               <div className="flex flex-wrap items-center gap-2 shrink-0 self-end sm:self-center">
                                 {isKeyRevealed && isCorrectOption && (
-                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-xs font-bold">
                                     <CheckCircle2 className="w-3.5 h-3.5" />
                                     <span>Kunci Benar</span>
                                   </span>
@@ -1305,7 +1198,7 @@ export const AdminPresentasiPembahasanTab: React.FC = () => {
                     </div>
 
                     {isKeyRevealed ? (
-                      <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white font-mono font-extrabold text-xl flex items-center justify-center shadow-xs shrink-0">
+                      <div className="w-12 h-12 rounded-2xl bg-emerald-700 text-white font-mono font-extrabold text-xl flex items-center justify-center shrink-0">
                         {normalizedCorrectKeys.join(',')}
                       </div>
                     ) : (
@@ -1500,7 +1393,7 @@ export const AdminPresentasiPembahasanTab: React.FC = () => {
                               type="button"
                               onClick={handleSaveInlinePembahasan}
                               disabled={isSavingPembahasan}
-                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer"
                             >
                               <Save className="w-3.5 h-3.5" />
                               <span>

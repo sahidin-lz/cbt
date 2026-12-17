@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { GraduationCap, UserCheck, ShieldAlert, Loader2 } from 'lucide-react';
+import { GraduationCap, UserCheck, Loader2 } from 'lucide-react';
 import { StudentExamPortal } from './components/StudentExamPortal';
 import { ExamItem, QuestionItem, StudentItem, ResultItem } from './types/cbt';
 import { subscribeToCbtSyncPulse, CbtSyncPulseData } from './lib/firebase';
@@ -84,19 +84,7 @@ export function App() {
   const [syncPulse, setSyncPulse] = useState<CbtSyncPulseData | null>(null);
   const lastSeenPulseAtRef = useRef<string>('');
 
-  // Persist last admin sub-tab path when navigating around admin console
-  useEffect(() => {
-    try {
-      if (location.pathname.startsWith('/admin')) {
-        localStorage.setItem('cbt_active_portal', 'teacher');
-        localStorage.setItem('cbt_admin_last_path', location.pathname);
-      } else {
-        localStorage.setItem('cbt_active_portal', 'student');
-      }
-    } catch {}
-  }, [location.pathname]);
-
-  // Restore last admin route if returning on teacher session without an active student exam
+  // Keep active student exam session bound to student portal
   useEffect(() => {
     try {
       const activeStudentRaw = localStorage.getItem('cbt_active_student_session');
@@ -106,19 +94,10 @@ export function App() {
           if (location.pathname.startsWith('/admin')) {
             navigate('/', { replace: true });
           }
-          return;
         }
       }
-      if (
-        location.pathname === '/' &&
-        localStorage.getItem('cbt_active_portal') === 'teacher' &&
-        localStorage.getItem('cbt_teacher_auth') === 'true'
-      ) {
-        const savedPath = localStorage.getItem('cbt_admin_last_path') || '/admin/ujian';
-        navigate(savedPath, { replace: true });
-      }
     } catch {}
-  }, []);
+  }, [location.pathname, navigate]);
 
   // Reconcile any finished students missing result records using local answer backup
   const applyData = useCallback(
@@ -253,21 +232,6 @@ export function App() {
     };
   }, [portalView, isStudentInExam, applyData, syncDashboardFromLocalCache]);
 
-  const handlePortalSwitch = (target: 'student' | 'teacher') => {
-    if (isStudentInExam && target === 'teacher') {
-      return;
-    }
-    if (target === 'teacher') {
-      let targetPath = '/admin/ujian';
-      try {
-        targetPath = localStorage.getItem('cbt_admin_last_path') || '/admin/ujian';
-      } catch {}
-      navigate(targetPath);
-    } else {
-      navigate('/');
-    }
-  };
-
   // Expose ONLY active (non-archived) questions for new student exams; keep full `questions` for Admin reports & historical review
   const activeQuestions = questions.filter((q) => !q.is_archived_version);
   // Strict Server-Side & Multi-Session Security: never expose `kunci_jawaban` or `pembahasan` to client React tree on Student Portal unless student completed the exam AND the exam's release mode permits it
@@ -312,139 +276,28 @@ export function App() {
     });
   })();
 
-  const [isTopBarFloatingMinimized, setIsTopBarFloatingMinimized] = useState<boolean>(false);
-
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-      {/* Persistent Top Portal Navigation Bar (Supports Floating Minimize) */}
-      {isTopBarFloatingMinimized ? (
-        <div className="fixed top-2 right-3 z-50 flex items-center gap-1.5 bg-slate-900/95 text-white border border-indigo-400/40 rounded-full px-3 py-1.5 shadow-lg backdrop-blur-md text-xs">
-          {!isStudentInExam && (
-            <>
-              <button
-                type="button"
-                onClick={() => handlePortalSwitch('student')}
-                className={`px-2 py-0.5 rounded-full font-bold cursor-pointer transition-colors ${
-                  portalView === 'student'
-                    ? 'bg-blue-600 text-white'
-                    : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                Siswa
-              </button>
-              <button
-                type="button"
-                onClick={() => handlePortalSwitch('teacher')}
-                className={`px-2 py-0.5 rounded-full font-bold cursor-pointer transition-colors ${
-                  portalView === 'teacher'
-                    ? 'bg-amber-400 text-slate-950'
-                    : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                Guru
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('/admin/bank-soal')}
-                className="px-2.5 py-0.5 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold cursor-pointer transition-colors"
-              >
-                + Buat Bank Soal
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            onClick={() => setIsTopBarFloatingMinimized(false)}
-            title="Buka Kembali Header Portal Utama"
-            className="px-2 py-0.5 rounded-full bg-white/15 hover:bg-white/25 text-amber-300 font-extrabold cursor-pointer"
-          >
-            Buka Header
-          </button>
-        </div>
-      ) : (
+    <div className="min-h-screen bg-slate-100 text-slate-900 flex flex-col">
+      {portalView === 'student' && !isStudentInExam && (
         <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-[#0F2A52] text-white flex items-center justify-center shrink-0">
+                <GraduationCap className="w-4 h-4" />
+              </div>
+              <span className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
+                EduAssess CBT
+              </span>
+            </div>
+
             <button
               type="button"
-              onClick={() => !isStudentInExam && handlePortalSwitch('student')}
-              className="flex items-center gap-3 text-left cursor-pointer"
+              onClick={() => navigate('/admin')}
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 hover:text-blue-700 transition-colors cursor-pointer"
             >
-              <div className="w-9 h-9 rounded-lg bg-blue-700 text-white flex items-center justify-center shrink-0">
-                <GraduationCap className="w-5 h-5" />
-              </div>
-              <div>
-                <span className="text-sm sm:text-base font-bold text-slate-900 tracking-tight block">
-                  CBT Sosiologi &amp; Analisis Kognitif HOTS
-                </span>
-                <span className="text-[11px] text-slate-500 hidden sm:block">
-                  Portal Evaluasi Pembelajaran Berbasis Komputer (LOTS &amp; HOTS)
-                </span>
-              </div>
+              <UserCheck className="w-4 h-4 text-blue-700 shrink-0" />
+              <span>Login Guru</span>
             </button>
-
-            <div className="flex items-center gap-2">
-              {/* Dual Role Navigation Switcher — Locked while student is taking exam */}
-              {isStudentInExam ? (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 border border-red-200 text-red-800 text-xs font-semibold">
-                  <ShieldAlert className="w-4 h-4 text-red-600 shrink-0" />
-                  <span>Mode Ujian Aktif (Navigasi Portal Dikunci)</span>
-                </div>
-              ) : (
-                <div className="flex flex-wrap items-center gap-2">
-                  <nav
-                    aria-label="Pilih Portal Pengguna"
-                    className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => handlePortalSwitch('student')}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                        portalView === 'student'
-                          ? 'bg-white text-blue-700 shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      <GraduationCap className="w-3.5 h-3.5" />
-                      <span>Portal Siswa &amp; Laporan</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handlePortalSwitch('teacher')}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                        portalView === 'teacher'
-                          ? 'bg-white text-slate-900 shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      <UserCheck className="w-3.5 h-3.5" />
-                      <span>Konsol Guru &amp; Pengawas</span>
-                    </button>
-                  </nav>
-
-                  <button
-                    type="button"
-                    onClick={() => navigate('/admin/bank-soal')}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-all cursor-pointer shadow-2xs ${
-                      location.pathname.includes('/bank-soal')
-                        ? 'bg-amber-600 text-white ring-2 ring-amber-300'
-                        : 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white'
-                    }`}
-                    title="Buka Menu Khusus Buat Bank Soal Baru, Ketik Soal Manual & Upload Word/Excel"
-                  >
-                    <span>+ Menu Khusus Buat Bank Soal</span>
-                  </button>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setIsTopBarFloatingMinimized(true)}
-                title="Minimize Header ke Tombol Mengambang"
-                className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer"
-              >
-                Minimize
-              </button>
-            </div>
           </div>
         </header>
       )}
@@ -458,8 +311,8 @@ export function App() {
               <Suspense
                 fallback={
                   <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16 flex flex-col items-center justify-center gap-3 text-slate-600">
-                    <Loader2 className="w-7 h-7 text-indigo-600 animate-spin" />
-                    <span className="text-xs font-bold">
+                    <Loader2 className="w-7 h-7 text-blue-700 animate-spin" />
+                    <span className="text-xs font-semibold">
                       Membuka Konsol Guru &amp; Pengawas CBT...
                     </span>
                   </div>

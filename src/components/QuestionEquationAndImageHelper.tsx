@@ -364,15 +364,15 @@ export const QuestionEquationAndImageHelper: React.FC<
   const currentFieldImageCount = countImagesInField(fieldValueMap[targetField] || '');
 
   return (
-    <div className="rounded-xl border border-indigo-200 bg-gradient-to-br from-indigo-50/70 via-white to-blue-50/50 p-3.5 space-y-3 shadow-2xs">
+    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-3 shadow-2xs">
       {/* Top Toolbar: Target Field Selector + Insert Image + Toggle Equation Panel */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-xs font-extrabold text-indigo-950">
+        <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
           <Sparkles className="w-4 h-4 text-indigo-600 shrink-0" />
           <span>Alat Bantu Sisipkan Gambar &amp; Equation Rumus (Matematika · Fisika · Kimia)</span>
         </div>
         {feedbackMsg && (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold text-[11px]">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold text-xs">
             <Check className="w-3 h-3" />
             {feedbackMsg}
           </span>
@@ -384,7 +384,7 @@ export const QuestionEquationAndImageHelper: React.FC<
         <div className="sm:col-span-5">
           <label
             htmlFor="helper-target-field"
-            className="block text-[11px] font-bold text-slate-700 mb-1"
+            className="block text-xs font-semibold text-slate-700 mb-1"
           >
             1. Pilih Kolom Tujuan Sisip:
           </label>
@@ -417,7 +417,7 @@ export const QuestionEquationAndImageHelper: React.FC<
             type="button"
             disabled={isUploadingImage}
             onClick={() => imageInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-lg transition-colors cursor-pointer shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
           >
             <ImageIcon className="w-3.5 h-3.5" />
             <span>{isUploadingImage ? 'Memproses...' : '+ Upload Gambar'}</span>
@@ -445,10 +445,10 @@ export const QuestionEquationAndImageHelper: React.FC<
                 onRemoveImagesFromField(targetField);
                 triggerFeedback('Gambar pada kolom terpilih dihapus.');
               }}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg cursor-pointer"
               title="Hapus gambar yang disisipkan pada kolom ini"
             >
-              <Trash2 className="w-3 h-3" />
+              <Trash2 className="w-3.5 h-3.5" />
               <span>Hapus Gambar ({currentFieldImageCount})</span>
             </button>
           )}
@@ -499,7 +499,7 @@ export const QuestionEquationAndImageHelper: React.FC<
                 }}
                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer transition-colors ${
                   activeSubjectTab === 'kimia'
-                    ? 'bg-emerald-600 text-white'
+                    ? 'bg-emerald-700 text-white'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
@@ -511,7 +511,7 @@ export const QuestionEquationAndImageHelper: React.FC<
             <button
               type="button"
               onClick={handleInsertSamplePhysicsDiagram}
-              className="text-[11px] font-bold text-blue-700 hover:text-blue-900 underline cursor-pointer"
+              className="text-xs font-semibold text-indigo-700 hover:text-indigo-900 underline cursor-pointer"
             >
               + Sisipkan Contoh Diagram Gaya Fisika
             </button>
@@ -519,7 +519,7 @@ export const QuestionEquationAndImageHelper: React.FC<
 
           {/* Preset Equation Buttons Grid */}
           <div>
-            <div className="text-[11px] font-semibold text-slate-600 mb-1.5">
+            <div className="text-xs font-semibold text-slate-600 mb-1.5">
               Klik rumus di bawah untuk langsung menyisipkan ke{' '}
               <strong className="text-indigo-800">
                 {FIELD_LABELS.find((f) => f.id === targetField)?.label}
@@ -534,7 +534,7 @@ export const QuestionEquationAndImageHelper: React.FC<
                   onClick={() => handleInsertPreset(item.latex, item.label)}
                   className="p-2 rounded-lg border border-slate-200 hover:border-indigo-400 bg-slate-50/70 hover:bg-indigo-50/50 text-left transition-all cursor-pointer group"
                 >
-                  <div className="text-[10px] font-bold text-slate-500 group-hover:text-indigo-700 truncate">
+                  <div className="text-xs font-semibold text-slate-600 group-hover:text-indigo-700 truncate">
                     {item.label}
                   </div>
                   <div className="mt-0.5 text-xs text-slate-900 overflow-x-auto">
@@ -550,11 +550,11 @@ export const QuestionEquationAndImageHelper: React.FC<
             <div className="flex items-center justify-between">
               <label
                 htmlFor="custom-equation-input"
-                className="text-[11px] font-bold text-slate-700"
+                className="text-xs font-semibold text-slate-700"
               >
                 Ketik / Edit Equation Kustom (LaTeX atau Kimia \ce{'{...}'}):
               </label>
-              <span className="text-[10px] text-slate-500">
+              <span className="text-xs text-slate-500">
                 Otomatis dibungkus <code>$...$</code>
               </span>
             </div>
@@ -578,7 +578,7 @@ export const QuestionEquationAndImageHelper: React.FC<
             </div>
             {customFormulaInput.trim() && (
               <div className="p-2 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
-                <span className="text-[11px] text-slate-500 font-medium">
+                <span className="text-xs text-slate-500 font-medium">
                   Pratinjau Rumus:
                 </span>
                 <div className="font-semibold text-slate-900 overflow-x-auto">
@@ -599,12 +599,12 @@ export const QuestionEquationAndImageHelper: React.FC<
 
       {/* Live Question Preview (Shows Rendered Images & Equations before saving) */}
       {hasAnyContent && (
-        <div className="pt-1 border-t border-indigo-200/60">
+        <div className="pt-2 border-t border-slate-200">
           <div className="flex items-center justify-between">
             <button
               type="button"
               onClick={() => setShowLivePreview((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 text-[11px] font-bold text-indigo-800 hover:text-indigo-950 cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 hover:text-indigo-900 cursor-pointer"
             >
               <Eye className="w-3.5 h-3.5" />
               <span>
@@ -613,7 +613,7 @@ export const QuestionEquationAndImageHelper: React.FC<
                   : 'Lihat Pratinjau Visual Soal (Gambar & Rumus)'}
               </span>
             </button>
-            <span className="text-[10px] text-slate-500">
+            <span className="text-xs text-slate-500">
               Tampilan persis seperti di layar ujian siswa
             </span>
           </div>
@@ -622,8 +622,8 @@ export const QuestionEquationAndImageHelper: React.FC<
             <div className="mt-2 p-3 rounded-xl bg-white border border-slate-200 space-y-2 text-xs">
               {wacana.trim() && (
                 <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                  <div className="text-[10px] font-bold uppercase text-slate-500 mb-1 flex items-center gap-1">
-                    <FileText className="w-3 h-3 text-blue-600" />
+                  <div className="text-xs font-semibold text-slate-600 mb-1 flex items-center gap-1">
+                    <FileText className="w-3.5 h-3.5 text-indigo-600" />
                     <span>Pratinjau Wacana / Stimulus:</span>
                   </div>
                   <MathAndTableRenderer content={wacana} />
@@ -631,7 +631,7 @@ export const QuestionEquationAndImageHelper: React.FC<
               )}
               {teksSoal.trim() && (
                 <div>
-                  <div className="text-[10px] font-bold uppercase text-slate-500 mb-1">
+                  <div className="text-xs font-semibold text-slate-600 mb-1">
                     Pratinjau Pertanyaan:
                   </div>
                   <div className="font-semibold text-slate-900">
@@ -654,7 +654,7 @@ export const QuestionEquationAndImageHelper: React.FC<
                       key={letter}
                       className="p-2 rounded-lg border border-slate-200 bg-slate-50/50 flex items-start gap-2"
                     >
-                      <span className="w-4 h-4 rounded-full bg-indigo-600 text-white font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                      <span className="w-5 h-5 rounded-md bg-indigo-600 text-white font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
                         {letter}
                       </span>
                       <div className="flex-1 min-w-0 overflow-x-auto">
@@ -666,7 +666,7 @@ export const QuestionEquationAndImageHelper: React.FC<
               </div>
               {pembahasan.trim() && (
                 <div className="p-2.5 rounded-lg bg-emerald-50/80 border border-emerald-200 text-emerald-950">
-                  <div className="text-[10px] font-bold uppercase text-emerald-700 mb-1">
+                  <div className="text-xs font-semibold text-emerald-800 mb-1">
                     Pratinjau Pembahasan &amp; Rasional Jawaban:
                   </div>
                   <MathAndTableRenderer content={pembahasan} />

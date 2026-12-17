@@ -7,24 +7,19 @@ import {
 } from '../context/AdminDashboardContext';
 import { AdminLayout } from './admin/AdminLayout';
 
-const AdminUjianTab = lazy(() => import('./admin/AdminUjianTab'));
-const AdminDistribusiTab = lazy(() => import('./admin/AdminDistribusiTab'));
-const AdminLiveMonitorTab = lazy(() => import('./admin/AdminLiveMonitorTab'));
-const AdminStatusSiswaTab = lazy(() => import('./admin/AdminStatusSiswaTab'));
-const AdminKontrolRilisTab = lazy(() => import('./admin/AdminKontrolRilisTab'));
-const AdminPresentasiPembahasanTab = lazy(
-  () => import('./admin/AdminPresentasiPembahasanTab')
-);
-const AdminProfilKelasTab = lazy(() => import('./admin/AdminProfilKelasTab'));
+const AdminBerandaTab = lazy(() => import('./admin/AdminBerandaTab'));
 const AdminBankSoalTab = lazy(() => import('./admin/AdminBankSoalTab'));
-const AdminLaporanTab = lazy(() => import('./admin/AdminLaporanTab'));
-const AdminAnBusoTab = lazy(() => import('./admin/AdminAnBusoTab'));
+const AdminUjianTab = lazy(() => import('./admin/AdminUjianTab'));
+const AdminStatusSiswaTab = lazy(() => import('./admin/AdminStatusSiswaTab'));
+const AdminLiveMonitorTab = lazy(() => import('./admin/AdminLiveMonitorTab'));
+const AdminNilaiTab = lazy(() => import('./admin/AdminNilaiTab'));
+const AdminPembahasanTab = lazy(() => import('./admin/AdminPembahasanTab'));
 
 const TabSuspenseFallback: React.FC = () => (
-  <div className="bg-white border border-slate-200 rounded-2xl p-10 flex flex-col items-center justify-center gap-3 text-slate-600 shadow-2xs">
+  <div className="bg-white border border-slate-200 rounded-xl p-10 flex flex-col items-center justify-center gap-3 text-slate-600">
     <Loader2 className="w-6 h-6 text-indigo-600 animate-spin" />
-    <div className="text-xs font-bold tracking-wide text-slate-700">
-      Memuat modul konsol guru...
+    <div className="text-sm font-medium text-slate-700">
+      Memuat halaman...
     </div>
   </div>
 );
@@ -34,60 +29,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = (props) => {
     <AdminDashboardProvider {...props}>
       <Routes>
         <Route element={<AdminLayout />}>
-          <Route index element={<Navigate to="bank-soal" replace />} />
+          {/* Canonical Routes: Beranda + 6 Menu */}
           <Route
-            path="ujian"
+            index
             element={
               <Suspense fallback={<TabSuspenseFallback />}>
-                <AdminUjianTab />
-              </Suspense>
-            }
-          />
-          <Route
-            path="distribusi"
-            element={
-              <Suspense fallback={<TabSuspenseFallback />}>
-                <AdminDistribusiTab />
-              </Suspense>
-            }
-          />
-          <Route
-            path="live-monitor"
-            element={
-              <Suspense fallback={<TabSuspenseFallback />}>
-                <AdminLiveMonitorTab />
-              </Suspense>
-            }
-          />
-          <Route
-            path="status-siswa"
-            element={
-              <Suspense fallback={<TabSuspenseFallback />}>
-                <AdminStatusSiswaTab />
-              </Suspense>
-            }
-          />
-          <Route
-            path="kontrol-rilis"
-            element={
-              <Suspense fallback={<TabSuspenseFallback />}>
-                <AdminKontrolRilisTab />
-              </Suspense>
-            }
-          />
-          <Route
-            path="presentasi-pembahasan"
-            element={
-              <Suspense fallback={<TabSuspenseFallback />}>
-                <AdminPresentasiPembahasanTab />
-              </Suspense>
-            }
-          />
-          <Route
-            path="profil-kelas"
-            element={
-              <Suspense fallback={<TabSuspenseFallback />}>
-                <AdminProfilKelasTab />
+                <AdminBerandaTab />
               </Suspense>
             }
           />
@@ -100,22 +47,67 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = (props) => {
             }
           />
           <Route
-            path="laporan"
+            path="ujian"
             element={
               <Suspense fallback={<TabSuspenseFallback />}>
-                <AdminLaporanTab />
+                <AdminUjianTab />
               </Suspense>
             }
           />
           <Route
-            path="anbuso"
+            path="siswa"
             element={
               <Suspense fallback={<TabSuspenseFallback />}>
-                <AdminAnBusoTab />
+                <AdminStatusSiswaTab />
               </Suspense>
             }
           />
-          <Route path="*" element={<Navigate to="ujian" replace />} />
+          <Route
+            path="pantau"
+            element={
+              <Suspense fallback={<TabSuspenseFallback />}>
+                <AdminLiveMonitorTab />
+              </Suspense>
+            }
+          />
+          <Route
+            path="nilai"
+            element={
+              <Suspense fallback={<TabSuspenseFallback />}>
+                <AdminNilaiTab />
+              </Suspense>
+            }
+          />
+          <Route
+            path="pembahasan"
+            element={
+              <Suspense fallback={<TabSuspenseFallback />}>
+                <AdminPembahasanTab />
+              </Suspense>
+            }
+          />
+
+          {/* Legacy Route Redirects (agar bookmark/link lama tetap jalan) */}
+          <Route path="status-siswa" element={<Navigate to="/admin/siswa" replace />} />
+          <Route path="distribusi" element={<Navigate to="/admin/siswa" replace />} />
+          <Route path="live-monitor" element={<Navigate to="/admin/pantau" replace />} />
+          <Route path="laporan" element={<Navigate to="/admin/nilai?tab=rekap" replace />} />
+          <Route
+            path="profil-kelas"
+            element={<Navigate to="/admin/nilai?tab=kelas" replace />}
+          />
+          <Route path="anbuso" element={<Navigate to="/admin/nilai?tab=butir" replace />} />
+          <Route
+            path="kontrol-rilis"
+            element={<Navigate to="/admin/pembahasan?tab=rilis" replace />}
+          />
+          <Route
+            path="presentasi-pembahasan"
+            element={<Navigate to="/admin/pembahasan?tab=presentasi" replace />}
+          />
+
+          {/* Fallback */}
+          <Route path="*" element={<Navigate to="/admin" replace />} />
         </Route>
       </Routes>
     </AdminDashboardProvider>

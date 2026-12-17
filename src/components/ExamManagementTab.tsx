@@ -24,9 +24,8 @@ import {
   Activity,
   Monitor,
   Clock,
-  Minimize2,
-  Maximize2,
 } from 'lucide-react';
+import { PageHeader } from './ui/PageHeader';
 import {
   ExamItem,
   QuestionItem,
@@ -92,8 +91,8 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
     uniqueClasses.length > 0 ? uniqueClasses[0] : 'ALL'
   );
 
-  // Active view mode: 'cards' (Daftar Siswa & Analisis Butir Soal) or 'matrix' (Matriks Siswa x Soal)
-  const [viewMode, setViewMode] = useState<'cards' | 'matrix'>('cards');
+  // Active view mode: 'radar' | 'kontrol' | 'matriks' | 'kpi'
+  const [activeSection, setActiveSection] = useState<'radar' | 'kontrol' | 'matriks' | 'kpi'>('radar');
 
   // Search and filter for students in selected class
   const [studentSearch, setStudentSearch] = useState('');
@@ -134,13 +133,6 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
     type: 'success' | 'error';
     message: string;
   } | null>(null);
-
-  // Sub-panel exclusive tab states for Modul 03 (opens directly on 1-read Live Radar & Anti-Cheat)
-  const [isSubMenuMinimized, setIsSubMenuMinimized] = useState(false);
-  const [isClassKpiMinimized, setIsClassKpiMinimized] = useState(true);
-  const [isLiveRadarMinimized, setIsLiveRadarMinimized] = useState(false);
-  const [isStudentTableMinimized, setIsStudentTableMinimized] = useState(true);
-  const [isQuestionAnalysisMinimized, setIsQuestionAnalysisMinimized] = useState(true);
 
   // Per-question number & difficulty filter inside Modul 03
   const [analysisQuestionNumFilter, setAnalysisQuestionNumFilter] = useState<string>('ALL');
@@ -576,122 +568,20 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Top Banner & Control Bar */}
-      <div className="bg-white border border-indigo-200/90 rounded-2xl overflow-hidden shadow-xs">
-        <div className="bg-gradient-to-r from-indigo-950 via-blue-900 to-slate-900 px-6 py-4 text-white flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
-          <div className="space-y-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[11px] font-extrabold uppercase tracking-wider shadow-2xs">
-                <Layers className="w-3.5 h-3.5" />
-                <span>Pusat Kendali Asesmen CBT</span>
-              </div>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/30 text-[11px] font-bold text-emerald-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />
-                <span>{kpiStats.sedangUjian} Siswa Aktif Ujian</span>
-              </span>
-            </div>
-            <h2 className="text-base sm:text-lg font-extrabold text-white tracking-tight leading-snug">
-              03. Live Monitor Sesi Ujian &amp; Sensor Anti-Cheat Real-Time
-            </h2>
-            <p className="text-xs text-blue-200/90 leading-relaxed max-w-3xl">
-              Pantau aktivitas layar siswa yang sedang ujian secara real-time (1-Read Singleton Hemat Kuota), deteksi keluar layar penuh / pindah tab / Inspect Element, serta kontrol cepat sesi aktif.
-            </p>
-          </div>
-        </div>
-
-        {/* Dedicated Action & View Mode Toolbar (Minimizable Sub-Menu) */}
-        <div className="px-5 py-3 bg-gradient-to-r from-indigo-50/80 via-blue-50/50 to-slate-50 border-t border-indigo-100 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {!isSubMenuMinimized ? (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs font-extrabold text-indigo-950 mr-1">
-                  Sub-Tab Modul 03:
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewMode('cards');
-                    setIsLiveRadarMinimized(false);
-                    setIsStudentTableMinimized(true);
-                    setIsQuestionAnalysisMinimized(true);
-                    setIsClassKpiMinimized(true);
-                  }}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold rounded-xl border transition-all cursor-pointer ${
-                    viewMode === 'cards' && !isLiveRadarMinimized
-                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-indigo-600 shadow-2xs'
-                      : 'bg-white text-slate-600 border-indigo-200 hover:bg-indigo-50/70'
-                  }`}
-                >
-                  <Monitor className="w-3.5 h-3.5" />
-                  <span>03A. Live Radar &amp; Sensor Anti-Cheat ({kpiStats.sedangUjian})</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewMode('cards');
-                    setIsStudentTableMinimized(false);
-                    setIsLiveRadarMinimized(true);
-                    setIsQuestionAnalysisMinimized(true);
-                    setIsClassKpiMinimized(true);
-                  }}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold rounded-xl border transition-all cursor-pointer ${
-                    viewMode === 'cards' && !isStudentTableMinimized
-                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-indigo-600 shadow-2xs'
-                      : 'bg-white text-slate-600 border-indigo-200 hover:bg-indigo-50/70'
-                  }`}
-                >
-                  <Users className="w-3.5 h-3.5" />
-                  <span>03B. Kontrol Cepat Sesi Aktif ({filteredStudents.length})</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewMode('matrix');
-                    setIsStudentTableMinimized(true);
-                    setIsLiveRadarMinimized(true);
-                    setIsQuestionAnalysisMinimized(true);
-                    setIsClassKpiMinimized(true);
-                  }}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold rounded-xl border transition-all cursor-pointer ${
-                    viewMode === 'matrix'
-                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-indigo-600 shadow-2xs'
-                      : 'bg-white text-slate-600 border-indigo-200 hover:bg-indigo-50/70'
-                  }`}
-                >
-                  <Table className="w-3.5 h-3.5" />
-                  <span>03C. Matriks Live Jawaban × Soal</span>
-                </button>
-              </div>
-            ) : (
-              <span className="text-xs font-extrabold text-indigo-950">
-                Sub-Menu Modul 03 Live Monitor (Mode Tab Terpisah)
-              </span>
-            )}
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setIsSubMenuMinimized((p) => !p)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 cursor-pointer"
-              >
-                {isSubMenuMinimized ? (
-                  <>
-                    <ChevronDown className="w-3.5 h-3.5" />
-                    <span>Buka Sub-Menu</span>
-                  </>
-                ) : (
-                  <>
-                    <ChevronUp className="w-3.5 h-3.5" />
-                    <span>Minimize Sub-Menu</span>
-                  </>
-                )}
-              </button>
-
+      <PageHeader
+        title="Pantau Live"
+        description="Pantau aktivitas layar siswa, deteksi keluar layar penuh atau pindah tab, dan kontrol sesi aktif secara real-time."
+        secondaryActions={
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-700">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              <span>{kpiStats.sedangUjian} Siswa Sedang Ujian</span>
+            </span>
             <button
               type="button"
               onClick={handleManualRefresh}
               disabled={isRefreshing}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-indigo-900 bg-white hover:bg-indigo-50 border border-indigo-200 rounded-xl transition-colors cursor-pointer disabled:opacity-50 shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 ${
@@ -700,9 +590,60 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
               />
               <span>{isRefreshing ? 'Memperbarui...' : 'Segarkan Data'}</span>
             </button>
-            </div>
           </div>
-        </div>
+        }
+      />
+
+      {/* Tab Navigasi Pantau Live */}
+      <div className="bg-white border border-slate-200 rounded-xl p-2 flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setActiveSection('radar')}
+          className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+            activeSection === 'radar'
+              ? 'bg-indigo-600 text-white'
+              : 'text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          <Monitor className="w-3.5 h-3.5" />
+          <span>Live Radar ({kpiStats.sedangUjian})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSection('kontrol')}
+          className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+            activeSection === 'kontrol'
+              ? 'bg-indigo-600 text-white'
+              : 'text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          <Users className="w-3.5 h-3.5" />
+          <span>Kontrol Sesi ({filteredStudents.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSection('matriks')}
+          className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+            activeSection === 'matriks'
+              ? 'bg-indigo-600 text-white'
+              : 'text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          <Table className="w-3.5 h-3.5" />
+          <span>Matriks Jawaban</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSection('kpi')}
+          className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+            activeSection === 'kpi'
+              ? 'bg-indigo-600 text-white'
+              : 'text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          <Award className="w-3.5 h-3.5" />
+          <span>KPI Kelas &amp; Analisis</span>
+        </button>
       </div>
 
       {actionFeedback && (
@@ -718,62 +659,41 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
           <button
             type="button"
             onClick={() => setActionFeedback(null)}
-            className="text-[11px] font-semibold underline cursor-pointer"
+            className="text-xs font-semibold underline cursor-pointer"
           >
             Tutup
           </button>
         </div>
       )}
 
-      {/* KLIK KELAS: Interactive Class Selector Strip & KPI (Minimizable) */}
-      <div className="bg-gradient-to-r from-blue-50/90 via-indigo-50/70 to-emerald-50/70 border border-indigo-200/80 rounded-2xl p-4 shadow-xs space-y-3">
+      {/* Filter Kelas / Rombel */}
+      <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-extrabold text-indigo-950 uppercase tracking-wider flex items-center gap-2">
-            <span className="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-2xs">
-              <Users className="w-3.5 h-3.5" />
-            </span>
-            <span>Sub-Panel 03-1 · Filter Kelas / Rombel untuk Live Monitoring:</span>
+          <span className="font-semibold text-slate-800 flex items-center gap-2">
+            <Users className="w-4 h-4 text-indigo-600" />
+            <span>Filter Kelas / Rombel</span>
           </span>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-1 rounded-md bg-white/90 border border-indigo-200 font-mono tabular-nums font-bold text-indigo-800 text-[11px]">
-              {uniqueClasses.length} Kelas Terdaftar
-            </span>
-            <button
-              type="button"
-              onClick={() => setIsClassKpiMinimized((p) => !p)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-50 border border-indigo-200 text-[11px] font-bold text-indigo-900 cursor-pointer"
-            >
-              {isClassKpiMinimized ? (
-                <>
-                  <ChevronDown className="w-3.5 h-3.5" />
-                  <span>Buka KPI Kelas</span>
-                </>
-              ) : (
-                <>
-                  <ChevronUp className="w-3.5 h-3.5" />
-                  <span>Minimize KPI</span>
-                </>
-              )}
-            </button>
-          </div>
+          <span className="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200 tabular-nums font-semibold text-slate-700 text-xs">
+            {uniqueClasses.length} Kelas Terdaftar
+          </span>
         </div>
 
         <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-0.5">
           <button
             type="button"
             onClick={() => handleSelectClass('ALL')}
-            className={`px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-all whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2 ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2 ${
               selectedClass === 'ALL'
-                ? 'bg-gradient-to-r from-blue-600 to-indigo-600 border-indigo-600 text-white shadow-sm'
-                : 'bg-white hover:bg-indigo-50/80 border-indigo-200/80 text-slate-700'
+                ? 'bg-indigo-600 border-indigo-600 text-white'
+                : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
             }`}
           >
             <span>Semua Kelas</span>
             <span
-              className={`px-1.5 py-0.5 text-[10px] font-mono tabular-nums rounded-md font-extrabold ${
+              className={`px-1.5 py-0.5 text-xs tabular-nums rounded font-semibold ${
                 selectedClass === 'ALL'
                   ? 'bg-white/20 text-white'
-                  : 'bg-indigo-100 text-indigo-800'
+                  : 'bg-slate-100 text-slate-700'
               }`}
             >
               {students.length}
@@ -794,15 +714,15 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                 key={cls}
                 type="button"
                 onClick={() => handleSelectClass(cls)}
-                className={`px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-all whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2 ${
+                className={`px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2 ${
                   selectedClass === cls
-                    ? 'bg-gradient-to-r from-blue-600 to-indigo-600 border-indigo-600 text-white shadow-sm'
-                    : 'bg-white hover:bg-indigo-50/80 border-indigo-200/80 text-slate-800'
+                    ? 'bg-indigo-600 border-indigo-600 text-white'
+                    : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-800'
                 }`}
               >
                 <span>Kelas {cls}</span>
                 <span
-                  className={`px-1.5 py-0.5 text-[10px] font-mono tabular-nums rounded-md font-extrabold ${
+                  className={`px-1.5 py-0.5 text-xs tabular-nums rounded font-semibold ${
                     selectedClass === cls
                       ? 'bg-white/20 text-white'
                       : 'bg-slate-100 text-slate-700'
@@ -814,13 +734,13 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                 {activeInClass > 0 && (
                   <span
                     title={`${activeInClass} siswa sedang aktif ujian`}
-                    className="h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-emerald-200 shrink-0"
+                    className="h-2 w-2 rounded-full bg-emerald-400 shrink-0"
                   />
                 )}
                 {blockedInClass > 0 && (
                   <span
                     title={`${blockedInClass} siswa diblokir`}
-                    className="h-2 w-2 rounded-full bg-rose-500 ring-2 ring-rose-200 shrink-0"
+                    className="h-2 w-2 rounded-full bg-rose-500 shrink-0"
                   />
                 )}
               </button>
@@ -829,70 +749,70 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
         </div>
       </div>
 
-      {/* KPI Stats Cards for Selected Class (Minimizable) */}
-      {!isClassKpiMinimized && (
+      {/* KPI Stats Cards for Selected Class */}
+      {activeSection === 'kpi' && (
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs">
-          <div className="text-[11px] font-medium text-slate-500">Total Siswa</div>
+          <div className="text-xs font-medium text-slate-500">Total Siswa</div>
           <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
             {kpiStats.total}
           </div>
-          <div className="text-[10px] text-slate-400 mt-0.5">
+          <div className="text-xs text-slate-400 mt-0.5">
             {selectedClass === 'ALL' ? 'Seluruh Kelas' : `Kelas ${selectedClass}`}
           </div>
         </div>
 
         <div className="bg-white border border-emerald-200 rounded-xl p-4 shadow-2xs bg-emerald-50/20">
-          <div className="text-[11px] font-medium text-emerald-800 flex items-center gap-1.5">
+          <div className="text-xs font-medium text-emerald-800 flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-emerald-600"></span>
             <span>Sedang Ujian</span>
           </div>
           <div className="text-2xl font-bold font-mono tabular-nums text-emerald-700 mt-1">
             {kpiStats.sedangUjian}
           </div>
-          <div className="text-[10px] text-emerald-600 mt-0.5">Siswa Aktif di Layar</div>
+          <div className="text-xs text-emerald-600 mt-0.5">Siswa Aktif di Layar</div>
         </div>
 
         <div className="bg-white border border-blue-200 rounded-xl p-4 shadow-2xs bg-blue-50/20">
-          <div className="text-[11px] font-medium text-blue-800 flex items-center gap-1.5">
+          <div className="text-xs font-medium text-blue-800 flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5 text-blue-600" />
             <span>Selesai Ujian</span>
           </div>
           <div className="text-2xl font-bold font-mono tabular-nums text-blue-700 mt-1">
             {kpiStats.selesai}
           </div>
-          <div className="text-[10px] text-blue-600 mt-0.5">Jawaban Terkirim</div>
+          <div className="text-xs text-blue-600 mt-0.5">Jawaban Terkirim</div>
         </div>
 
         <div className="bg-white border border-rose-200 rounded-xl p-4 shadow-2xs bg-rose-50/20">
-          <div className="text-[11px] font-medium text-rose-800 flex items-center gap-1.5">
+          <div className="text-xs font-medium text-rose-800 flex items-center gap-1.5">
             <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
             <span>Diblokir</span>
           </div>
           <div className="text-2xl font-bold font-mono tabular-nums text-rose-700 mt-1">
             {kpiStats.diblokir}
           </div>
-          <div className="text-[10px] text-rose-600 mt-0.5">Pindah Tab / Keluar</div>
+          <div className="text-xs text-rose-600 mt-0.5">Pindah Tab / Keluar</div>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs">
-          <div className="text-[11px] font-medium text-slate-500">Rata-Rata Nilai</div>
+          <div className="text-xs font-medium text-slate-500">Rata-Rata Nilai</div>
           <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
             {kpiStats.avgScore !== null ? kpiStats.avgScore : '-'}
           </div>
-          <div className="text-[10px] text-slate-400 mt-0.5">
+          <div className="text-xs text-slate-400 mt-0.5">
             {kpiStats.participatedCount} Siswa Dinilai
           </div>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs">
-          <div className="text-[11px] font-medium text-slate-500">Rentang Skor</div>
+          <div className="text-xs font-medium text-slate-500">Rentang Skor</div>
           <div className="text-lg font-bold font-mono tabular-nums text-slate-800 mt-1.5">
             {kpiStats.highestScore !== null
               ? `${kpiStats.highestScore} / ${kpiStats.lowestScore}`
               : '- / -'}
           </div>
-          <div className="text-[10px] text-slate-400 mt-0.5">Tertinggi / Terendah</div>
+          <div className="text-xs text-slate-400 mt-0.5">Tertinggi / Terendah</div>
         </div>
       </div>
       )}
@@ -940,17 +860,14 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
         </div>
 
         {activeExam && (
-          <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800">
+          <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800">
             Aktif Ditinjau: <strong>{activeExam.judul_ujian}</strong> ({getEffectiveMataPelajaran(activeExam)})
           </span>
         )}
       </div>
 
-      {/* VIEW MODE 1: CARDS (Monitoring Siswa & Analisis Soal) */}
-      {viewMode === 'cards' && (
-        <div className="space-y-6">
-          {/* LIVE RADAR MONITORING AKTIVITAS WEB SISWA & ANTI-INSPECT ELEMENT */}
-          {!isLiveRadarMinimized && (() => {
+      {/* VIEW MODE 1: LIVE RADAR */}
+      {activeSection === 'radar' && (() => {
             const monitoredStudents = filteredStudents.filter(
               (s) =>
                 s.status_ujian === 'Sedang Ujian' ||
@@ -967,57 +884,37 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
             ).length;
 
             return (
-              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-                <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 px-5 py-4 text-white flex flex-wrap items-center justify-between gap-3">
+              <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400 animate-ping" />
-                      <h3 className="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
-                        <Monitor className="w-4 h-4 text-emerald-300" />
-                        <span>
-                          Live Radar Monitoring Aktivitas Web Siswa &amp; Proteksi Anti-Inspect Element
-                        </span>
+                      <span className="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                      <h3 className="text-base font-semibold text-slate-900">
+                        Live Radar &amp; Sensor Anti-Cheat
                       </h3>
                     </div>
-                    <p className="text-xs text-slate-300 mt-0.5">
-                      Memantau posisi nomor soal aktif, progres jawaban, status layar penuh (Fullscreen), fokus tab browser, serta memblokir otomatis klik kanan / F12 / Inspect Element secara real-time.
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      Memantau posisi nomor soal aktif, progres jawaban, status layar penuh, fokus tab, dan percobaan Inspect Element secara real-time.
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/30 text-[11px] font-mono font-bold text-emerald-200">
+                    <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-700">
                       {activeCount} Sedang Ujian
                     </span>
                     <span
-                      className={`px-2.5 py-1 rounded-lg border text-[11px] font-mono font-bold ${
+                      className={`px-2.5 py-1 rounded-lg border text-xs font-semibold ${
                         inspectViolationCount > 0
-                          ? 'bg-rose-500/25 border-rose-400/40 text-rose-200'
-                          : 'bg-white/10 border-white/15 text-slate-200'
+                          ? 'bg-rose-50 border-rose-200 text-rose-700'
+                          : 'bg-slate-100 border-slate-200 text-slate-700'
                       }`}
                     >
                       {inspectViolationCount} Terdeteksi Inspect/DevTools
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setIsLiveRadarMinimized((p) => !p)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-[11px] font-bold text-amber-300 cursor-pointer"
-                    >
-                      {isLiveRadarMinimized ? (
-                        <>
-                          <ChevronDown className="w-3.5 h-3.5" />
-                          <span>Buka Radar ({monitoredStudents.length})</span>
-                        </>
-                      ) : (
-                        <>
-                          <ChevronUp className="w-3.5 h-3.5" />
-                          <span>Minimize Radar</span>
-                        </>
-                      )}
-                    </button>
                   </div>
                 </div>
 
-                {!isLiveRadarMinimized && (monitoredStudents.length === 0 ? (
+                {monitoredStudents.length === 0 ? (
                   <div className="p-6 text-center text-xs text-slate-500 bg-slate-50/60">
                     Belum ada aktivitas live web siswa yang sedang berlangsung pada filter kelas ini. Begitu siswa masuk ke lembar ujian, radar aktivitas layar dan sensor Anti-Inspect Element akan muncul otomatis secara real-time.
                   </div>
@@ -1051,12 +948,12 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                 <div className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
                                   <span>{st.nama}</span>
                                 </div>
-                                <div className="text-[10px] font-mono text-slate-500">
+                                <div className="text-xs font-mono text-slate-500">
                                   {st.kelas} · Kode: {tel?.kode_paket || st.kode_soal || 'PAKET-A'}
                                 </div>
                               </div>
                               <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
+                                className={`px-2 py-0.5 rounded-full text-xs font-extrabold shrink-0 ${
                                   isBlocked
                                     ? 'bg-rose-100 text-rose-800 border border-rose-300'
                                     : isOngoing
@@ -1070,9 +967,9 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
 
                             {tel ? (
                               <>
-                                <div className="grid grid-cols-3 gap-1.5 pt-1 text-[11px]">
+                                <div className="grid grid-cols-3 gap-1.5 pt-1 text-xs">
                                   <div className="bg-slate-50 border border-slate-200/80 rounded-lg px-2 py-1 text-center">
-                                    <div className="text-[9px] uppercase text-slate-400 font-bold">
+                                    <div className="text-xs uppercase text-slate-400 font-bold">
                                       Posisi Soal
                                     </div>
                                     <div className="font-mono font-extrabold text-indigo-900">
@@ -1080,7 +977,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                     </div>
                                   </div>
                                   <div className="bg-slate-50 border border-slate-200/80 rounded-lg px-2 py-1 text-center">
-                                    <div className="text-[9px] uppercase text-slate-400 font-bold">
+                                    <div className="text-xs uppercase text-slate-400 font-bold">
                                       Terjawab
                                     </div>
                                     <div className="font-mono font-extrabold text-emerald-700">
@@ -1088,7 +985,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                     </div>
                                   </div>
                                   <div className="bg-slate-50 border border-slate-200/80 rounded-lg px-2 py-1 text-center">
-                                    <div className="text-[9px] uppercase text-slate-400 font-bold">
+                                    <div className="text-xs uppercase text-slate-400 font-bold">
                                       Sisa Waktu
                                     </div>
                                     <div className="font-mono font-extrabold text-slate-800">
@@ -1099,7 +996,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
 
                                 <div className="flex flex-wrap items-center gap-1 pt-1">
                                   <span
-                                    className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                                    className={`px-1.5 py-0.5 rounded text-xs font-semibold ${
                                       tel.is_fullscreen
                                         ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                         : 'bg-amber-50 text-amber-800 border border-amber-200'
@@ -1108,7 +1005,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                     {tel.is_fullscreen ? 'Layar Penuh Aktif' : 'Bukan Fullscreen'}
                                   </span>
                                   <span
-                                    className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                                    className={`px-1.5 py-0.5 rounded text-xs font-semibold ${
                                       tel.is_focused
                                         ? 'bg-blue-50 text-blue-700 border border-blue-200'
                                         : 'bg-rose-50 text-rose-700 border border-rose-200'
@@ -1117,17 +1014,17 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                     {tel.is_focused ? 'Fokus di Tab Ujian' : 'Keluar Fokus Tab!'}
                                   </span>
                                   {((tel.inspect_attempts || 0) > 0 || tel.devtools_open) && (
-                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-rose-600 text-white">
+                                    <span className="px-1.5 py-0.5 rounded text-xs font-extrabold bg-rose-600 text-white">
                                       Inspect Element: {tel.inspect_attempts || 0}x
                                     </span>
                                   )}
                                 </div>
 
-                                <div className="text-[11px] bg-indigo-50/60 border border-indigo-100 rounded-lg px-2.5 py-1.5 text-slate-700">
+                                <div className="text-xs bg-indigo-50/60 border border-indigo-100 rounded-lg px-2.5 py-1.5 text-slate-700">
                                   <div className="font-semibold text-indigo-950 truncate" title={tel.last_action}>
                                     {tel.last_action}
                                   </div>
-                                  <div className="text-[10px] text-slate-500 flex items-center justify-between mt-0.5">
+                                  <div className="text-xs text-slate-500 flex items-center justify-between mt-0.5">
                                     <span>
                                       Update:{' '}
                                       {tel.last_active_at
@@ -1149,7 +1046,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                 </div>
                               </>
                             ) : (
-                              <div className="text-[11px] text-slate-400 italic py-2">
+                              <div className="text-xs text-slate-400 italic py-2">
                                 Menunggu sinyal aktivitas browser siswa...
                               </div>
                             )}
@@ -1160,7 +1057,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleStatusChange(st, 'Sedang Ujian')}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-md cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-md cursor-pointer"
                               >
                                 <Unlock className="w-3 h-3" />
                                 <span>Buka Blokir</span>
@@ -1169,19 +1066,19 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleStatusChange(st, 'Diblokir')}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-md cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-md cursor-pointer"
                               >
                                 <Lock className="w-3 h-3" />
                                 <span>Blokir Siswa</span>
                               </button>
                             ) : (
-                              <span className="text-[10px] text-slate-400">Sesi tidak aktif</span>
+                              <span className="text-xs text-slate-400">Sesi tidak aktif</span>
                             )}
 
                             <button
                               type="button"
                               onClick={() => setSelectedTelemetryStudent(st)}
-                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md cursor-pointer"
                             >
                               <Activity className="w-3 h-3 text-indigo-600" />
                               <span>Riwayat Aktivitas</span>
@@ -1191,56 +1088,30 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                       );
                     })}
                   </div>
-                ))}
+                )}
               </div>
             );
           })()}
 
-          {/* TABEL 1: Monitoring Siswa yang Sedang Ujian & Nilai Akhir */}
-          {!isStudentTableMinimized && (
-          <div className="bg-white border border-indigo-200/80 rounded-2xl overflow-hidden shadow-xs">
-            <div className="bg-gradient-to-r from-indigo-900 via-blue-900 to-slate-900 px-5 py-4 text-white">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
-                    <Users className="w-4 h-4 text-amber-300" />
-                    <span>Sub-Panel 03-2 · Kontrol Cepat Sesi Aktif, Force Finish &amp; Kunci Anti-Cheat</span>
-                  </h3>
-                  <p className="text-xs text-blue-200/90 mt-0.5">
-                    Menampilkan status real-time siswa kelas{' '}
-                    <strong className="text-amber-300">{selectedClass}</strong>, aktivitas pengerjaan soal di web, deteksi Inspect Element, nilai akhir, dan kontrol kunci sesi.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-1 rounded-lg bg-white/15 border border-white/20 text-[11px] font-mono font-bold text-amber-200">
-                    {filteredStudents.length} Peserta Ditampilkan
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setIsStudentTableMinimized((p) => !p)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-[11px] font-bold text-amber-300 cursor-pointer"
-                  >
-                    {isStudentTableMinimized ? (
-                      <>
-                        <ChevronDown className="w-3.5 h-3.5" />
-                        <span>Buka Tabel Siswa</span>
-                      </>
-                    ) : (
-                      <>
-                        <ChevronUp className="w-3.5 h-3.5" />
-                        <span>Minimize</span>
-                      </>
-                    )}
-                  </button>
-                </div>
+          {/* TABEL 1: Kontrol Sesi Aktif */}
+          {activeSection === 'kontrol' && (
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900">
+                  Kontrol Sesi Aktif — {selectedClass}
+                </h3>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Pantau status real-time siswa, aktivitas browser, nilai sementara, serta buka blokir atau selesaikan sesi.
+                </p>
               </div>
+              <span className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 tabular-nums">
+                {filteredStudents.length} Peserta
+              </span>
             </div>
 
-            {!isStudentTableMinimized && (
-              <>
-
             {/* Search & Status Filter Bar */}
-            <div className="p-3.5 bg-gradient-to-r from-indigo-50/70 via-blue-50/50 to-slate-50 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="p-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
@@ -1312,14 +1183,14 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                 </select>
               </div>
 
-              <span className="text-[11px] font-semibold text-indigo-800 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-lg">
+              <span className="text-xs font-semibold text-indigo-800 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-lg">
                 Distribusi &amp; rotasi paket dikelola terpisah di Modul 02 (Token &amp; Distribusi)
               </span>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-indigo-50/70 border-b border-indigo-100 text-indigo-950 font-bold uppercase tracking-wider text-[11px]">
+                <thead className="bg-indigo-50/70 border-b border-indigo-100 text-indigo-950 font-bold uppercase tracking-wider text-xs">
                   <tr>
                     <th className="py-3 px-4 w-12 text-center">No</th>
                     <th className="py-3 px-4">Nama Siswa</th>
@@ -1385,13 +1256,13 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                           </td>
                           <td className="py-3 px-4">
                             <div className="font-semibold text-slate-900">{st.nama}</div>
-                            <div className="text-[10px] font-mono text-slate-500">
+                            <div className="text-xs font-mono text-slate-500">
                               Absen #{rec.noAbsen} ({rec.ganjilGenapLabel})
                             </div>
                           </td>
                           <td className="py-3 px-4 text-slate-600">{st.kelas}</td>
                           <td className="py-3 px-4">
-                            <div className="flex flex-col gap-0.5 font-mono text-[11px]">
+                            <div className="flex flex-col gap-0.5 font-mono text-xs">
                               <div>
                                 <span className="text-slate-400">Login: </span>
                                 <strong className="text-blue-700">{rec.tokenLogin}</strong>
@@ -1406,33 +1277,33 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                           </td>
                           <td className="py-3 px-4 text-center">
                             <div className="inline-flex flex-col items-center gap-0.5">
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md font-mono text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md font-mono text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200">
                                 <Layers className="w-3 h-3 text-blue-600 shrink-0" />
                                 <span>{displayKodePaket}</span>
                               </span>
-                              <span className="text-[10px] text-slate-500 truncate max-w-[140px]">
+                              <span className="text-xs text-slate-500 truncate max-w-[140px]">
                                 {rec.namaPaketSoal}
                               </span>
                             </div>
                           </td>
                           <td className="py-3 px-4 text-center">
                             {isOngoing ? (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
-                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600"></span>
                                 Sedang Ujian
                               </span>
                             ) : isFinished ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800">
                                 <CheckCircle2 className="w-3 h-3 text-blue-600" />
                                 Selesai
                               </span>
                             ) : isBlocked ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800">
                                 <AlertTriangle className="w-3 h-3 text-rose-600" />
                                 Diblokir
                               </span>
                             ) : (
-                              <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">
+                              <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
                                 Belum Mulai
                               </span>
                             )}
@@ -1440,7 +1311,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                           <td className="py-3 px-4">
                             {tel ? (
                               <div className="space-y-0.5 max-w-[210px]">
-                                <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-indigo-950">
+                                <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-indigo-950">
                                   <span>
                                     Soal #{tel.current_question_no}/{tel.total_questions || '-'}
                                   </span>
@@ -1450,31 +1321,31 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                   </span>
                                 </div>
                                 <div
-                                  className="text-[10px] text-slate-600 truncate"
+                                  className="text-xs text-slate-600 truncate"
                                   title={tel.last_action}
                                 >
                                   {tel.last_action}
                                 </div>
                               </div>
                             ) : (
-                              <span className="text-slate-400 text-[11px]">Belum ada aktivitas</span>
+                              <span className="text-slate-400 text-xs">Belum ada aktivitas</span>
                             )}
                           </td>
                           <td className="py-3 px-4 text-center">
                             <div className="flex flex-col items-center gap-1">
                               {tabCount > 0 ? (
-                                <span className="font-mono font-bold text-[10px] text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
+                                <span className="font-mono font-bold text-xs text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
                                   Tab: {tabCount}x
                                 </span>
                               ) : (
-                                <span className="text-[10px] text-slate-400">Tab: 0</span>
+                                <span className="text-xs text-slate-400">Tab: 0</span>
                               )}
                               {inspectCount > 0 || tel?.devtools_open ? (
-                                <span className="font-mono font-extrabold text-[10px] text-white bg-rose-600 px-2 py-0.5 rounded">
+                                <span className="font-mono font-extrabold text-xs text-white bg-rose-600 px-2 py-0.5 rounded">
                                   Inspect: {inspectCount}x
                                 </span>
                               ) : (
-                                <span className="text-[10px] text-emerald-700 font-medium">
+                                <span className="text-xs text-emerald-700 font-medium">
                                   Inspect: Aman
                                 </span>
                               )}
@@ -1484,7 +1355,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                             {rec.hasRetakeHistory &&
                             rec.initialScore !== null &&
                             rec.retakeScore !== null ? (
-                              <div className="inline-flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg bg-indigo-50/90 border border-indigo-200 font-mono text-[10px]">
+                              <div className="inline-flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg bg-indigo-50/90 border border-indigo-200 font-mono text-xs">
                                 <span className="text-slate-700 font-bold">
                                   Awal ({rec.initialTimeShort}):{' '}
                                   <strong className="text-indigo-900">
@@ -1513,7 +1384,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                 >
                                   {res.skor_angka}
                                 </span>
-                                <span className="text-[10px] font-mono text-slate-500">
+                                <span className="text-xs font-mono text-slate-500">
                                   {rec.initialTimeShort}
                                 </span>
                               </div>
@@ -1527,7 +1398,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                               return (
                               <div className="flex flex-col items-center gap-0.5">
                                 <span
-                                  className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                                  className={`px-2 py-0.5 rounded text-xs font-bold ${
                                     res.skor_angka >= 85
                                       ? 'text-emerald-800 bg-emerald-100/70'
                                       : res.skor_angka >= stKkm
@@ -1547,7 +1418,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                           : 'Perlu Bimbingan (D)')}
                                 </span>
                                 <span
-                                  className={`text-[10px] font-semibold ${
+                                  className={`text-xs font-semibold ${
                                     res.skor_angka >= stKkm
                                       ? 'text-emerald-700'
                                       : 'text-rose-600'
@@ -1558,7 +1429,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                     : `Remedial (<${stKkm})`}
                                 </span>
                                 {rec.hasRetakeHistory && (
-                                  <span className="text-[9px] font-mono font-bold text-indigo-800 bg-indigo-100 px-1.5 py-0.5 rounded">
+                                  <span className="text-xs font-mono font-bold text-indigo-800 bg-indigo-100 px-1.5 py-0.5 rounded">
                                     2 Nilai (Sebelum &amp; Sesudah)
                                   </span>
                                 )}
@@ -1576,7 +1447,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                   type="button"
                                   onClick={() => handleStatusChange(st, 'Sedang Ujian')}
                                   title="Buka blokir agar siswa dapat melanjutkan ujian"
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-md transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-md transition-colors cursor-pointer"
                                 >
                                   <Unlock className="w-3 h-3" />
                                   <span>Buka Kunci</span>
@@ -1586,7 +1457,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                   type="button"
                                   onClick={() => handleStatusChange(st, 'Diblokir')}
                                   title="Kunci / Blokir siswa ini"
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-md transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-md transition-colors cursor-pointer"
                                 >
                                   <Lock className="w-3 h-3" />
                                   <span>Kunci</span>
@@ -1599,7 +1470,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                   type="button"
                                   onClick={() => handleForceFinishStudentExam(st)}
                                   title="Selesaikan otomatis ujian siswa ini (simpan jawaban yang sudah dikerjakan menjadi Selesai)"
-                                  className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold text-emerald-900 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 rounded transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-bold text-emerald-900 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 rounded transition-colors cursor-pointer"
                                 >
                                   <CheckCircle2 className="w-3 h-3 text-emerald-700" />
                                   <span>Selesaikan</span>
@@ -1611,7 +1482,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                 type="button"
                                 onClick={() => handleStatusChange(st, 'Belum Mulai')}
                                 title="Jadwalkan Ulang / Reset ke Belum Mulai (Otomatis menukar paket soal agar berbeda dari ujian awal & menyimpan kedua nilai Sebelum/Sesudah)"
-                                className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold text-indigo-800 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-1 text-xs font-bold text-indigo-800 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded transition-colors cursor-pointer"
                               >
                                 <RotateCcw className="w-3 h-3" />
                                 <span>{isFinished ? 'Ujian Ulang' : 'Reset'}</span>
@@ -1623,7 +1494,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                   type="button"
                                   onClick={() => setSelectedTelemetryStudent(st)}
                                   title="Lihat log aktivitas web & sensor Anti-Inspect Element siswa"
-                                  className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded transition-colors cursor-pointer"
                                 >
                                   <Activity className="w-3 h-3" />
                                   <span>Log Web</span>
@@ -1641,7 +1512,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                     })
                                   }
                                   title="Lihat rincian lembar jawaban per nomor"
-                                  className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded transition-colors cursor-pointer"
                                 >
                                   <Eye className="w-3 h-3" />
                                   <span>Detail</span>
@@ -1656,64 +1527,38 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                 </tbody>
               </table>
             </div>
-              </>
-            )}
           </div>
           )}
 
           {/* BAGIAN 2: Hasil Analisis Setiap Soal yang Dijawab Benar / Salah */}
-          {!isQuestionAnalysisMinimized && (
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs space-y-4 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          {activeSection === 'kpi' && (
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden space-y-4 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <div>
-                <div className="text-xs font-bold text-blue-700 uppercase tracking-wider flex items-center gap-1.5">
-                  <Award className="w-4 h-4" />
-                  <span>Sub-Panel 04-4 · Analisis Butir Soal Kelas ({selectedClass})</span>
-                </div>
-                <h3 className="text-base font-bold text-slate-900 mt-0.5">
-                  Hasil Analisis Setiap Soal (Tingkat Ketuntasan Benar vs Salah)
+                <h3 className="text-base font-semibold text-slate-900">
+                  Analisis Butir Soal Kelas ({selectedClass})
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Mengevaluasi setiap butir soal: berapa siswa yang menjawab benar, berapa siswa yang salah, opsi apa yang paling banyak dipilih siswa, dan klasifikasi kognitif LOTS/HOTS.
+                  Ringkasan jawaban benar/salah per soal, sebaran opsi siswa, dan klasifikasi LOTS/HOTS.
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className="text-slate-500">
                   Total Soal:{' '}
-                  <strong className="text-slate-900 font-mono">
+                  <strong className="text-slate-900 tabular-nums">
                     {examQuestions.length} Butir
                   </strong>
                 </span>
                 <span className="text-slate-300">|</span>
                 <span className="text-slate-500">
                   Siswa Dinilai:{' '}
-                  <strong className="text-slate-900 font-mono">
+                  <strong className="text-slate-900 tabular-nums">
                     {kpiStats.participatedCount} Siswa
                   </strong>
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setIsQuestionAnalysisMinimized((p) => !p)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
-                >
-                  {isQuestionAnalysisMinimized ? (
-                    <>
-                      <ChevronDown className="w-3.5 h-3.5" />
-                      <span>Buka Analisis Soal</span>
-                    </>
-                  ) : (
-                    <>
-                      <ChevronUp className="w-3.5 h-3.5" />
-                      <span>Minimize</span>
-                    </>
-                  )}
-                </button>
               </div>
             </div>
-
-            {!isQuestionAnalysisMinimized && (
-              <>
                 {/* Filter Per Nomor Soal & Kategori Kesukaran */}
                 {questionAnalysis.length > 0 && (
                   <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs">
@@ -1756,14 +1601,14 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                           });
                           setExpandedQuestionIds(allMap);
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-bold text-[11px] cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-bold text-xs cursor-pointer"
                       >
                         Buka Detail Semua Soal
                       </button>
                       <button
                         type="button"
                         onClick={() => setExpandedQuestionIds({})}
-                        className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-[11px] cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-xs cursor-pointer"
                       >
                         Minimize Detail Soal
                       </button>
@@ -1829,7 +1674,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                 Soal No. {item.index}
                               </span>
                               <span
-                                className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                className={`px-2 py-0.5 rounded text-xs font-bold ${
                                   item.cognitiveLevel === 'HOTS'
                                     ? 'bg-purple-100 text-purple-800'
                                     : 'bg-blue-100 text-blue-800'
@@ -1838,17 +1683,23 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                 {item.cognitiveLevel} ({item.isKompleks ? 'PG Kompleks' : 'PG Biasa'})
                               </span>
                               <span
-                                className={`px-2 py-0.5 rounded text-[10px] font-bold border ${item.difficultyColor}`}
+                                className={`px-2 py-0.5 rounded text-xs font-bold border ${item.difficultyColor}`}
                               >
                                 {item.difficultyCategory} ({item.masteryRate}% Tuntas)
                               </span>
-                              <span className="text-[11px] text-slate-500 font-mono">
+                              <span className="text-xs text-slate-500 font-mono">
                                 Kunci: <strong>[{item.correctKeys.join(', ')}]</strong>
                               </span>
                             </div>
 
                             <p className="text-xs text-slate-600 mt-1 line-clamp-1 max-w-2xl">
-                              {item.question.teks_soal.replace(/<[^>]+>/g, '').slice(0, 100)}...
+                              {item.question.teks_soal
+                                .replace(/\[IMG(?:_TRUNCATED)?:[^\]]*\]/gi, ' [Gambar] ')
+                                .replace(/<img\b[\s\S]*?(?:>|$)/gi, ' [Gambar] ')
+                                .replace(/<[^>]+>/g, '')
+                                .replace(/\s+/g, ' ')
+                                .trim()
+                                .slice(0, 100)}...
                             </p>
                           </div>
                         </div>
@@ -1885,7 +1736,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                           {/* Wacana if exists */}
                           {item.question.data_opsi?.wacana && (
                             <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 space-y-1">
-                              <div className="font-bold text-[11px] text-slate-500 uppercase tracking-wider">
+                              <div className="font-bold text-xs text-slate-500 uppercase tracking-wider">
                                 Wacana / Teks Stimulus:
                               </div>
                               <MathAndTableRenderer content={item.question.data_opsi.wacana} />
@@ -1931,7 +1782,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                       <span
                                         className={`font-bold font-mono px-2 py-0.5 rounded text-xs shrink-0 ${
                                           isKey
-                                            ? 'bg-emerald-600 text-white'
+                                            ? 'bg-emerald-700 text-white'
                                             : 'bg-slate-200 text-slate-700'
                                         }`}
                                       >
@@ -1951,7 +1802,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                         {chosenCount} Siswa ({chosenPercent}%)
                                       </span>
                                       {isKey && (
-                                        <div className="text-[10px] font-bold text-emerald-700">
+                                        <div className="text-xs font-bold text-emerald-700">
                                           ★ KUNCI
                                         </div>
                                       )}
@@ -1971,7 +1822,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                 <span>Siswa yang Menjawab Benar ({item.correctCount})</span>
                               </div>
                               {item.correctStudentNames.length === 0 ? (
-                                <p className="text-[11px] text-emerald-700 italic">
+                                <p className="text-xs text-emerald-700 italic">
                                   Belum ada siswa yang menjawab benar.
                                 </p>
                               ) : (
@@ -1979,7 +1830,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                   {item.correctStudentNames.map((name, i) => (
                                     <span
                                       key={i}
-                                      className="px-2 py-0.5 rounded bg-white text-emerald-900 border border-emerald-200 text-[11px] font-medium"
+                                      className="px-2 py-0.5 rounded bg-white text-emerald-900 border border-emerald-200 text-xs font-medium"
                                     >
                                       {name}
                                     </span>
@@ -1995,7 +1846,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                 <span>Siswa yang Menjawab Salah / Kosong ({item.incorrectCount})</span>
                               </div>
                               {item.incorrectStudentDetails.length === 0 ? (
-                                <p className="text-[11px] text-rose-700 italic">
+                                <p className="text-xs text-rose-700 italic">
                                   Semua siswa menjawab benar (100% tuntas).
                                 </p>
                               ) : (
@@ -2003,7 +1854,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                                   {item.incorrectStudentDetails.map((s, i) => (
                                     <span
                                       key={i}
-                                      className="px-2 py-0.5 rounded bg-white text-rose-900 border border-rose-200 text-[11px]"
+                                      className="px-2 py-0.5 rounded bg-white text-rose-900 border border-rose-200 text-xs"
                                     >
                                       <strong>{s.name}</strong>{' '}
                                       <span className="font-mono text-rose-600">
@@ -2022,15 +1873,11 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                 })}
               </div>
             )}
-              </>
-            )}
           </div>
           )}
-        </div>
-      )}
 
       {/* VIEW MODE 2: MATRIKS SISWA x SOAL (Interactive Grid) */}
-      {viewMode === 'matrix' && (
+      {activeSection === 'matriks' && (
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs space-y-4 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <div>
@@ -2059,7 +1906,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
 
           <div className="overflow-x-auto border border-slate-200 rounded-lg max-h-[600px] overflow-y-auto">
             <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-slate-100 text-slate-700 sticky top-0 z-10 text-[11px]">
+              <thead className="bg-slate-100 text-slate-700 sticky top-0 z-10 text-xs">
                 <tr>
                   <th className="py-2.5 px-3 border-b border-r border-slate-200 w-10 text-center font-bold">
                     No
@@ -2098,7 +1945,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                         isBlocked ? 'bg-rose-50/30' : ''
                       }`}
                     >
-                      <td className="py-2 px-3 border-r border-slate-200 text-center text-slate-400 font-mono text-[11px]">
+                      <td className="py-2 px-3 border-r border-slate-200 text-center text-slate-400 font-mono text-xs">
                         {sIdx + 1}
                       </td>
                       <td className="py-2 px-3 border-r border-slate-200 font-semibold text-slate-900 sticky left-0 bg-white z-10 whitespace-nowrap">
@@ -2115,12 +1962,12 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                           >
                             {st.nama}
                           </button>
-                          <span className="px-1.5 py-0.5 rounded font-mono text-[9px] font-bold bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
+                          <span className="px-1.5 py-0.5 rounded font-mono text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
                             {st.kode_soal || st.variasi_paket || 'PAKET-A'}
                           </span>
                         </div>
                       </td>
-                      <td className="py-2 px-3 border-r border-slate-200 text-center text-[10px] whitespace-nowrap">
+                      <td className="py-2 px-3 border-r border-slate-200 text-center text-xs whitespace-nowrap">
                         {isFinished ? (
                           <span className="text-blue-700 font-semibold">Selesai</span>
                         ) : isBlocked ? (
@@ -2214,7 +2061,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
 
             {selectedQuestionDetail.data_opsi?.wacana && (
               <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
-                <div className="font-bold text-[11px] text-slate-500 uppercase">
+                <div className="font-bold text-xs text-slate-500 uppercase">
                   Wacana Stimulus:
                 </div>
                 <MathAndTableRenderer content={selectedQuestionDetail.data_opsi.wacana} />
@@ -2247,7 +2094,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                       <MathAndTableRenderer content={optText || ''} />
                     </div>
                     {isKey && (
-                      <span className="text-[10px] bg-emerald-600 text-white font-bold px-1.5 py-0.5 rounded">
+                      <span className="text-xs bg-emerald-700 text-white font-bold px-1.5 py-0.5 rounded">
                         Kunci
                       </span>
                     )}
@@ -2295,7 +2142,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                     </span>
                   </span>
                   <span>·</span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-mono text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
                     <Layers className="w-3 h-3 text-indigo-600 shrink-0" />
                     <span>
                       {selectedStudentForModal.result?.kode_soal ||
@@ -2313,7 +2160,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                     ? selectedStudentForModal.result.skor_angka
                     : '-'}
                 </div>
-                <div className="text-[10px] text-slate-500 font-medium">Nilai Akhir</div>
+                <div className="text-xs text-slate-500 font-medium">Nilai Akhir</div>
               </div>
             </div>
 
@@ -2395,7 +2242,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                               Soal #{idx + 1}
                             </span>
                             <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                              className={`px-2 py-0.5 rounded text-xs font-bold ${
                                 isFullCorrect
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : isPartialCorrect
@@ -2415,7 +2262,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                             <MathAndTableRenderer content={q.teks_soal} />
                           </div>
 
-                          <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-200/60 text-[11px]">
+                          <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-200/60 text-xs">
                             <div>
                               <span className="text-slate-500">Jawaban Siswa: </span>
                               <strong className="font-mono text-slate-900">
@@ -2486,7 +2333,7 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                         exams,
                       })
                     }
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Download PDF Nilai &amp; Rincian Soal/Jawaban</span>
@@ -2612,11 +2459,11 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
                               <div>
                                 <div className="font-bold">{log.action}</div>
                                 {log.detail && (
-                                  <div className="text-[11px] opacity-85">{log.detail}</div>
+                                  <div className="text-xs opacity-85">{log.detail}</div>
                                 )}
                               </div>
                             </div>
-                            <span className="font-mono text-[10px] text-slate-500 shrink-0">
+                            <span className="font-mono text-xs text-slate-500 shrink-0">
                               {new Date(log.timestamp).toLocaleTimeString('id-ID', {
                                 hour: '2-digit',
                                 minute: '2-digit',

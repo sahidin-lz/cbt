@@ -76,6 +76,7 @@ import { QuestionTargetField } from '../components/QuestionEquationAndImageHelpe
 import { CBT_ARCHIVE_QUERY_KEY } from '../lib/queryClient';
 
 export type AdminTabId =
+  | 'beranda'
   | 'ujian'
   | 'token_distribusi'
   | 'manajemen'
@@ -88,30 +89,49 @@ export type AdminTabId =
   | 'anbuso';
 
 export const ADMIN_TAB_ROUTES: Record<AdminTabId, string> = {
-  ujian: '/admin/ujian',
-  token_distribusi: '/admin/distribusi',
-  manajemen: '/admin/live-monitor',
-  status_siswa: '/admin/status-siswa',
-  kontrol_rilis: '/admin/kontrol-rilis',
-  presentasi_pembahasan: '/admin/presentasi-pembahasan',
-  profil_kelas: '/admin/profil-kelas',
+  beranda: '/admin',
   soal: '/admin/bank-soal',
-  laporan: '/admin/laporan',
-  anbuso: '/admin/anbuso',
+  ujian: '/admin/ujian',
+  status_siswa: '/admin/siswa',
+  token_distribusi: '/admin/siswa',
+  manajemen: '/admin/pantau',
+  laporan: '/admin/nilai',
+  profil_kelas: '/admin/nilai?tab=kelas',
+  anbuso: '/admin/nilai?tab=butir',
+  kontrol_rilis: '/admin/pembahasan',
+  presentasi_pembahasan: '/admin/pembahasan?tab=presentasi',
 };
 
 export function resolveAdminTabFromPathname(pathname: string): AdminTabId {
   const clean = pathname.toLowerCase();
-  if (clean.includes('/distribusi')) return 'token_distribusi';
-  if (clean.includes('/live-monitor')) return 'manajemen';
-  if (clean.includes('/status-siswa')) return 'status_siswa';
-  if (clean.includes('/kontrol-rilis')) return 'kontrol_rilis';
-  if (clean.includes('/presentasi-pembahasan')) return 'presentasi_pembahasan';
-  if (clean.includes('/profil-kelas')) return 'profil_kelas';
   if (clean.includes('/bank-soal')) return 'soal';
-  if (clean.includes('/laporan')) return 'laporan';
-  if (clean.includes('/anbuso')) return 'anbuso';
-  return 'ujian';
+  if (clean.includes('/ujian')) return 'ujian';
+  if (
+    clean.includes('/siswa') ||
+    clean.includes('/status-siswa') ||
+    clean.includes('/distribusi')
+  ) {
+    return 'status_siswa';
+  }
+  if (clean.includes('/pantau') || clean.includes('/live-monitor')) {
+    return 'manajemen';
+  }
+  if (
+    clean.includes('/nilai') ||
+    clean.includes('/laporan') ||
+    clean.includes('/profil-kelas') ||
+    clean.includes('/anbuso')
+  ) {
+    return 'laporan';
+  }
+  if (
+    clean.includes('/pembahasan') ||
+    clean.includes('/kontrol-rilis') ||
+    clean.includes('/presentasi-pembahasan')
+  ) {
+    return 'kontrol_rilis';
+  }
+  return 'beranda';
 }
 
 export function triggerBrowserDownload(
@@ -155,40 +175,8 @@ interface AdminDashboardContextValue extends AdminDashboardProps {
 
   activeTab: AdminTabId;
   setActiveTab: (tab: AdminTabId) => void;
-  isSidebarMinimized: boolean;
-  setIsSidebarMinimized: React.Dispatch<React.SetStateAction<boolean>>;
   isMobileSidebarOpen: boolean;
   setIsMobileSidebarOpen: React.Dispatch<React.SetStateAction<boolean>>;
-
-  isTopMetricsMinimized: boolean;
-  setIsTopMetricsMinimized: React.Dispatch<React.SetStateAction<boolean>>;
-  isSubMenuBarMinimized: boolean;
-  setIsSubMenuBarMinimized: React.Dispatch<React.SetStateAction<boolean>>;
-  isReportSummaryMinimized: boolean;
-  setIsReportSummaryMinimized: React.Dispatch<React.SetStateAction<boolean>>;
-  isReportLotsHotsMinimized: boolean;
-  setIsReportLotsHotsMinimized: React.Dispatch<React.SetStateAction<boolean>>;
-  isReportClassTableMinimized: boolean;
-  setIsReportClassTableMinimized: React.Dispatch<React.SetStateAction<boolean>>;
-  isReportQuestionPanelMinimized: boolean;
-  setIsReportQuestionPanelMinimized: React.Dispatch<React.SetStateAction<boolean>>;
-  isReportStudentListMinimized: boolean;
-  setIsReportStudentListMinimized: React.Dispatch<React.SetStateAction<boolean>>;
-
-  isUjianFormMinimized: boolean;
-  setIsUjianFormMinimized: React.Dispatch<React.SetStateAction<boolean>>;
-  isUjianTableMinimized: boolean;
-  setIsUjianTableMinimized: React.Dispatch<React.SetStateAction<boolean>>;
-  isUjianChartMinimized: boolean;
-  setIsUjianChartMinimized: React.Dispatch<React.SetStateAction<boolean>>;
-  isSiswaClassPanelMinimized: boolean;
-  setIsSiswaClassPanelMinimized: React.Dispatch<React.SetStateAction<boolean>>;
-  isSiswaStatusPanelMinimized: boolean;
-  setIsSiswaStatusPanelMinimized: React.Dispatch<React.SetStateAction<boolean>>;
-  isSiswaFormMinimized: boolean;
-  setIsSiswaFormMinimized: React.Dispatch<React.SetStateAction<boolean>>;
-  isSiswaTableMinimized: boolean;
-  setIsSiswaTableMinimized: React.Dispatch<React.SetStateAction<boolean>>;
 
   selectedExamId: number | null;
   setSelectedExamId: React.Dispatch<React.SetStateAction<number | null>>;
@@ -527,48 +515,10 @@ export const AdminDashboardProvider: React.FC<
   const activeTab = resolveAdminTabFromPathname(location.pathname);
 
   const setActiveTab = (tab: AdminTabId) => {
-    try {
-      localStorage.setItem('cbt_teacher_active_tab', tab);
-    } catch {}
     navigate(ADMIN_TAB_ROUTES[tab]);
   };
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('cbt_teacher_active_tab', activeTab);
-    } catch {}
-  }, [activeTab]);
-
-  const [isSidebarMinimized, setIsSidebarMinimized] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('cbt_admin_sidebar_minimized') === 'true';
-    } catch {
-      return false;
-    }
-  });
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('cbt_admin_sidebar_minimized', String(isSidebarMinimized));
-    } catch {}
-  }, [isSidebarMinimized]);
-
-  const [isTopMetricsMinimized, setIsTopMetricsMinimized] = useState<boolean>(false);
-  const [isSubMenuBarMinimized, setIsSubMenuBarMinimized] = useState<boolean>(false);
-  const [isReportSummaryMinimized, setIsReportSummaryMinimized] = useState<boolean>(true);
-  const [isReportLotsHotsMinimized, setIsReportLotsHotsMinimized] = useState<boolean>(true);
-  const [isReportClassTableMinimized, setIsReportClassTableMinimized] = useState<boolean>(true);
-  const [isReportQuestionPanelMinimized, setIsReportQuestionPanelMinimized] = useState<boolean>(true);
-  const [isReportStudentListMinimized, setIsReportStudentListMinimized] = useState<boolean>(false);
-
-  const [isUjianFormMinimized, setIsUjianFormMinimized] = useState<boolean>(true);
-  const [isUjianTableMinimized, setIsUjianTableMinimized] = useState<boolean>(false);
-  const [isUjianChartMinimized, setIsUjianChartMinimized] = useState<boolean>(true);
-  const [isSiswaClassPanelMinimized, setIsSiswaClassPanelMinimized] = useState<boolean>(true);
-  const [isSiswaStatusPanelMinimized, setIsSiswaStatusPanelMinimized] = useState<boolean>(true);
-  const [isSiswaFormMinimized, setIsSiswaFormMinimized] = useState<boolean>(true);
-  const [isSiswaTableMinimized, setIsSiswaTableMinimized] = useState<boolean>(false);
 
   const [selectedExamId, setSelectedExamId] = useState<number | null>(null);
   const [isRecalculatingScores, setIsRecalculatingScores] = useState(false);
@@ -994,7 +944,6 @@ export const AdminDashboardProvider: React.FC<
       setIsAuthenticated(true);
       try {
         localStorage.setItem('cbt_teacher_auth', 'true');
-        localStorage.setItem('cbt_active_portal', 'teacher');
       } catch {}
       setTeacherPassword('');
     } else {
@@ -1023,7 +972,6 @@ export const AdminDashboardProvider: React.FC<
       setIsAuthenticated(true);
       try {
         localStorage.setItem('cbt_teacher_auth', 'true');
-        localStorage.setItem('cbt_active_portal', 'teacher');
       } catch {}
     } catch {
       setAuthError('Login Google dibatalkan. Silakan masuk menggunakan Email & PIN Guru di atas.');
@@ -1106,9 +1054,6 @@ export const AdminDashboardProvider: React.FC<
         setNewExamRilisPembahasan(false);
       }
       await onRefreshData();
-      setIsUjianFormMinimized(true);
-      setIsUjianTableMinimized(false);
-      setIsUjianChartMinimized(true);
     } finally {
       setIsSavingExam(false);
     }
@@ -2409,38 +2354,8 @@ export const AdminDashboardProvider: React.FC<
     handleGoogleTeacherSignIn,
     activeTab,
     setActiveTab,
-    isSidebarMinimized,
-    setIsSidebarMinimized,
     isMobileSidebarOpen,
     setIsMobileSidebarOpen,
-    isTopMetricsMinimized,
-    setIsTopMetricsMinimized,
-    isSubMenuBarMinimized,
-    setIsSubMenuBarMinimized,
-    isReportSummaryMinimized,
-    setIsReportSummaryMinimized,
-    isReportLotsHotsMinimized,
-    setIsReportLotsHotsMinimized,
-    isReportClassTableMinimized,
-    setIsReportClassTableMinimized,
-    isReportQuestionPanelMinimized,
-    setIsReportQuestionPanelMinimized,
-    isReportStudentListMinimized,
-    setIsReportStudentListMinimized,
-    isUjianFormMinimized,
-    setIsUjianFormMinimized,
-    isUjianTableMinimized,
-    setIsUjianTableMinimized,
-    isUjianChartMinimized,
-    setIsUjianChartMinimized,
-    isSiswaClassPanelMinimized,
-    setIsSiswaClassPanelMinimized,
-    isSiswaStatusPanelMinimized,
-    setIsSiswaStatusPanelMinimized,
-    isSiswaFormMinimized,
-    setIsSiswaFormMinimized,
-    isSiswaTableMinimized,
-    setIsSiswaTableMinimized,
     selectedExamId,
     setSelectedExamId,
     isRecalculatingScores,

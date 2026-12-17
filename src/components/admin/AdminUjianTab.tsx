@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import {
   Layers,
-  ChevronDown,
-  ChevronUp,
   Lock,
   Play,
   Shuffle,
@@ -35,6 +33,7 @@ import {
 import { useAdminDashboard } from '../../context/AdminDashboardContext';
 import { TokenAndDistributionTab } from '../TokenAndDistributionTab';
 import { ExamItem } from '../../types/cbt';
+import { PageHeader } from '../ui/PageHeader';
 
 export const AdminUjianTab: React.FC = () => {
   const {
@@ -48,12 +47,6 @@ export const AdminUjianTab: React.FC = () => {
     uniqueClasses,
     availableMataPelajaran,
     setActiveTab,
-    isSubMenuBarMinimized,
-    setIsSubMenuBarMinimized,
-    isUjianFormMinimized,
-    setIsUjianFormMinimized,
-    isUjianTableMinimized,
-    setIsUjianTableMinimized,
     editingExamId,
     setEditingExamId,
     newExamTitle,
@@ -125,8 +118,13 @@ export const AdminUjianTab: React.FC = () => {
     refreshArchives,
   } = useAdminDashboard();
 
-  const [isArchivePanelOpen, setIsArchivePanelOpen] = useState(false);
-  const [isSinglePackageDistOpen, setIsSinglePackageDistOpen] = useState(true);
+  const [ujianSubTab, setUjianSubTab] = useState<
+    'daftar' | 'distribusi' | 'form' | 'arsip'
+  >('daftar');
+  const isArchivePanelOpen = ujianSubTab === 'arsip';
+  const isSinglePackageDistOpen = ujianSubTab === 'distribusi';
+  const showTablePanel = ujianSubTab === 'daftar';
+  const showFormPanel = ujianSubTab === 'form' || editingExamId !== null;
   const [lockingExamId, setLockingExamId] = useState<number | null>(null);
   const [lockDistBanner, setLockDistBanner] = useState<string | null>(null);
 
@@ -217,133 +215,39 @@ export const AdminUjianTab: React.FC = () => {
   };
 
   return (
-    <>
-      <div className="bg-white border border-blue-200/80 rounded-2xl p-2.5 shadow-2xs flex flex-wrap items-center justify-between gap-2">
-        {!isSubMenuBarMinimized ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-extrabold text-blue-950 px-2">
-              Sub-Tab Jadwal &amp; Paket Ujian:
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setIsUjianTableMinimized(false);
-                setIsUjianFormMinimized(true);
-              }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer transition-all ${
-                !isUjianTableMinimized
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
-                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-              }`}
-            >
-              01-1. Daftar Paket Ujian ({filteredExams.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setIsUjianTableMinimized(true);
-                setIsUjianFormMinimized(false);
-              }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer transition-all ${
-                !isUjianFormMinimized
-                  ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
-                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-              }`}
-            >
-              01-2. {editingExamId ? 'Edit Paket Ujian' : 'Form Buat Paket Ujian'}
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                setIsSinglePackageDistOpen((p) => !p)
-              }
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer transition-all ${
-                isSinglePackageDistOpen
-                  ? 'bg-gradient-to-r from-emerald-600 to-teal-700 text-white border-emerald-600 shadow-2xs ring-2 ring-amber-300'
-                  : 'bg-emerald-50 text-emerald-900 border-emerald-300 hover:bg-emerald-100'
-              }`}
-            >
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>
-                01-3. Menu Distribusi HANYA Paket Ujian Pilihan Saya
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsArchivePanelOpen((p) => !p)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer transition-all ${
-                isArchivePanelOpen
-                  ? 'bg-amber-600 text-white border-amber-600 shadow-2xs'
-                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-              }`}
-            >
-              01-4. Arsip 30 Hari ({archivedExams.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setShowUploadPanel(true);
-                setActiveTab('soal');
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white border border-amber-500 shadow-2xs cursor-pointer transition-all"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>+ Menu Khusus Buat Bank Soal &amp; Upload Soal</span>
-            </button>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-extrabold text-blue-950 px-2">
-              Sub-Tab Menu Jadwal &amp; Paket Ujian
-            </span>
-            <button
-              type="button"
-              onClick={() => setIsSinglePackageDistOpen((p) => !p)}
-              className="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Distribusi HANYA Paket Pilihan Saya</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setShowUploadPanel(true);
-                setActiveTab('soal');
-              }}
-              className="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-500 hover:bg-amber-600 text-white cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>+ Buat Bank Soal</span>
-            </button>
-          </div>
-        )}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="hidden sm:inline text-[11px] font-semibold text-slate-500">
-            Mode Tab Terpisah (1 tampilan aktif)
-          </span>
+    <div className="space-y-6">
+      <PageHeader
+        title="Paket & Jadwal"
+        description="Kelola jadwal paket ujian, target kelas, pengacakan soal, dan distribusi paket ke peserta."
+        primaryAction={
           <button
             type="button"
-            onClick={() => setIsSubMenuBarMinimized((prev) => !prev)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
-            title="Minimize / Buka Baris Kontrol Sub-Tab"
+            onClick={() => {
+              setUjianSubTab('form');
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer"
           >
-            {isSubMenuBarMinimized ? (
-              <>
-                <ChevronDown className="w-3.5 h-3.5" />
-                <span>Buka Sub-Tab</span>
-              </>
-            ) : (
-              <>
-                <ChevronUp className="w-3.5 h-3.5" />
-                <span>Minimize</span>
-              </>
-            )}
+            <Plus className="w-4 h-4" />
+            <span>Buat Paket Ujian</span>
           </button>
-        </div>
-      </div>
+        }
+        tabs={[
+          { id: 'daftar', label: 'Daftar Paket', count: filteredExams.length },
+          { id: 'distribusi', label: 'Distribusi Paket' },
+          {
+            id: 'form',
+            label: editingExamId ? 'Edit Paket' : 'Buat Paket',
+          },
+          { id: 'arsip', label: 'Arsip 30 Hari', count: archivedExams.length },
+        ]}
+        activeTabId={showFormPanel && ujianSubTab !== 'form' ? 'form' : ujianSubTab}
+        onTabChange={(id) => {
+          setUjianSubTab(id as 'daftar' | 'distribusi' | 'form' | 'arsip');
+        }}
+      />
 
       {lockDistBanner && (
-        <div className="p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-400 text-xs font-extrabold text-emerald-950 flex items-center justify-between gap-2 shadow-2xs">
+        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-medium text-emerald-900 flex items-center justify-between gap-2">
           <span className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>{lockDistBanner}</span>
@@ -351,16 +255,13 @@ export const AdminUjianTab: React.FC = () => {
           <button
             type="button"
             onClick={() => setLockDistBanner(null)}
-            className="text-[11px] underline text-emerald-800 cursor-pointer shrink-0"
+            className="text-xs font-semibold underline text-emerald-800 cursor-pointer shrink-0"
           >
             Tutup
           </button>
         </div>
       )}
 
-      {/* ===================================================================== */}
-      {/* MENU KHUSUS PERSIAPAN UJIAN: DISTRIBUSI HANYA PAKET UJIAN PILIHAN SAYA */}
-      {/* ===================================================================== */}
       {isSinglePackageDistOpen && (
         <TokenAndDistributionTab
           exams={exams}
@@ -371,58 +272,25 @@ export const AdminUjianTab: React.FC = () => {
         />
       )}
 
-      {/* ===================================================================== */}
-      {/* TAB 1: MANAJEMEN UJIAN & DISTRIBUSI SOAL KE 3 TINGKATAN KELAS          */}
-      {/* ===================================================================== */}
       <div className="space-y-6">
-        {/* Panduan Alur Distribusi Soal 3 Tingkatan — hanya tampil di sub-tab Form Paket */}
-        {!isUjianFormMinimized && (
-          <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 text-xs font-bold text-blue-700">
-                <Layers className="w-4 h-4" />
-                <span>Cara Menentukan & Mendistribusikan Soal untuk 3 Tingkatan Kelas</span>
-              </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                1. Buat <strong>Paket Ujian</strong> di bawah dan pilih{' '}
-                <strong>Target Tingkat Kelas</strong> (Tingkat 1 / Kelas X, Tingkat 2 / Kelas XI, atau Tingkat 3 / Kelas XII).{' '}
-                2. Klik <strong>Kelola Soal</strong> pada paket tersebut untuk mengunggah soal khusus tingkatan itu.{' '}
-                3. Saat siswa login dengan Token, sistem <strong>otomatis mencocokkan kelas siswa</strong> dan hanya memberikan soal sesuai tingkatannya.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Form Buat / Edit Paket Ujian & Distribusi Tingkat (Eksklusif Sub-Tab 01-2) */}
-        {!isUjianFormMinimized && (
-          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 transition-all">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-slate-900">
+        {showFormPanel && (
+          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <h2 className="text-base font-semibold text-slate-900">
                 {editingExamId
-                  ? '01A-1. Edit Paket & Distribusi Ujian'
-                  : '01A-1. Buat Paket Ujian per Tingkatan'}
+                  ? 'Edit Paket & Distribusi Ujian'
+                  : 'Buat Paket Ujian Baru'}
               </h2>
               <button
                 type="button"
-                onClick={() => setIsUjianFormMinimized((p) => !p)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer shrink-0"
+                onClick={() => setUjianSubTab('daftar')}
+                className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700 cursor-pointer shrink-0"
               >
-                {isUjianFormMinimized ? (
-                  <>
-                    <ChevronDown className="w-3.5 h-3.5" />
-                    <span>Buka Form</span>
-                  </>
-                ) : (
-                  <>
-                    <ChevronUp className="w-3.5 h-3.5" />
-                    <span>Minimize</span>
-                  </>
-                )}
+                Kembali ke Daftar
               </button>
             </div>
 
-            {!isUjianFormMinimized && (
-              <form onSubmit={handleSaveExam} className="space-y-4">
+            <form onSubmit={handleSaveExam} className="space-y-4">
                 <div>
                   <label
                     htmlFor="exam-mapel-select"
@@ -502,7 +370,7 @@ export const AdminUjianTab: React.FC = () => {
                         <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                         <span>DRAF (Bank Soal)</span>
                       </div>
-                      <p className="text-[10px] font-normal text-slate-500 mt-1 leading-tight">
+                      <p className="text-xs font-normal text-slate-500 mt-1 leading-tight">
                         Siswa belum bisa melihat atau masuk. Aman untuk persiapan upload soal.
                       </p>
                     </button>
@@ -520,7 +388,7 @@ export const AdminUjianTab: React.FC = () => {
                         <Play className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                         <span>AKTIF (Buka Sesi)</span>
                       </div>
-                      <p className="text-[10px] font-normal text-slate-500 mt-1 leading-tight">
+                      <p className="text-xs font-normal text-slate-500 mt-1 leading-tight">
                         Sesi langsung terbuka bagi siswa kelas bersangkutan untuk memulai ujian.
                       </p>
                     </button>
@@ -560,13 +428,13 @@ export const AdminUjianTab: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setNewExamTargetRombel([])}
-                        className="text-[11px] text-blue-600 hover:underline cursor-pointer"
+                        className="text-xs text-blue-600 hover:underline cursor-pointer"
                       >
                         Pilih Semua Rombel
                       </button>
                     )}
                   </div>
-                  <p className="text-[11px] text-slate-500 mb-1.5">
+                  <p className="text-xs text-slate-500 mb-1.5">
                     {newExamTargetRombel.length === 0
                       ? 'Berlaku untuk SEMUA rombel pada tingkat ini.'
                       : `Dibatasi hanya untuk ${newExamTargetRombel.length} rombel terpilih:`}
@@ -634,7 +502,7 @@ export const AdminUjianTab: React.FC = () => {
                   <div>
                     <label
                       htmlFor="exam-kode-paket-input"
-                      className="block text-[11px] font-semibold text-slate-700 mb-1"
+                      className="block text-xs font-semibold text-slate-700 mb-1"
                     >
                       Kode Soal / Paket Utama
                     </label>
@@ -651,7 +519,7 @@ export const AdminUjianTab: React.FC = () => {
                   <div>
                     <label
                       htmlFor="exam-distribusi-mode-select"
-                      className="block text-[11px] font-semibold text-slate-700 mb-1"
+                      className="block text-xs font-semibold text-slate-700 mb-1"
                     >
                       Aturan Distribusi Paket Soal ke Siswa
                     </label>
@@ -686,7 +554,7 @@ export const AdminUjianTab: React.FC = () => {
                       />
                       <div className="text-xs">
                         <span className="font-semibold text-slate-800">Acak Urutan Butir Soal</span>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-xs text-slate-500">
                           Nomor butir soal diacak otomatis per siswa sekelas.
                         </p>
                       </div>
@@ -701,7 +569,7 @@ export const AdminUjianTab: React.FC = () => {
                       />
                       <div className="text-xs">
                         <span className="font-semibold text-slate-800">Acak Pilihan Opsi A-E</span>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-xs text-slate-500">
                           Pilihan A-E diacak otomatis (skor tetap 100% akurat sesuai kunci).
                         </p>
                       </div>
@@ -718,7 +586,7 @@ export const AdminUjianTab: React.FC = () => {
                         <span className="font-semibold text-slate-800">
                           Mode Multi-Paket (Beda Soal Sekelas / Angkatan)
                         </span>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-xs text-slate-500">
                           Siswa sekelas otomatis dibagi ke varian paket/kode soal yang berbeda (A vs B).
                         </p>
                       </div>
@@ -726,7 +594,7 @@ export const AdminUjianTab: React.FC = () => {
 
                     {newExamMultiPaket && (
                       <div className="pl-6 pt-1">
-                        <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                        <label className="block text-xs font-medium text-slate-600 mb-1">
                           Jumlah Varian Paket Soal:
                         </label>
                         <select
@@ -749,7 +617,7 @@ export const AdminUjianTab: React.FC = () => {
                     <span className="text-xs font-bold text-indigo-950">
                       Token Sesi Ujian &amp; Portal Siswa
                     </span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-600 text-white">
+                    <span className="px-2 py-0.5 rounded text-xs font-bold bg-indigo-600 text-white">
                       Kontrol Guru
                     </span>
                   </div>
@@ -757,7 +625,7 @@ export const AdminUjianTab: React.FC = () => {
                   <div>
                     <label
                       htmlFor="exam-token-sesi-input"
-                      className="block text-[11px] font-semibold text-indigo-950 mb-1"
+                      className="block text-xs font-semibold text-indigo-950 mb-1"
                     >
                       Token Sesi Ujian (Diinput Siswa Saat Klik &ldquo;Mulai Ujian&rdquo;)
                     </label>
@@ -778,14 +646,14 @@ export const AdminUjianTab: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setNewExamTokenSesi(generateExamToken())}
-                        className="px-2.5 py-1.5 text-[11px] font-bold text-indigo-800 bg-white hover:bg-indigo-100 border border-indigo-300 rounded-md cursor-pointer shrink-0 flex items-center gap-1"
+                        className="px-2.5 py-1.5 text-xs font-bold text-indigo-800 bg-white hover:bg-indigo-100 border border-indigo-300 rounded-md cursor-pointer shrink-0 flex items-center gap-1"
                         title="Buat Token Sesi Ujian acak 6 karakter baru"
                       >
                         <RefreshCw className="w-3 h-3" />
                         <span>Acak Token</span>
                       </button>
                     </div>
-                    <p className="text-[10px] text-indigo-800/80 mt-1 leading-tight">
+                    <p className="text-xs text-indigo-800/80 mt-1 leading-tight">
                       Token ini dapat Bapak/Ibu ubah kapan saja setiap akan mulai sesi ujian.
                     </p>
                   </div>
@@ -801,7 +669,7 @@ export const AdminUjianTab: React.FC = () => {
                       <span className="font-semibold text-indigo-950">
                         Tampilkan Hasil &amp; Nilai Akhir di Akun Siswa
                       </span>
-                      <p className="text-[10px] text-indigo-800/80">
+                      <p className="text-xs text-indigo-800/80">
                         Jika aktif, siswa yang sudah selesai ujian langsung dapat melihat Nilai Akhir, Status Lulus/Remedial KKM, dan Jumlah Benar/Salah.
                       </p>
                     </div>
@@ -810,11 +678,11 @@ export const AdminUjianTab: React.FC = () => {
                   {/* Kontrol Rilis Kunci & Pembahasan (3 Mode Anti-Bocor Antar-Sesi) */}
                   <div className="p-3 bg-white border border-indigo-200 rounded-lg space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-extrabold text-indigo-950 flex items-center gap-1.5">
+                      <span className="text-xs font-extrabold text-indigo-950 flex items-center gap-1.5">
                         <BookOpen className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
                         <span>Kontrol Rilis Kunci &amp; Pembahasan (3 Mode)</span>
                       </span>
-                      <span className="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                      <span className="px-1.5 py-0.5 rounded text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
                         Anti-Bocor Antar-Sesi
                       </span>
                     </div>
@@ -822,7 +690,7 @@ export const AdminUjianTab: React.FC = () => {
                     <div>
                       <label
                         htmlFor="exam-mode-rilis-pembahasan-select"
-                        className="block text-[10px] font-semibold text-slate-700 mb-1"
+                        className="block text-xs font-semibold text-slate-700 mb-1"
                       >
                         Pilih Mode Akses Kunci Jawaban &amp; Pembahasan untuk Siswa:
                       </label>
@@ -844,7 +712,7 @@ export const AdminUjianTab: React.FC = () => {
                           Mode 3 — Kunci Permanen (Siswa Hanya Lihat Nilai, Kunci Hanya untuk Guru)
                         </option>
                       </select>
-                      <p className="text-[10px] text-slate-600 mt-1 leading-relaxed">
+                      <p className="text-xs text-slate-600 mt-1 leading-relaxed">
                         {newExamModeRilisPembahasan === 'LANGSUNG_SETELAH_SUBMIT'
                           ? 'Begitu siswa mengumpulkan jawaban, kunci dan pembahasan langsung terbuka untuk siswa tersebut (cocok untuk Try Out / latihan mandiri).'
                           : newExamModeRilisPembahasan === 'KUNCI_PERMANEN'
@@ -862,11 +730,11 @@ export const AdminUjianTab: React.FC = () => {
                         }
                         className="mt-0.5 h-3.5 w-3.5 text-emerald-600 rounded border-slate-300"
                       />
-                      <div className="text-[11px]">
+                      <div className="text-xs">
                         <span className="font-bold text-emerald-900">
                           Sakelar Rilis Pembahasan Sekarang (Override Manual Guru)
                         </span>
-                        <p className="text-[10px] text-slate-500">
+                        <p className="text-xs text-slate-500">
                           Jika dicentang, kunci jawaban &amp; pembahasan langsung dibuka ke siswa yang sudah selesai meskipun status ujian masih AKTIF.
                         </p>
                       </div>
@@ -876,7 +744,7 @@ export const AdminUjianTab: React.FC = () => {
                   <div>
                     <label
                       htmlFor="exam-pengumuman-input"
-                      className="block text-[11px] font-semibold text-indigo-950 mb-1"
+                      className="block text-xs font-semibold text-indigo-950 mb-1"
                     >
                       Pengumuman Ujian di Beranda Siswa (Opsional)
                     </label>
@@ -909,6 +777,7 @@ export const AdminUjianTab: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setEditingExamId(null);
+                        setUjianSubTab('daftar');
                         setNewExamTitle('');
                         setNewExamDuration('60');
                         setNewExamTargetTingkat('10');
@@ -934,62 +803,37 @@ export const AdminUjianTab: React.FC = () => {
                   )}
                 </div>
               </form>
-            )}
 
             {examFeedback && (
-              <div className="p-3 rounded-lg bg-blue-50 border border-blue-200 text-xs font-medium text-blue-800">
+              <div className="p-3 rounded-lg bg-indigo-50 border border-indigo-200 text-sm font-medium text-indigo-800">
                 {examFeedback}
               </div>
             )}
           </div>
         )}
 
-        {/* Tabel Daftar Paket Ujian per Tingkatan (Eksklusif Sub-Tab 01-1) */}
-        {!isUjianTableMinimized && (
-          <div className="bg-white border border-indigo-200/80 rounded-2xl overflow-hidden shadow-xs transition-all">
-            <div className="bg-gradient-to-r from-indigo-950 via-blue-900 to-slate-900 px-6 py-4 text-white flex flex-wrap items-center justify-between gap-3">
+        {/* Tabel Daftar Paket Ujian */}
+        {showTablePanel && (
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                  Sub-Panel 01A-2 · Manajemen Sesi &amp; Distribusi Paket
-                </div>
-                <h2 className="text-base font-extrabold text-white mt-0.5">
-                  Daftar Distribusi Paket Ujian ({filteredExams.length} Paket)
+                <h2 className="text-base font-semibold text-slate-900">
+                  Daftar Paket Ujian ({filteredExams.length})
                 </h2>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded-lg bg-white/15 border border-white/20 text-xs font-mono font-bold text-amber-200">
-                  Total Soal: {activeBankQuestions.length} Butir
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setIsUjianTableMinimized((p) => !p)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold text-amber-300 cursor-pointer"
-                >
-                  {isUjianTableMinimized ? (
-                    <>
-                      <ChevronDown className="w-3.5 h-3.5" />
-                      <span>Buka Tabel ({filteredExams.length})</span>
-                    </>
-                  ) : (
-                    <>
-                      <ChevronUp className="w-3.5 h-3.5" />
-                      <span>Minimize</span>
-                    </>
-                  )}
-                </button>
+                <p className="text-sm text-slate-600">
+                  Total soal aktif tersedia: {activeBankQuestions.length} butir
+                </p>
               </div>
             </div>
 
-            {!isUjianTableMinimized && (
-              <>
-                {examFeedback && (
-                  <div className="mx-6 mt-4 p-3 rounded-lg bg-blue-50 border border-blue-200 text-xs font-medium text-blue-800">
-                    {examFeedback}
-                  </div>
-                )}
+            {examFeedback && (
+              <div className="mx-5 mt-4 p-3 rounded-lg bg-indigo-50 border border-indigo-200 text-sm font-medium text-indigo-800">
+                {examFeedback}
+              </div>
+            )}
 
-                {/* Dedicated Full-Width Filter Bar: Tingkatan, Kategori, & Status */}
-                <div className="px-6 py-3.5 bg-gradient-to-r from-indigo-50/80 via-blue-50/60 to-slate-50 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2.5">
+            {/* Filter Bar */}
+            <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
                   {/* Segmented Filter per Tingkatan */}
                   <div className="flex flex-wrap items-center gap-1 p-1 bg-white rounded-lg border border-indigo-200 shadow-2xs">
                     {(
@@ -1004,10 +848,10 @@ export const AdminUjianTab: React.FC = () => {
                         key={val}
                         type="button"
                         onClick={() => setFilterExamTingkat(val)}
-                        className={`px-2.5 py-1 text-xs font-bold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                        className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                           filterExamTingkat === val
-                            ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-xs'
-                            : 'text-slate-600 hover:text-indigo-900 hover:bg-indigo-50'
+                            ? 'bg-indigo-600 text-white'
+                            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                         }`}
                       >
                         {label}
@@ -1098,44 +942,44 @@ export const AdminUjianTab: React.FC = () => {
                               <tr key={ex.id} className="hover:bg-slate-50/80">
                                 <td className="py-3.5 px-4 font-semibold text-slate-900">
                                   <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                                    <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-indigo-600 text-white">
+                                    <span className="px-2 py-0.5 rounded text-xs font-extrabold bg-indigo-600 text-white">
                                       Mapel: {getEffectiveMataPelajaran(ex)}
                                     </span>
                                     {ex.distribusi_paket_mode === 'TUNGGAL_PAKET_INI' && (
-                                      <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-400 text-slate-950">
+                                      <span className="px-2 py-0.5 rounded text-xs font-extrabold bg-amber-400 text-slate-950">
                                         Hanya Paket Ini Saja (100% Siswa)
                                       </span>
                                     )}
                                     {ex.distribusi_paket_mode === 'KHUSUS_GANJIL' && (
-                                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-900">
+                                      <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-indigo-100 text-indigo-900">
                                         Khusus Absen Ganjil
                                       </span>
                                     )}
                                     {ex.distribusi_paket_mode === 'KHUSUS_GENAP' && (
-                                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-900">
+                                      <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-900">
                                         Khusus Absen Genap
                                       </span>
                                     )}
                                   </div>
                                   <div>{ex.judul_ujian}</div>
                                   <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-mono font-bold bg-blue-50 text-blue-700 border border-blue-200">
                                       <Layers className="w-3 h-3 text-blue-600" />
                                       <span>{ex.kode_paket || 'PAKET-A'}</span>
                                     </span>
                                     {ex.acak_soal !== false && (
-                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                                         <Shuffle className="w-2.5 h-2.5" />
                                         <span>Acak Soal</span>
                                       </span>
                                     )}
                                     {ex.acak_opsi !== false && (
-                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-violet-50 text-violet-700 border border-violet-200">
+                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-violet-50 text-violet-700 border border-violet-200">
                                         <span>Acak Opsi</span>
                                       </span>
                                     )}
                                     {ex.mode_multi_paket && (
-                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
                                         <span>Multi-Paket ({ex.jumlah_paket || 2} Varian)</span>
                                       </span>
                                     )}
@@ -1144,23 +988,23 @@ export const AdminUjianTab: React.FC = () => {
 
                                 <td className="py-3.5 px-4 text-xs">
                                   <div>
-                                    <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                    <span className="inline-block px-2 py-0.5 rounded text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
                                       {ex.kategori_ujian || 'Penilaian Harian (PH / Kuis)'}
                                     </span>
                                   </div>
                                   <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                                     {isAktif ? (
-                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
                                         AKTIF (Dibuka)
                                       </span>
                                     ) : isSelesai ? (
-                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
                                         <CheckCircle2 className="w-2.5 h-2.5 text-indigo-700" />
                                         SELESAI (Semua Sesi Ditutup)
                                       </span>
                                     ) : (
-                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
                                         <Lock className="w-2.5 h-2.5 text-amber-700" />
                                         DRAF (Bank Soal)
                                       </span>
@@ -1172,7 +1016,7 @@ export const AdminUjianTab: React.FC = () => {
                                           type="button"
                                           onClick={() => handleToggleExamStatus(ex, 'SELESAI')}
                                           title="Tutup seluruh sesi ujian (SELESAI) & otomatis rilis kunci jawaban + pembahasan bagi paket Mode 1"
-                                          className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded cursor-pointer shadow-2xs transition-colors"
+                                          className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded cursor-pointer shadow-2xs transition-colors"
                                         >
                                           <CheckCircle2 className="w-2.5 h-2.5" />
                                           <span>Tutup Semua Sesi (Selesai)</span>
@@ -1181,7 +1025,7 @@ export const AdminUjianTab: React.FC = () => {
                                           type="button"
                                           onClick={() => handleToggleExamStatus(ex, 'DRAF')}
                                           title="Kembalikan sesi ujian ke Draf"
-                                          className="px-2 py-0.5 text-[10px] font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded cursor-pointer transition-colors"
+                                          className="px-2 py-0.5 text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded cursor-pointer transition-colors"
                                         >
                                           Ke Draf
                                         </button>
@@ -1191,7 +1035,7 @@ export const AdminUjianTab: React.FC = () => {
                                         type="button"
                                         onClick={() => handleToggleExamStatus(ex, 'AKTIF')}
                                         title="Buka sesi ujian ini sekarang agar siswa bisa memasukkan token dan mengerjakan"
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded cursor-pointer shadow-xs transition-colors"
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded cursor-pointer transition-colors"
                                       >
                                         <Play className="w-2.5 h-2.5 fill-current" />
                                         Buka Ujian
@@ -1205,16 +1049,16 @@ export const AdminUjianTab: React.FC = () => {
                                       canStudentAccessExamPembahasan(ex, true);
                                     return (
                                       <div className="mt-2 pt-1.5 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
-                                        <span className="text-[10px] font-semibold text-slate-500">
+                                        <span className="text-xs font-semibold text-slate-500">
                                           Output Siswa:
                                         </span>
                                         {isReleasedForCompletedStudents ? (
-                                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-300">
+                                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-300">
                                             <Unlock className="w-2.5 h-2.5 text-emerald-600" />
                                             <span>Semua Download Keluar</span>
                                           </span>
                                         ) : (
-                                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-amber-50 text-amber-900 border border-amber-300">
+                                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-extrabold bg-amber-50 text-amber-900 border border-amber-300">
                                             <Lock className="w-2.5 h-2.5 text-amber-700" />
                                             <span>Hanya Nilai Saja</span>
                                           </span>
@@ -1224,7 +1068,7 @@ export const AdminUjianTab: React.FC = () => {
                                           onClick={() =>
                                             setActiveTab('kontrol_rilis')
                                           }
-                                          className="px-2 py-0.5 rounded text-[10px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 cursor-pointer"
+                                          className="px-2 py-0.5 rounded text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 cursor-pointer"
                                         >
                                           Ubah di Menu Rilis &amp; Download
                                         </button>
@@ -1234,7 +1078,7 @@ export const AdminUjianTab: React.FC = () => {
 
                                   {/* Token Sesi Ujian Control right inside the row */}
                                   <div className="mt-2 pt-1.5 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
-                                    <span className="text-[10px] font-semibold text-slate-500">
+                                    <span className="text-xs font-semibold text-slate-500">
                                       Token Sesi:
                                     </span>
                                     {inlineTokenEditExamId === ex.id ? (
@@ -1250,7 +1094,7 @@ export const AdminUjianTab: React.FC = () => {
                                                 .replace(/[^A-Z0-9-]/g, '')
                                             )
                                           }
-                                          className="w-20 px-1.5 py-0.5 text-[11px] font-mono font-bold uppercase border border-indigo-400 rounded bg-white text-indigo-950"
+                                          className="w-20 px-1.5 py-0.5 text-xs font-mono font-bold uppercase border border-indigo-400 rounded bg-white text-indigo-950"
                                         />
                                         <button
                                           type="button"
@@ -1260,28 +1104,28 @@ export const AdminUjianTab: React.FC = () => {
                                               inlineTokenEditValue
                                             )
                                           }
-                                          className="px-1.5 py-0.5 text-[10px] font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded cursor-pointer"
+                                          className="px-1.5 py-0.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded cursor-pointer"
                                         >
                                           Simpan
                                         </button>
                                         <button
                                           type="button"
                                           onClick={() => setInlineTokenEditExamId(null)}
-                                          className="px-1.5 py-0.5 text-[10px] text-slate-600 bg-slate-100 rounded cursor-pointer"
+                                          className="px-1.5 py-0.5 text-xs text-slate-600 bg-slate-100 rounded cursor-pointer"
                                         >
                                           Batal
                                         </button>
                                       </div>
                                     ) : (
                                       <>
-                                        <code className="px-2 py-0.5 rounded bg-indigo-950 text-amber-300 font-mono text-[11px] font-extrabold tracking-wider">
+                                        <code className="px-2 py-0.5 rounded bg-indigo-950 text-amber-300 font-mono text-xs font-extrabold tracking-wider">
                                           {getEffectiveExamSessionToken(ex)}
                                         </code>
                                         <button
                                           type="button"
                                           onClick={() => handleUpdateExamSessionToken(ex)}
                                           title="Acak Token Sesi Ujian baru untuk ujian ini"
-                                          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded cursor-pointer"
+                                          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded cursor-pointer"
                                         >
                                           <RefreshCw className="w-2.5 h-2.5" />
                                           <span>Acak</span>
@@ -1295,7 +1139,7 @@ export const AdminUjianTab: React.FC = () => {
                                             );
                                           }}
                                           title="Atur sendiri kode Token Sesi Ujian"
-                                          className="px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded cursor-pointer"
+                                          className="px-1.5 py-0.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded cursor-pointer"
                                         >
                                           Set Token
                                         </button>
@@ -1311,7 +1155,7 @@ export const AdminUjianTab: React.FC = () => {
                                       ex.target_kelas
                                     )}
                                   </div>
-                                  <div className="text-[11px] text-slate-500 mt-0.5">
+                                  <div className="text-xs text-slate-500 mt-0.5">
                                     {Array.isArray(ex.target_rombel) && ex.target_rombel.length > 0
                                       ? `Rombel: ${ex.target_rombel.join(', ')}`
                                       : 'Semua Rombel Tingkat Ini'}
@@ -1331,7 +1175,7 @@ export const AdminUjianTab: React.FC = () => {
                                       disabled={lockingExamId === ex.id}
                                       onClick={() => handleLockSingleExamDistribution(ex)}
                                       title="Kunci & distribusikan HANYA paket ujian ini saja ke seluruh siswa target tanpa diacak ke paket lain"
-                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-extrabold text-white bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-2xs disabled:opacity-50"
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
                                     >
                                       <CheckCircle2 className="w-3.5 h-3.5" />
                                       <span>
@@ -1365,8 +1209,7 @@ export const AdminUjianTab: React.FC = () => {
                                       type="button"
                                       onClick={() => {
                                         setEditingExamId(ex.id);
-                                        setIsUjianFormMinimized(false);
-                                        setIsUjianTableMinimized(true);
+                                        setUjianSubTab('form');
                                         setNewExamTitle(ex.judul_ujian);
                                         setNewExamDuration(String(ex.durasi_menit));
                                         setNewExamTargetTingkat(ex.target_tingkat || 'SEMUA');
@@ -1423,60 +1266,39 @@ export const AdminUjianTab: React.FC = () => {
                     </div>
                   )}
                 </div>
-              </>
-            )}
           </div>
         )}
 
         {/* Panel Arsip Terhapus (Soft-Delete 30 Hari dengan Restore) */}
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
-          <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Archive className="w-4 h-4 text-amber-600 shrink-0" />
-              <div>
-                <h3 className="text-xs sm:text-sm font-extrabold text-slate-900">
-                  Arsip Paket Ujian Terhapus (Retensi 30 Hari)
-                </h3>
-                <p className="text-[11px] text-slate-500">
-                  Paket yang dihapus aman tersimpan di arsip selama 30 hari sebelum dibersihkan otomatis agar audit nilai &amp; cetak rapor tetap terjaga.
-                </p>
+        {isArchivePanelOpen && (
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <Archive className="w-4 h-4 text-amber-600 shrink-0" />
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Arsip Paket Ujian Terhapus (Retensi 30 Hari)
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Paket yang dihapus aman tersimpan di arsip selama 30 hari sebelum dibersihkan otomatis agar audit nilai &amp; cetak rapor tetap terjaga.
+                  </p>
+                </div>
               </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-amber-100 text-amber-900 border border-amber-200">
-                {archivedExams.length} Arsip
-              </span>
-              {isArchivePanelOpen && (
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-1 rounded-md text-xs font-mono font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                  {archivedExams.length} Arsip
+                </span>
                 <button
                   type="button"
                   onClick={refreshArchives}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold bg-white border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer text-slate-700"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white border border-slate-200 hover:bg-slate-100 rounded-lg cursor-pointer text-slate-700"
                 >
-                  <RefreshCw className={`w-3 h-3 ${isLoadingArchive ? 'animate-spin' : ''}`} />
-                  Muat Ulang
+                  <RefreshCw className={`w-3.5 h-3.5 ${isLoadingArchive ? 'animate-spin' : ''}`} />
+                  <span>Muat Ulang</span>
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setIsArchivePanelOpen((p) => !p)}
-                className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer"
-              >
-                {isArchivePanelOpen ? (
-                  <>
-                    <ChevronUp className="w-3.5 h-3.5" />
-                    <span>Tutup Arsip</span>
-                  </>
-                ) : (
-                  <>
-                    <ChevronDown className="w-3.5 h-3.5" />
-                    <span>Lihat Arsip ({archivedExams.length})</span>
-                  </>
-                )}
-              </button>
+              </div>
             </div>
-          </div>
 
-          {isArchivePanelOpen && (
             <div className="p-5">
               {archivedExams.length === 0 ? (
                 <div className="py-6 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-xl">
@@ -1493,14 +1315,14 @@ export const AdminUjianTab: React.FC = () => {
                       >
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-slate-900 text-amber-300 font-mono">
+                            <span className="px-2 py-0.5 rounded text-xs font-extrabold bg-slate-900 text-amber-300 font-mono">
                               {arc.exam_data?.kode_paket || 'PAKET'}
                             </span>
                             <span className="text-xs font-bold text-slate-900">
                               {arc.exam_data?.judul_ujian || arc.judul_ujian || `Paket #${arc.exam_id}`}
                             </span>
                           </div>
-                          <div className="text-[11px] text-slate-600 flex flex-wrap items-center gap-2 font-mono">
+                          <div className="text-xs text-slate-600 flex flex-wrap items-center gap-2 font-mono">
                             <span>{arc.questions_data?.length || 0} Butir Soal</span>
                             <span>·</span>
                             <span>{arc.results_data?.length || 0} Riwayat Nilai</span>
@@ -1524,7 +1346,7 @@ export const AdminUjianTab: React.FC = () => {
                           type="button"
                           disabled={isRestoring}
                           onClick={() => handleRestoreArchivedExam(arc)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-lg cursor-pointer shrink-0 shadow-2xs"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg cursor-pointer shrink-0"
                         >
                           <RotateCcw className={`w-3.5 h-3.5 ${isRestoring ? 'animate-spin' : ''}`} />
                           <span>{isRestoring ? 'Memulihkan...' : 'Pulihkan Paket'}</span>
@@ -1534,11 +1356,11 @@ export const AdminUjianTab: React.FC = () => {
                   })}
                 </div>
               )}
-            </div>
-          )}
+          </div>
         </div>
+        )}
       </div>
-    </>
+    </div>
   );
 };
 

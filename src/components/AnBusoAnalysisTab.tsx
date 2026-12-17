@@ -13,10 +13,6 @@ import {
   Printer,
   Edit3,
   BookOpen,
-  ChevronDown,
-  ChevronUp,
-  Minimize2,
-  Maximize2,
   Filter,
 } from 'lucide-react';
 import { ExamItem, QuestionItem, StudentItem, ResultItem } from '../types/cbt';
@@ -190,16 +186,7 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
   const [selectedQuestionPreview, setSelectedQuestionPreview] =
     useState<QuestionItem | null>(null);
 
-  // Minimizable sub-panels inside AnBuso
-  const [isHeaderSummaryMinimized, setIsHeaderSummaryMinimized] =
-    useState<boolean>(false);
-  const [isSubMenuMinimized, setIsSubMenuMinimized] = useState<boolean>(false);
-  const [isKeyTableMinimized, setIsKeyTableMinimized] =
-    useState<boolean>(false);
-  const [isMatrixTableMinimized, setIsMatrixTableMinimized] =
-    useState<boolean>(false);
-  const [isRemedialPriorityMinimized, setIsRemedialPriorityMinimized] =
-    useState<boolean>(false);
+
 
   // Questions belonging to activeExam
   const examQuestions = useMemo(() => {
@@ -387,95 +374,41 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Top Banner & Filter Bar */}
-      <div className="bg-white border border-indigo-200/80 rounded-2xl overflow-hidden shadow-xs">
-        <div className="bg-gradient-to-r from-indigo-950 via-blue-900 to-slate-900 px-6 py-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {/* Header Card & Controls */}
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="px-6 py-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="text-xs font-bold text-amber-300 uppercase tracking-wider">
-              Laboratorium Psikometri &amp; Evaluasi Pendidikan (Standar AnBuso)
-            </div>
-            <h2 className="text-lg sm:text-xl font-extrabold text-white mt-0.5">
-              Analisis Butir Soal (AnBuso) &amp; Pemetaan Remedial Personal Siswa
+            <h2 className="text-lg font-semibold text-slate-900">
+              Analisis Butir Soal &amp; Remedial
             </h2>
-            {!isHeaderSummaryMinimized && (
-              <p className="text-xs text-blue-200/90 mt-1 max-w-4xl leading-relaxed">
-                Evaluasi kualitas instrumen tes secara objektif berbasis respons empiris siswa (Tingkat Kesukaran{' '}
-                <span className="font-mono font-semibold text-amber-300">P</span>, Daya Beda{' '}
-                <span className="font-mono font-semibold text-amber-300">D</span>, Korelasi{' '}
-                <span className="font-mono font-semibold text-amber-300">r_pbi</span>, Efektivitas Pengecoh{' '}
-                <span className="font-mono font-semibold text-amber-300">A–E</span>, dan Reliabilitas Tes{' '}
-                <span className="font-mono font-semibold text-amber-300">Cronbach&apos;s Alpha</span>) serta petakan kebutuhan remedial personal setiap siswa per kelas &amp; per butir soal.
-              </p>
-            )}
+            <p className="text-sm text-slate-600 mt-0.5">
+              Evaluasi indeks kesukaran (P), daya beda (D), efektivitas pengecoh, reliabilitas tes, dan peta remedial personal siswa.
+            </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setIsSubMenuMinimized((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-amber-300 cursor-pointer transition-colors"
-              title="Minimize / Buka Kartu Sub-Menu Tahapan AnBuso"
-            >
-              {isSubMenuMinimized ? (
-                <>
-                  <Maximize2 className="w-3.5 h-3.5" />
-                  <span>Perbesar Sub-Menu</span>
-                </>
-              ) : (
-                <>
-                  <Minimize2 className="w-3.5 h-3.5" />
-                  <span>Minimize Sub-Menu</span>
-                </>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsHeaderSummaryMinimized((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white cursor-pointer transition-colors"
-              title="Sembunyikan / Tampilkan Ringkasan Statistik Atas"
-            >
-              {isHeaderSummaryMinimized ? (
-                <>
-                  <ChevronDown className="w-3.5 h-3.5 text-amber-300" />
-                  <span>Buka Ringkasan</span>
-                </>
-              ) : (
-                <>
-                  <ChevronUp className="w-3.5 h-3.5 text-amber-300" />
-                  <span>Minimize Ringkasan</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-
-        <div className="px-6 py-3.5 bg-gradient-to-r from-indigo-50/80 via-blue-50/60 to-emerald-50/50 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2.5">
-          <span className="text-xs font-bold text-indigo-950">
-            Ekspor Laporan Siap Cetak &amp; Kompatibel Microsoft Excel:
-          </span>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => downloadAnBusoPdfReport(anBusoReport)}
               disabled={anBusoReport.items.length === 0}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:opacity-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>Cetak Laporan AnBuso (.PDF)</span>
+              <span>Cetak PDF</span>
             </button>
             <button
               type="button"
               onClick={handleExportExcel}
               disabled={anBusoReport.items.length === 0}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span>Download Workbook Excel (.xls)</span>
+              <span>Ekspor Excel</span>
             </button>
             <button
               type="button"
               onClick={handleExportCsv}
               disabled={anBusoReport.items.length === 0}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 disabled:opacity-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 disabled:opacity-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Ekspor CSV</span>
@@ -489,22 +422,22 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
           <div>
             <label
               htmlFor="anbuso-mapel-select"
-              className="block text-xs font-bold text-slate-700 mb-1"
+              className="block text-xs font-semibold text-slate-700 mb-1"
             >
-              1. Filter Mata Pelajaran (Mapel)
+              Mata Pelajaran
             </label>
             <select
               id="anbuso-mapel-select"
               value={selectedMapel}
               onChange={(e) => setSelectedMapel(e.target.value)}
-              className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full px-3 py-2 text-sm font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
             >
               <option value="ALL">
-                Semua Mata Pelajaran ({availableMapels.length} Mapel)
+                Semua Mapel ({availableMapels.length})
               </option>
               {availableMapels.map((mp) => (
                 <option key={mp} value={mp}>
-                  Mapel: {mp}
+                  {mp}
                 </option>
               ))}
             </select>
@@ -513,15 +446,15 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
           <div>
             <label
               htmlFor="anbuso-exam-select"
-              className="block text-xs font-bold text-slate-700 mb-1"
+              className="block text-xs font-semibold text-slate-700 mb-1"
             >
-              2. Pilih Paket Ujian yang Dianalisis
+              Paket Ujian
             </label>
             <select
               id="anbuso-exam-select"
               value={activeExam?.id || ''}
               onChange={(e) => setSelectedExamId(Number(e.target.value))}
-              className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full px-3 py-2 text-sm font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
             >
               {matchingExams.map((ex) => {
                 const qCount = questions.filter(
@@ -539,18 +472,18 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
           <div>
             <label
               htmlFor="anbuso-class-select"
-              className="block text-xs font-bold text-slate-700 mb-1"
+              className="block text-xs font-semibold text-slate-700 mb-1"
             >
-              3. Filter Kelas / Rombel Peserta
+              Kelas / Rombel
             </label>
             <select
               id="anbuso-class-select"
               value={selectedClass}
               onChange={(e) => setSelectedClass(e.target.value)}
-              className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full px-3 py-2 text-sm font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
             >
               <option value="ALL">
-                Semua Kelas / Seluruh Peserta ({results.length} Hasil)
+                Semua Kelas ({results.length} Hasil)
               </option>
               {uniqueClasses.map((kls) => (
                 <option key={kls} value={kls}>
@@ -563,9 +496,9 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
           <div>
             <label
               htmlFor="anbuso-kkm-input"
-              className="block text-xs font-bold text-slate-700 mb-1"
+              className="block text-xs font-semibold text-slate-700 mb-1"
             >
-              4. Batas KKM Ketuntasan Minimal (0–100)
+              Batas KKM (0–100)
             </label>
             <div className="flex items-center gap-2">
               <input
@@ -580,61 +513,46 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                     kkm: Math.max(0, Math.min(100, Number(e.target.value) || 70)),
                   }))
                 }
-                className="w-24 px-3 py-2 text-xs font-mono font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 tabular-nums"
+                className="w-24 px-3 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 tabular-nums"
               />
-              <span className="text-xs text-slate-600">
-                Ketuntasan saat ini:{' '}
-                <strong className="font-mono text-emerald-700 tabular-nums">
+              <span className="text-xs text-slate-600 tabular-nums">
+                Tuntas:{' '}
+                <strong className="text-emerald-700">
                   {anBusoReport.summary.passRate}%
                 </strong>{' '}
-                ({anBusoReport.summary.passCount}/
-                {anBusoReport.summary.totalRespondents} siswa)
+                ({anBusoReport.summary.passCount}/{anBusoReport.summary.totalRespondents})
               </span>
             </div>
           </div>
         </div>
 
-        {/* 4-Step Systematic Workflow Navigation (Prinsip 1 AnBuso - Minimizable) */}
-        <div
-          className={`grid gap-2.5 pt-1 ${
-            isSubMenuMinimized
-              ? 'grid-cols-2 lg:grid-cols-4'
-              : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3'
-          }`}
-        >
+        {/* 4-Step Systematic Workflow Navigation */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
           {(
             [
               {
                 id: 'identitas',
-                step: '01. Identitas Tes & KKM',
+                step: 'Identitas Tes & KKM',
                 desc: 'Data Mapel, Kelas & Parameter Evaluasi',
                 icon: Sliders,
-                activeClass:
-                  'bg-gradient-to-br from-blue-600 to-indigo-700 text-white border-blue-700 shadow-xs ring-2 ring-blue-300',
               },
               {
                 id: 'kunci_jawaban',
-                step: '02. Kunci & Jawaban Siswa',
-                desc: `${anBusoReport.summary.totalQuestions} Kunci · ${anBusoReport.summary.totalRespondents} Lembar Jawaban`,
+                step: 'Kunci & Jawaban Siswa',
+                desc: `${anBusoReport.summary.totalQuestions} Kunci · ${anBusoReport.summary.totalRespondents} Lembar`,
                 icon: Edit3,
-                activeClass:
-                  'bg-gradient-to-br from-indigo-600 to-violet-700 text-white border-indigo-700 shadow-xs ring-2 ring-indigo-300',
               },
               {
                 id: 'statistik_soal',
-                step: '03. Analisis Statistik Butir',
+                step: 'Analisis Statistik Butir',
                 desc: 'Kesukaran (P), Daya Beda (D) & Pengecoh',
                 icon: BarChart3,
-                activeClass:
-                  'bg-gradient-to-br from-emerald-600 to-teal-700 text-white border-emerald-700 shadow-xs ring-2 ring-emerald-300',
               },
               {
                 id: 'remedial_output',
-                step: '04. Peta Remedial & Output',
+                step: 'Peta Remedial & Output',
                 desc: 'Remedial Personal per Butir & Cetak',
                 icon: UserCheck,
-                activeClass:
-                  'bg-gradient-to-br from-amber-500 to-orange-600 text-white border-amber-600 shadow-xs ring-2 ring-amber-300',
               },
             ] as const
           ).map((tab) => {
@@ -645,119 +563,111 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveStep(tab.id)}
-                className={`${
-                  isSubMenuMinimized ? 'px-3 py-2' : 'p-3.5'
-                } rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer flex items-center gap-2.5 ${
                   isActive
-                    ? tab.activeClass
-                    : 'bg-white hover:bg-blue-50/50 text-slate-800 border-slate-200 hover:border-blue-300'
+                    ? 'bg-indigo-600 text-white border-indigo-600'
+                    : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-200'
                 }`}
               >
                 <div
-                  className={`${
-                    isSubMenuMinimized ? 'p-1.5' : 'p-2'
-                  } rounded-lg shrink-0 ${
+                  className={`p-2 rounded-lg shrink-0 ${
                     isActive
-                      ? 'bg-white/20 text-amber-300'
-                      : 'bg-blue-50 text-blue-600 border border-blue-100'
+                      ? 'bg-white/15 text-white'
+                      : 'bg-slate-100 text-indigo-600'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-extrabold leading-snug truncate">
+                  <div className="text-xs font-semibold leading-snug truncate">
                     {tab.step}
                   </div>
-                  {!isSubMenuMinimized && (
-                    <div
-                      className={`text-[11px] leading-snug mt-0.5 ${
-                        isActive ? 'text-white/90' : 'text-slate-500'
-                      }`}
-                    >
-                      {tab.desc}
-                    </div>
-                  )}
+                  <div
+                    className={`text-xs leading-snug mt-0.5 truncate ${
+                      isActive ? 'text-indigo-100' : 'text-slate-500'
+                    }`}
+                  >
+                    {tab.desc}
+                  </div>
                 </div>
               </button>
             );
           })}
         </div>
 
-        {/* 5 Key Psychometric Summary Cards (Collapsible via isHeaderSummaryMinimized) */}
-        {!isHeaderSummaryMinimized && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 pt-1">
-            <div className="p-4 rounded-xl bg-gradient-to-br from-indigo-50 via-white to-blue-50/40 border border-indigo-200/90">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-800">
-                Reliabilitas (Alpha)
-              </div>
-              <div className="text-xl font-extrabold font-mono tabular-nums text-indigo-950 mt-1">
-                {anBusoReport.summary.reliabilityAlpha.toFixed(3)}
-              </div>
-              <div className="text-[11px] text-indigo-800/80 mt-1">
-                Kategori: <strong>{anBusoReport.summary.reliabilityCategory}</strong>
-              </div>
+        {/* 5 Key Psychometric Summary Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 pt-1">
+          <div className="p-4 rounded-xl bg-white border border-slate-200">
+            <div className="text-xs font-medium text-slate-500">
+              Reliabilitas (Alpha)
             </div>
-
-            <div className="p-4 rounded-xl bg-gradient-to-br from-blue-50 via-white to-cyan-50/40 border border-blue-200/90">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-blue-800">
-                Rata-Rata &amp; Simpangan
-              </div>
-              <div className="text-xl font-extrabold font-mono tabular-nums text-blue-950 mt-1">
-                {anBusoReport.summary.meanScore}{' '}
-                <span className="text-xs font-normal text-blue-700">
-                  ± {anBusoReport.summary.stdDeviation}
-                </span>
-              </div>
-              <div className="text-[11px] text-slate-600 mt-1 font-mono tabular-nums">
-                Max: {anBusoReport.summary.highestScore} · Min:{' '}
-                {anBusoReport.summary.lowestScore}
-              </div>
+            <div className="text-xl font-bold tabular-nums text-slate-900 mt-1">
+              {anBusoReport.summary.reliabilityAlpha.toFixed(3)}
             </div>
-
-            <div className="p-4 rounded-xl bg-gradient-to-br from-amber-50 via-white to-orange-50/40 border border-amber-200/90">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
-                Tingkat Kesukaran (P)
-              </div>
-              <div className="text-xs font-extrabold font-mono tabular-nums text-amber-950 mt-1.5">
-                Mudah: {anBusoReport.summary.difficultySummary.mudahCount} · Sedang:{' '}
-                {anBusoReport.summary.difficultySummary.sedangCount} · Sukar:{' '}
-                {anBusoReport.summary.difficultySummary.sukarCount}
-              </div>
-              <div className="text-[11px] text-amber-800/80 mt-1">
-                Proporsi ideal mayoritas Sedang
-              </div>
-            </div>
-
-            <div className="p-4 rounded-xl bg-gradient-to-br from-emerald-50 via-white to-teal-50/40 border border-emerald-200/90">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
-                Keputusan Bank Soal
-              </div>
-              <div className="text-xs font-extrabold font-mono tabular-nums text-emerald-950 mt-1.5">
-                Simpan: {anBusoReport.summary.bankSoalSummary.savedCount} · Revisi:{' '}
-                {anBusoReport.summary.bankSoalSummary.revisedCount} · Buang:{' '}
-                {anBusoReport.summary.bankSoalSummary.discardedCount}
-              </div>
-              <div className="text-[11px] text-emerald-800/80 mt-1">
-                Berdasarkan Daya Beda &amp; Distraktor
-              </div>
-            </div>
-
-            <div className="p-4 rounded-xl bg-gradient-to-br from-purple-50 via-white to-violet-50/40 border border-purple-200/90">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-purple-800">
-                Kelompok Atas vs Bawah
-              </div>
-              <div className="text-xl font-extrabold font-mono tabular-nums text-purple-950 mt-1">
-                {anBusoReport.summary.upperGroupSize}{' '}
-                <span className="text-xs font-normal text-purple-700">vs</span>{' '}
-                {anBusoReport.summary.lowerGroupSize}{' '}
-                <span className="text-xs font-normal text-purple-700">siswa</span>
-              </div>
-              <div className="text-[11px] text-purple-800/80 mt-1">
-                Total Responden: {anBusoReport.summary.totalRespondents} Siswa
-              </div>
+            <div className="text-xs text-slate-600 mt-1">
+              Kategori: <strong>{anBusoReport.summary.reliabilityCategory}</strong>
             </div>
           </div>
-        )}
+
+          <div className="p-4 rounded-xl bg-white border border-slate-200">
+            <div className="text-xs font-medium text-slate-500">
+              Rata-Rata &amp; Simpangan
+            </div>
+            <div className="text-xl font-bold tabular-nums text-slate-900 mt-1">
+              {anBusoReport.summary.meanScore}{' '}
+              <span className="text-xs font-normal text-slate-600">
+                ± {anBusoReport.summary.stdDeviation}
+              </span>
+            </div>
+            <div className="text-xs text-slate-600 mt-1 tabular-nums">
+              Max: {anBusoReport.summary.highestScore} · Min:{' '}
+              {anBusoReport.summary.lowestScore}
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-white border border-slate-200">
+            <div className="text-xs font-medium text-slate-500">
+              Tingkat Kesukaran (P)
+            </div>
+            <div className="text-xs font-semibold tabular-nums text-slate-900 mt-1.5">
+              Mudah: {anBusoReport.summary.difficultySummary.mudahCount} · Sedang:{' '}
+              {anBusoReport.summary.difficultySummary.sedangCount} · Sukar:{' '}
+              {anBusoReport.summary.difficultySummary.sukarCount}
+            </div>
+            <div className="text-xs text-slate-500 mt-1">
+              Proporsi ideal mayoritas Sedang
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-white border border-slate-200">
+            <div className="text-xs font-medium text-slate-500">
+              Keputusan Bank Soal
+            </div>
+            <div className="text-xs font-semibold tabular-nums text-slate-900 mt-1.5">
+              Simpan: {anBusoReport.summary.bankSoalSummary.savedCount} · Revisi:{' '}
+              {anBusoReport.summary.bankSoalSummary.revisedCount} · Buang:{' '}
+              {anBusoReport.summary.bankSoalSummary.discardedCount}
+            </div>
+            <div className="text-xs text-slate-500 mt-1">
+              Berdasarkan Daya Beda &amp; Distraktor
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-white border border-slate-200">
+            <div className="text-xs font-medium text-slate-500">
+              Kelompok Atas vs Bawah
+            </div>
+            <div className="text-xl font-bold tabular-nums text-slate-900 mt-1">
+              {anBusoReport.summary.upperGroupSize}{' '}
+              <span className="text-xs font-normal text-slate-500">vs</span>{' '}
+              {anBusoReport.summary.lowerGroupSize}{' '}
+              <span className="text-xs font-normal text-slate-500">siswa</span>
+            </div>
+            <div className="text-xs text-slate-600 mt-1">
+              Total: {anBusoReport.summary.totalRespondents} Siswa
+            </div>
+          </div>
+        </div>
         </div>
       </div>
 
@@ -944,14 +854,14 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
       {activeStep === 'kunci_jawaban' && (
         <div className="space-y-6">
           {/* Tabel Kunci Jawaban & Indikator Materi per Butir Soal */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <div>
-                <h3 className="text-base font-bold text-slate-900">
-                  02A. Daftar Kunci Jawaban &amp; Pemetaan Indikator Materi per Butir Soal
+                <h3 className="text-base font-semibold text-slate-900">
+                  Daftar Kunci Jawaban &amp; Pemetaan Indikator Materi
                 </h3>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Anda dapat menyesuaikan <strong>Kunci Jawaban</strong> (simulasi koreksi kunci) maupun nama <strong>Indikator / Konsep Materi</strong> agar laporan remedial personal siswa lebih spesifik.
+                  Sesuaikan kunci jawaban atau nama indikator materi agar laporan remedial lebih spesifik.
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -962,30 +872,12 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg cursor-pointer shrink-0"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Reset ke Data Asli Bank Soal</span>
+                    <span>Reset ke Data Asli</span>
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setIsKeyTableMinimized((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
-                >
-                  {isKeyTableMinimized ? (
-                    <>
-                      <ChevronDown className="w-3.5 h-3.5" />
-                      <span>Buka Tabel Kunci</span>
-                    </>
-                  ) : (
-                    <>
-                      <ChevronUp className="w-3.5 h-3.5" />
-                      <span>Minimize</span>
-                    </>
-                  )}
-                </button>
               </div>
             </div>
 
-            {!isKeyTableMinimized && (
               <div className="overflow-x-auto max-h-96 overflow-y-auto border border-slate-200 rounded-xl">
               <table className="w-full text-left border-collapse text-xs">
                 <thead className="sticky top-0 bg-slate-100 border-b border-slate-200 text-slate-700">
@@ -1061,7 +953,7 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                           <button
                             type="button"
                             onClick={() => setSelectedQuestionPreview(q)}
-                            className="px-2.5 py-1 text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded cursor-pointer"
+                            className="px-2.5 py-1 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded cursor-pointer"
                           >
                             Lihat Soal
                           </button>
@@ -1072,50 +964,31 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                 </tbody>
               </table>
               </div>
-            )}
           </div>
 
           {/* Matriks Lembar Jawaban Siswa (Bisa Diedit Langsung) */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <div>
-                <h3 className="text-base font-bold text-slate-900">
-                  02B. Matriks Lembar Jawaban Siswa Terkoreksi Otomatis ({anBusoReport.studentRemedial.length} Peserta)
+                <h3 className="text-base font-semibold text-slate-900">
+                  Matriks Lembar Jawaban Siswa ({anBusoReport.studentRemedial.length} Peserta)
                 </h3>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Seluruh opsi jawaban siswa yang diacak (<code className="font-mono">acak_opsi</code>) telah otomatis diselaraskan ke kunci kanonik Bank Soal. Klik pada sel jawaban siswa jika Anda ingin mengoreksi atau melakukan simulasi input manual.
+                  Opsi jawaban yang diacak otomatis diselaraskan ke kunci kanonik Bank Soal. Klik sel jawaban untuk simulasi koreksi manual.
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setIsMatrixTableMinimized((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
-                >
-                  {isMatrixTableMinimized ? (
-                    <>
-                      <ChevronDown className="w-3.5 h-3.5" />
-                      <span>Buka Matriks</span>
-                    </>
-                  ) : (
-                    <>
-                      <ChevronUp className="w-3.5 h-3.5" />
-                      <span>Minimize</span>
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
                   onClick={() => setActiveStep('statistik_soal')}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer shrink-0"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg cursor-pointer shrink-0"
                 >
-                  Lihat Hasil Analisis Otomatis →
+                  Lihat Hasil Analisis →
                 </button>
               </div>
             </div>
 
-            {!isMatrixTableMinimized && (
-              anBusoReport.studentRemedial.length === 0 ? (
+            {anBusoReport.studentRemedial.length === 0 ? (
                 <div className="py-12 text-center text-xs text-slate-500">
                   Belum ada lembar jawaban siswa yang masuk untuk paket ujian dan filter kelas ini.
                 </div>
@@ -1140,7 +1013,7 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                           title={`${item.topicSummary} | Kunci: ${item.correctKeys.join(', ')}`}
                         >
                           <div>#{item.questionNumber}</div>
-                          <div className="text-[10px] text-emerald-700">
+                          <div className="text-xs text-emerald-700">
                             [{item.correctKeys.join('')}]
                           </div>
                         </th>
@@ -1152,12 +1025,12 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                       <tr key={st.studentId} className="hover:bg-slate-50/70">
                         <td className="py-2 px-3 font-semibold text-slate-900 sticky left-0 bg-white z-10 border-r border-slate-200 whitespace-nowrap">
                           <div className="flex items-center gap-2">
-                            <span className="font-mono text-[11px] text-slate-400">
+                            <span className="font-mono text-xs text-slate-400">
                               {idx + 1}.
                             </span>
                             <span>{st.studentName}</span>
                           </div>
-                          <div className="text-[10px] text-slate-500 font-normal pl-5">
+                          <div className="text-xs text-slate-500 font-normal pl-5">
                             {st.groupRank} · {st.packageCode}
                           </div>
                         </td>
@@ -1195,7 +1068,7 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                                 }
                               }}
                               title={`Klik untuk edit jawaban ${st.studentName} pada Soal #${item.questionNumber} (Poin: +${cell?.earned ?? 0}/${item.maxPoints})`}
-                              className={`py-1.5 px-1.5 text-center font-mono text-[11px] font-bold border-r border-slate-200 cursor-pointer ${
+                              className={`py-1.5 px-1.5 text-center font-mono text-xs font-bold border-r border-slate-200 cursor-pointer ${
                                 status === 'Benar Penuh'
                                   ? 'bg-emerald-50/70 text-emerald-800'
                                   : status === 'Benar Sebagian'
@@ -1238,7 +1111,7 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                                       setEditingCell(null);
                                     }
                                   }}
-                                  className="w-12 px-1 py-0.5 text-center text-[11px] font-mono bg-white border border-blue-500 rounded"
+                                  className="w-12 px-1 py-0.5 text-center text-xs font-mono bg-white border border-blue-500 rounded"
                                 />
                               ) : (
                                 <span>
@@ -1257,8 +1130,7 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                   </tbody>
                 </table>
                 </div>
-              )
-            )}
+              )}
           </div>
         </div>
       )}
@@ -1267,20 +1139,17 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
       {/* STEP 3: PROSES ANALISIS OTOMATIS (KESUKARAN, DAYA BEDA & PENGECOH)     */}
       {/* ===================================================================== */}
       {activeStep === 'statistik_soal' && (
-        <div className="bg-white border border-indigo-200/80 rounded-2xl overflow-hidden shadow-xs">
-          <div className="bg-gradient-to-r from-indigo-950 via-blue-900 to-slate-900 px-6 py-4 text-white">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-              Tahap 03 · Analisis Psikometri Otomatis
-            </div>
-            <h3 className="text-base font-extrabold text-white mt-0.5">
-              03. Tabel Analisis Statistik Butir Soal, Daya Beda, Efektivitas Pengecoh &amp; Keputusan Bank Soal
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200">
+            <h3 className="text-base font-semibold text-slate-900">
+              Tabel Analisis Statistik Butir Soal &amp; Daya Beda
             </h3>
-            <p className="text-xs text-blue-200/90 mt-0.5 max-w-4xl">
-              Penentuan kualitas soal didasarkan murni pada data empiris respons siswa: Indeks Kesukaran (<code className="font-mono text-amber-300">P</code>), Daya Beda Kelompok Atas vs Bawah (<code className="font-mono text-amber-300">D = PA - PB</code>), Korelasi Point-Biserial (<code className="font-mono text-amber-300">r_pbi</code>), dan sebaran pemilih pengecoh <code className="font-mono text-amber-300">A–E</code>.
+            <p className="text-xs text-slate-600 mt-0.5 max-w-4xl">
+              Penentuan kualitas soal didasarkan pada respons siswa: Indeks Kesukaran (P), Daya Beda (D), Korelasi Point-Biserial (r_pbi), dan sebaran pengecoh A–E.
             </p>
           </div>
 
-          <div className="px-6 py-3.5 bg-gradient-to-r from-indigo-50/80 via-blue-50/60 to-slate-50 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="px-6 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-2">
               <Filter className="w-3.5 h-3.5 text-indigo-700" />
               <span className="text-xs font-bold text-indigo-950">
@@ -1427,7 +1296,7 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                           <div className="font-semibold text-slate-900">
                             {item.topicSummary}
                           </div>
-                          <div className="text-[11px] text-slate-500 mt-1 flex flex-wrap items-center gap-1.5">
+                          <div className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-1.5">
                             <span>{item.questionCode}</span>
                             <span>·</span>
                             <span>{item.questionType}</span>
@@ -1446,7 +1315,7 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                             <button
                               type="button"
                               onClick={() => setSelectedQuestionPreview(qObj)}
-                              className="mt-1.5 text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer"
+                              className="mt-1.5 text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
                             >
                               Lihat Redaksi Soal &amp; Opsi →
                             </button>
@@ -1463,7 +1332,7 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                             {item.difficultyIndex.toFixed(2)}
                           </div>
                           <div
-                            className={`text-[10px] font-sans font-semibold mt-0.5 ${
+                            className={`text-xs font-sans font-semibold mt-0.5 ${
                               item.difficultyCategory === 'Sedang'
                                 ? 'text-emerald-700'
                                 : item.difficultyCategory === 'Sukar'
@@ -1488,10 +1357,10 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                           >
                             {item.discriminationIndex.toFixed(2)}
                           </div>
-                          <div className="text-[10px] font-sans text-slate-500 mt-0.5">
+                          <div className="text-xs font-sans text-slate-500 mt-0.5">
                             {item.discriminationCategory}
                           </div>
-                          <div className="text-[10px] text-slate-400">
+                          <div className="text-xs text-slate-400">
                             PA:{item.upperProportion} / PB:{item.lowerProportion}
                           </div>
                         </td>
@@ -1508,7 +1377,7 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                               <div
                                 key={opt.option}
                                 title={`${opt.option}: Dipilih ${opt.totalCount} siswa (${opt.percentage}%) | Atas: ${opt.upperCount}, Bawah: ${opt.lowerCount} | ${opt.distractorStatus}`}
-                                className={`p-1.5 rounded border text-center font-mono text-[10px] tabular-nums ${
+                                className={`p-1.5 rounded border text-center font-mono text-xs tabular-nums ${
                                   opt.isKey
                                     ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-bold'
                                     : opt.distractorStatus === 'Berfungsi Baik'
@@ -1524,13 +1393,13 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                                   {opt.isKey ? '*' : ''}
                                 </div>
                                 <div>{opt.percentage}%</div>
-                                <div className="text-[9px] text-slate-400">
+                                <div className="text-xs text-slate-400">
                                   ({opt.totalCount})
                                 </div>
                               </div>
                             ))}
                           </div>
-                          <div className="text-[10px] text-slate-500 mt-1">
+                          <div className="text-xs text-slate-500 mt-1">
                             Pengecoh berfungsi efektif:{' '}
                             <strong className="font-mono text-slate-700">
                               {item.effectiveDistractorCount}/
@@ -1562,7 +1431,7 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                               {item.itemDecision}
                             </span>
                           </div>
-                          <p className="text-[11px] text-slate-500 mt-1 leading-snug">
+                          <p className="text-xs text-slate-500 mt-1 leading-snug">
                             {item.decisionReason}
                           </p>
                         </td>
@@ -1583,42 +1452,24 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
       {activeStep === 'remedial_output' && (
         <div className="space-y-6">
           {/* Ringkasan Prioritas Remedial Klasikal vs Kelompok per Butir Soal */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
               <div>
-                <h3 className="text-base font-bold text-slate-900">
-                  04A. Peta Prioritas Remedial Kelas Berdasarkan Ketuntasan Butir Soal
+                <h3 className="text-base font-semibold text-slate-900">
+                  Peta Prioritas Remedial Kelas
                 </h3>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Mengidentifikasi konsep soal yang membutuhkan <strong>Pembelajaran Ulang Klasikal</strong> (daya serap butir &lt; 45%) vs <strong>Tutor Sebaya / Bimbingan Kelompok</strong> (45%–70%).
+                  Identifikasi soal untuk pembelajaran ulang klasikal (&lt;45%) atau tutor sebaya (45%–70%).
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsRemedialPriorityMinimized((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer shrink-0"
-              >
-                {isRemedialPriorityMinimized ? (
-                  <>
-                    <ChevronDown className="w-3.5 h-3.5" />
-                    <span>Buka Peta Prioritas</span>
-                  </>
-                ) : (
-                  <>
-                    <ChevronUp className="w-3.5 h-3.5" />
-                    <span>Minimize</span>
-                  </>
-                )}
-              </button>
             </div>
 
-            {!isRemedialPriorityMinimized && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="p-4 rounded-xl bg-rose-50/60 border border-rose-200 space-y-2">
                   <div className="text-xs font-bold text-rose-900">
                     Prioritas 1: Remedial Klasikal / Pembelajaran Ulang
                   </div>
-                  <p className="text-[11px] text-rose-700">
+                  <p className="text-xs text-rose-700">
                     Butir soal dengan tingkat penguasaan kelas di bawah 45%:
                   </p>
                   <div className="text-xs font-mono font-bold text-rose-950">
@@ -1636,7 +1487,7 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                   <div className="text-xs font-bold text-amber-900">
                     Prioritas 2: Remedial Kelompok / Tutor Sebaya
                   </div>
-                  <p className="text-[11px] text-amber-800">
+                  <p className="text-xs text-amber-800">
                     Butir soal dengan tingkat penguasaan kelas 45% s.d. 70%:
                   </p>
                   <div className="text-xs font-mono font-bold text-amber-950">
@@ -1655,7 +1506,7 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                   <div className="text-xs font-bold text-emerald-900">
                     Tuntas Klasikal (Penguasaan &ge; 70%)
                   </div>
-                  <p className="text-[11px] text-emerald-800">
+                  <p className="text-xs text-emerald-800">
                     Butir soal yang telah dikuasai secara merata oleh kelas:
                   </p>
                   <div className="text-xs font-mono font-bold text-emerald-950">
@@ -1668,24 +1519,20 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                   </div>
                 </div>
               </div>
-            )}
           </div>
 
           {/* Tabel Pemetaan Remedial Personal per Siswa (Prinsip 2 AnBuso) */}
-          <div className="bg-white border border-indigo-200/80 rounded-2xl overflow-hidden shadow-xs">
-            <div className="bg-gradient-to-r from-indigo-950 via-blue-900 to-slate-900 px-6 py-4 text-white">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                Tahap 04B · Pemetaan Diagnostik Individual
-              </div>
-              <h3 className="text-base font-extrabold text-white mt-0.5">
-                04B. Pemetaan Kebutuhan Remedial Personal Siswa per Butir Soal ({filteredRemedialStudents.length} Siswa)
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200">
+              <h3 className="text-base font-semibold text-slate-900">
+                Pemetaan Remedial Personal Siswa ({filteredRemedialStudents.length} Siswa)
               </h3>
-              <p className="text-xs text-blue-200/90 mt-0.5 max-w-4xl">
-                Memetakan secara spesifik <strong className="text-amber-300">nomor butir soal dan konsep materi apa</strong> yang belum dipahami oleh masing-masing siswa secara individu, bukan sekadar melihat nilai akhir.
+              <p className="text-xs text-slate-600 mt-0.5 max-w-4xl">
+                Memetakan nomor butir soal dan konsep materi yang perlu diperbaiki secara individual.
               </p>
             </div>
 
-            <div className="px-6 py-3.5 bg-gradient-to-r from-indigo-50/80 via-blue-50/60 to-slate-50 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="px-6 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
               <span className="text-xs font-bold text-indigo-950">
                 Pencarian &amp; Filter Status Ketuntasan Siswa:
               </span>
@@ -1776,7 +1623,7 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                           <div className="font-bold text-slate-900">
                             {st.studentName}
                           </div>
-                          <div className="text-[11px] text-slate-500 mt-0.5">
+                          <div className="text-xs text-slate-500 mt-0.5">
                             Kelas {st.studentClass} · {st.packageCode} ·{' '}
                             {st.groupRank}
                           </div>
@@ -1791,7 +1638,7 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                           >
                             {st.finalScore}
                           </div>
-                          <div className="text-[10px] text-slate-400">
+                          <div className="text-xs text-slate-400">
                             {st.rawEarned}/{st.rawMax} poin
                           </div>
                         </td>
@@ -1805,11 +1652,11 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                           >
                             {st.statusKkm}
                           </span>
-                          <div className="text-[10px] text-slate-500 mt-0.5">
+                          <div className="text-xs text-slate-500 mt-0.5">
                             Benar Penuh: {st.masteredNumbers.length} butir
                           </div>
                         </td>
-                        <td className="py-3 px-3 font-mono text-[11px]">
+                        <td className="py-3 px-3 font-mono text-xs">
                           {st.failedNumbers.length > 0 ? (
                             <div className="text-rose-700 font-bold">
                               Salah ({st.failedNumbers.length}): No.{' '}
@@ -1829,18 +1676,18 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                         </td>
                         <td className="py-3 px-3">
                           {st.weakTopics.length > 0 ? (
-                            <ul className="space-y-1 text-[11px] text-slate-700 list-disc pl-4">
+                            <ul className="space-y-1 text-xs text-slate-700 list-disc pl-4">
                               {st.weakTopics.map((topic, i) => (
                                 <li key={i}>{topic}</li>
                               ))}
                             </ul>
                           ) : (
-                            <span className="text-[11px] text-emerald-700 font-medium">
+                            <span className="text-xs text-emerald-700 font-medium">
                               Seluruh konsep materi telah dikuasai dengan sangat baik.
                             </span>
                           )}
                         </td>
-                        <td className="py-3 px-3 text-[11px] text-slate-700 leading-relaxed">
+                        <td className="py-3 px-3 text-xs text-slate-700 leading-relaxed">
                           {st.recommendedAction}
                         </td>
                       </tr>
@@ -1880,7 +1727,7 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
 
             {selectedQuestionPreview.data_opsi?.wacana && (
               <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
-                <div className="font-bold text-[11px] text-slate-500 uppercase">
+                <div className="font-bold text-xs text-slate-500 uppercase">
                   Wacana Stimulus:
                 </div>
                 <MathAndTableRenderer
@@ -1921,7 +1768,7 @@ export const AnBusoAnalysisTab: React.FC<AnBusoAnalysisTabProps> = ({
                       <MathAndTableRenderer content={optText || ''} />
                     </div>
                     {isKey && (
-                      <span className="text-[10px] font-bold text-emerald-700">
+                      <span className="text-xs font-bold text-emerald-700">
                         Kunci Jawaban
                       </span>
                     )}

@@ -24,10 +24,7 @@ import {
   BarChart3,
   Target,
   TrendingUp,
-  PanelLeftClose,
-  PanelLeftOpen,
-  ChevronDown,
-  ChevronUp,
+  X,
   RotateCcw,
 } from 'lucide-react';
 import {
@@ -64,6 +61,7 @@ import {
   formatExamAttemptTimeFull,
 } from '../utils/cbtPdfGenerator';
 import { MathAndTableRenderer } from './MathAndTableRenderer';
+import { StatusChip, Stepper } from './ui';
 
 export type StudentDashboardMenu =
   | 'beranda'
@@ -105,27 +103,6 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
 }) => {
   const [activeMenu, setActiveMenu] = useState<StudentDashboardMenu>(initialMenu);
   const [studentMapelFilter, setStudentMapelFilter] = useState<string>('SEMUA');
-  const [isStudentSubMenuMinimized, setIsStudentSubMenuMinimized] =
-    useState<boolean>(false);
-
-  // Collapsible / Minimizable Left Sidebar State for Student Portal
-  const [isSidebarMinimized, setIsSidebarMinimized] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('cbt_student_sidebar_minimized') === 'true';
-    } catch {
-      return false;
-    }
-  });
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        'cbt_student_sidebar_minimized',
-        String(isSidebarMinimized)
-      );
-    } catch {}
-  }, [isSidebarMinimized]);
 
   // Modal state for entering Teacher's Exam Session Token when clicking "Mulai Ujian"
   const [tokenModalExam, setTokenModalExam] = useState<ExamItem | null>(null);
@@ -138,6 +115,7 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
   }, [tokenModalExam, exams]);
   const [sessionTokenInput, setSessionTokenInput] = useState('');
   const [sessionTokenError, setSessionTokenError] = useState<string | null>(null);
+  const [isParticipantConfirmed, setIsParticipantConfirmed] = useState(false);
   const [isStartingExam, setIsStartingExam] = useState(false);
 
   // Profile & Change Login Password/Token state
@@ -529,20 +507,18 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
         : 0;
 
     let competencyTitle = 'Siap Memulai Evaluasi Kemampuan';
-    let competencyBadge = 'BELUM ADA SKOR';
-    let competencyTone =
-      'from-slate-700 to-slate-900 text-white border-slate-600';
+    let competencyBadge = 'Belum Ada Skor';
+    let competencyTone = 'bg-slate-100 text-slate-700 border-slate-200';
     let narrative =
-      'Selesaikan minimal satu paket ujian aktif pada menu Jadwal Ujian untuk melihat peta kemampuan kognitif LOTS, HOTS, serta profil kekuatan akademik Anda secara otomatis.';
+      'Selesaikan minimal satu paket ujian aktif pada menu Jadwal & Riwayat Ujian untuk melihat peta kemampuan kognitif LOTS, HOTS, serta profil kekuatan akademik Anda secara otomatis.';
     const strengths: string[] = [];
     const recommendations: string[] = [];
 
     if (completedCount > 0) {
       if (avg >= 85 && overallHots >= 80) {
         competencyTitle = 'Kompetensi Analitis & Penalaran Kritis Unggul';
-        competencyBadge = 'PREDIKAT A · SANGAT KOMPETEN';
-        competencyTone =
-          'from-emerald-600 to-teal-700 text-white border-emerald-500';
+        competencyBadge = 'Predikat A · Sangat Kompeten';
+        competencyTone = 'bg-emerald-50 text-emerald-800 border-emerald-200';
         narrative = `Capaian rata-rata akademik Anda (${avg}/100) menunjukkan penguasaan konsep dasar (${overallLots}%) dan daya analisis kasus tingkat tinggi HOTS (${overallHots}%) yang sangat matang dan konsisten.`;
         strengths.push(
           `Penguasaan konsep dasar (LOTS ${overallLots}%) sangat kokoh dan presisi.`,
@@ -555,9 +531,8 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
         );
       } else if (avg >= 70) {
         competencyTitle = 'Kompetensi Konsep Dasar Kuat & Tuntas KKM';
-        competencyBadge = 'PREDIKAT B · KOMPETEN / TUNTAS';
-        competencyTone =
-          'from-blue-600 to-indigo-700 text-white border-blue-500';
+        competencyBadge = 'Predikat B · Kompeten / Tuntas';
+        competencyTone = 'bg-indigo-50 text-indigo-800 border-indigo-200';
         narrative = `Anda telah mencapai ketuntasan akademik (${avg}/100) dengan pemahaman konsep dasar LOTS sebesar ${overallLots}% dan penalaran analitis HOTS sebesar ${overallHots}%.`;
         strengths.push(
           `Pemahaman definisi, fakta, dan konsep dasar materi (${overallLots}%) sudah tuntas di atas KKM.`,
@@ -575,9 +550,8 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
         }
       } else if (avg >= 55) {
         competencyTitle = 'Kompetensi Berkembang — Perlu Penguatan Analitis';
-        competencyBadge = 'PREDIKAT C · CUKUP / BERKEMBANG';
-        competencyTone =
-          'from-amber-500 to-orange-600 text-white border-amber-400';
+        competencyBadge = 'Predikat C · Cukup / Berkembang';
+        competencyTone = 'bg-amber-50 text-amber-800 border-amber-200';
         narrative = `Skor rata-rata Anda (${avg}/100) menunjukkan fondasi konsep dasar sudah mulai terbentuk (${overallLots}%), namun masih memerlukan penguatan pada soal analisis wacana HOTS (${overallHots}%).`;
         strengths.push(
           `Sudah menyelesaikan ${completedCount} dari ${totalAssigned} paket ujian (${completionPercent}% progres).`,
@@ -589,14 +563,14 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
         );
       } else {
         competencyTitle = 'Perlu Pendampingan & Penguatan Konsep Dasar';
-        competencyBadge = 'PREDIKAT D · PERLU REMEDIAL';
-        competencyTone = 'from-rose-600 to-red-700 text-white border-rose-500';
+        competencyBadge = 'Predikat D · Perlu Remedial';
+        competencyTone = 'bg-rose-50 text-rose-800 border-rose-200';
         narrative = `Capaian rata-rata saat ini (${avg}/100) masih berada di bawah batas KKM (70). Fokuskan belajar pada penguasaan konsep dasar (LOTS ${overallLots}%) dan latihan membaca soal bertahap.`;
         strengths.push(
           `Partisipasi aktif menyelesaikan ${completedCount} paket evaluasi CBT.`
         );
         recommendations.push(
-          'Unduh PDF Pembahasan Soal pada menu Hasil Ujian untuk mempelajari kunci jawaban yang tepat.',
+          'Unduh PDF Pembahasan Soal pada menu Hasil & Peta Kemampuan untuk mempelajari kunci jawaban yang tepat.',
           'Diskusikan butir soal yang terasa sulit bersama Guru mata pelajaran untuk program remedial.'
         );
       }
@@ -653,6 +627,7 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
   const handleOpenStartExamModal = (exam: ExamItem) => {
     setSessionTokenError(null);
     setSessionTokenInput('');
+    setIsParticipantConfirmed(false);
     setTokenModalExam(exam);
   };
 
@@ -880,92 +855,30 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
     {
       id: 'beranda' as const,
       matchIds: ['beranda'] as StudentDashboardMenu[],
-      num: '01',
-      title: 'Beranda & Pengumuman',
-      subtitle: 'Ringkasan & Info Sekolah',
-      badge: `${activeClassExams.length} Aktif`,
+      title: 'Beranda',
+      count: `${activeClassExams.length}`,
       icon: Home,
-      activeClass:
-        'bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-blue-500 shadow-xs ring-2 ring-blue-300/60',
-      iconBoxActive: 'bg-white/20 text-amber-300',
-      iconBoxIdle: 'bg-blue-50 text-blue-600 border border-blue-200/70',
-      badgeActive: 'bg-white/20 text-white',
-      badgeIdle: 'bg-blue-50 text-blue-700 border border-blue-200/70',
     },
     {
       id: 'jadwal' as const,
-      matchIds: ['jadwal'] as StudentDashboardMenu[],
-      num: '02',
-      title: 'Jadwal Ujian Aktif',
-      subtitle: `${activeClassExams.length} Sesi Dibuka Kelas ${student.kelas}`,
-      badge: `${classMatchedExams.length} Paket`,
+      matchIds: ['jadwal', 'riwayat'] as StudentDashboardMenu[],
+      title: 'Ujian Saya',
+      count: `${classMatchedExams.length}`,
       icon: Calendar,
-      activeClass:
-        'bg-gradient-to-r from-emerald-600 to-teal-600 text-white border-emerald-500 shadow-xs ring-2 ring-emerald-300/60',
-      iconBoxActive: 'bg-white/20 text-amber-300',
-      iconBoxIdle: 'bg-emerald-50 text-emerald-600 border border-emerald-200/70',
-      badgeActive: 'bg-amber-400 text-slate-950',
-      badgeIdle: 'bg-emerald-100 text-emerald-800',
-    },
-    {
-      id: 'riwayat' as const,
-      matchIds: ['riwayat'] as StudentDashboardMenu[],
-      num: '03',
-      title: 'Riwayat Sesi Ujian',
-      subtitle: `${studentCompetencyProfile.completedCount}/${studentCompetencyProfile.totalAssigned} Paket Selesai`,
-      badge: `${studentCompetencyProfile.completedCount} Selesai`,
-      icon: History,
-      activeClass:
-        'bg-gradient-to-r from-amber-500 to-orange-600 text-white border-amber-500 shadow-xs ring-2 ring-amber-300/60',
-      iconBoxActive: 'bg-white/20 text-white',
-      iconBoxIdle: 'bg-amber-50 text-amber-600 border border-amber-200/70',
-      badgeActive: 'bg-white/20 text-white',
-      badgeIdle: 'bg-amber-50 text-amber-800 border border-amber-200/70',
     },
     {
       id: 'hasil' as const,
-      matchIds: ['hasil'] as StudentDashboardMenu[],
-      num: '04',
-      title: 'Hasil & Rapor Nilai',
-      subtitle: 'Transkrip Nilai & Pembahasan',
-      badge: `${studentResults.length} Nilai`,
+      matchIds: ['hasil', 'kemampuan'] as StudentDashboardMenu[],
+      title: 'Nilai Saya',
+      count: `${studentResults.length}`,
       icon: Award,
-      activeClass:
-        'bg-gradient-to-r from-indigo-600 via-purple-600 to-violet-700 text-white border-indigo-500 shadow-xs ring-2 ring-purple-300/60',
-      iconBoxActive: 'bg-white/20 text-amber-300',
-      iconBoxIdle: 'bg-violet-50 text-violet-600 border border-violet-200/70',
-      badgeActive: 'bg-amber-400 text-slate-950',
-      badgeIdle: 'bg-violet-100 text-violet-800',
-    },
-    {
-      id: 'kemampuan' as const,
-      matchIds: ['kemampuan'] as StudentDashboardMenu[],
-      num: '05',
-      title: 'Peta Kemampuan Siswa',
-      subtitle: 'Profil LOTS vs HOTS & KKM',
-      badge: `${studentCompetencyProfile.overallLots}/${studentCompetencyProfile.overallHots}%`,
-      icon: BarChart3,
-      activeClass:
-        'bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white border-purple-500 shadow-xs ring-2 ring-purple-300/60',
-      iconBoxActive: 'bg-white/20 text-amber-300',
-      iconBoxIdle: 'bg-purple-50 text-purple-600 border border-purple-200/70',
-      badgeActive: 'bg-white/20 text-white',
-      badgeIdle: 'bg-purple-50 text-purple-800 border border-purple-200/70',
     },
     {
       id: 'profil' as const,
       matchIds: ['profil'] as StudentDashboardMenu[],
-      num: '06',
-      title: 'Profil & Kartu Akun',
-      subtitle: 'Token Login & Kartu PDF',
-      badge: 'AKUN',
+      title: 'Akun',
+      count: null as string | null,
       icon: User,
-      activeClass:
-        'bg-gradient-to-r from-cyan-600 to-blue-700 text-white border-cyan-500 shadow-xs ring-2 ring-cyan-300/60',
-      iconBoxActive: 'bg-white/20 text-amber-300',
-      iconBoxIdle: 'bg-cyan-50 text-cyan-600 border border-cyan-200/70',
-      badgeActive: 'bg-white/20 text-white',
-      badgeIdle: 'bg-cyan-50 text-cyan-800 border border-cyan-200/70',
     },
   ];
 
@@ -973,1226 +886,638 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
     studentSidebarMenus.find((m) => m.matchIds.includes(activeMenu)) ||
     studentSidebarMenus[0];
 
-  const [studentMenuDockPos, setStudentMenuDockPos] = useState<
-    'left' | 'right' | 'top' | 'bottom'
-  >('left');
-  const [isStudentFloatingMinimized, setIsStudentFloatingMinimized] =
-    useState<boolean>(false);
-  const [isStudentFloatingPillOnly, setIsStudentFloatingPillOnly] =
-    useState<boolean>(false);
-  const [isStudentMenuVertCollapsed, setIsStudentMenuVertCollapsed] =
-    useState<boolean>(false);
-  const [isTopBannerMinimized, setIsTopBannerMinimized] =
-    useState<boolean>(false);
-  const isStudentHorizontalDock =
-    studentMenuDockPos === 'top' || studentMenuDockPos === 'bottom';
+  const activeMenuPageTitle =
+    activeMenu === 'beranda'
+      ? 'Beranda & Pengumuman'
+      : activeMenu === 'jadwal'
+        ? 'Jadwal Ujian Aktif'
+        : activeMenu === 'riwayat'
+          ? 'Riwayat Sesi Ujian'
+          : activeMenu === 'hasil'
+            ? 'Rapor & Pembahasan Ujian'
+            : activeMenu === 'kemampuan'
+              ? 'Peta Kemampuan Siswa'
+              : 'Profil & Kartu Akun';
 
-  const triggerStudentFloatingMinimize = (
-    pos: 'left' | 'right' | 'top' | 'bottom'
-  ) => {
-    setStudentMenuDockPos(pos);
-    setIsStudentFloatingMinimized(true);
-    setIsStudentFloatingPillOnly(false);
-  };
-
-  const restoreStudentFullMenu = () => {
-    setIsStudentFloatingMinimized(false);
-    setIsStudentFloatingPillOnly(false);
-    setIsSidebarMinimized(false);
-    setIsStudentMenuVertCollapsed(false);
-  };
+  const modalResolvedQuestionsCount = useMemo(() => {
+    if (!liveTokenModalExam) return 0;
+    const matched = resolveQuestionsForExamOrResult(liveTokenModalExam.id);
+    if (matched.length > 0) return matched.length;
+    return questions.length > 0 ? questions.length : 40;
+  }, [liveTokenModalExam, resolveQuestionsForExamOrResult, questions.length]);
 
   return (
-    <div className="max-w-[1440px] mx-auto w-full py-4 px-3 sm:px-6 relative">
-      {/* ===================================================================== */}
-      {/* FLOATING MINIMIZED MAIN MENU DOCK / CAPSULE PORTAL SISWA (4 ARAH)     */}
-      {/* ===================================================================== */}
-      {isStudentFloatingMinimized && (
-        <div
-          aria-label="Menu Utama Siswa Mengambang (Floating Dock 4 Arah)"
-          className={`fixed z-50 transition-all duration-300 ${
-            studentMenuDockPos === 'left'
-              ? 'left-2.5 top-1/2 -translate-y-1/2 max-h-[90vh] overflow-y-auto'
-              : studentMenuDockPos === 'right'
-                ? 'right-2.5 top-1/2 -translate-y-1/2 max-h-[90vh] overflow-y-auto'
-                : studentMenuDockPos === 'top'
-                  ? 'top-16 left-1/2 -translate-x-1/2 max-w-[96vw] overflow-x-auto'
-                  : 'bottom-3.5 left-1/2 -translate-x-1/2 max-w-[96vw] overflow-x-auto'
-          }`}
-        >
-          {isStudentFloatingPillOnly ? (
-            <div className="bg-slate-900/95 text-white border-2 border-amber-400/80 rounded-full px-3.5 py-2 shadow-2xl backdrop-blur-md flex items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-extrabold text-[11px]">
-                Menu {activeStudentMenuObj.num}
-              </span>
-              <span className="font-bold text-white truncate max-w-[160px] hidden sm:inline">
-                {activeStudentMenuObj.title}
-              </span>
-              <button
-                type="button"
-                onClick={() => setIsStudentFloatingPillOnly(false)}
-                className="px-2.5 py-1 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-[11px] cursor-pointer"
-              >
-                Buka Dock
-              </button>
-              <button
-                type="button"
-                onClick={restoreStudentFullMenu}
-                className="px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[11px] cursor-pointer"
-              >
-                Buka Penuh
-              </button>
+    <div className="max-w-7xl mx-auto w-full py-4 sm:py-6 pb-24 lg:pb-8 px-4 sm:px-6 space-y-5">
+      {/* Thin Navy Student Identity Header */}
+      <div className="bg-[#0F2A52] text-white rounded-xl px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="w-9 h-9 rounded-lg bg-blue-700 text-white font-semibold text-sm flex items-center justify-center shrink-0">
+            {student.nama
+              .split(' ')
+              .slice(0, 2)
+              .map((p) => p[0] || '')
+              .join('')
+              .toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <div className="text-sm sm:text-base font-semibold text-white truncate">
+              {student.nama}
             </div>
-          ) : (
-            <div
-              className={`bg-slate-900/95 text-white border border-indigo-400/50 rounded-2xl p-2 shadow-2xl backdrop-blur-md flex ${
-                isStudentHorizontalDock
-                  ? 'flex-row items-center gap-1.5 flex-wrap sm:flex-nowrap'
-                  : 'flex-col items-center gap-1.5'
-              }`}
-            >
-              <div
-                className={`flex items-center gap-1 ${
-                  isStudentHorizontalDock
-                    ? 'pr-2 border-r border-white/15'
-                    : 'pb-1.5 border-b border-white/15 flex-col'
-                }`}
-              >
-                <span className="text-[9px] font-extrabold uppercase tracking-wider text-amber-300 px-1">
-                  FL-SISWA
-                </span>
-                <div className="flex items-center gap-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setStudentMenuDockPos('left')}
-                    title="Pindahkan Menu Mengambang ke Kiri"
-                    className={`p-1 rounded-md cursor-pointer ${
-                      studentMenuDockPos === 'left'
-                        ? 'bg-amber-400 text-slate-950'
-                        : 'bg-white/10 text-slate-300 hover:bg-white/20'
-                    }`}
-                  >
-                    <PanelLeftClose className="w-3 h-3" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStudentMenuDockPos('top')}
-                    title="Pindahkan Menu Mengambang ke Atas"
-                    className={`p-1 rounded-md cursor-pointer ${
-                      studentMenuDockPos === 'top'
-                        ? 'bg-amber-400 text-slate-950'
-                        : 'bg-white/10 text-slate-300 hover:bg-white/20'
-                    }`}
-                  >
-                    <ChevronUp className="w-3 h-3" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStudentMenuDockPos('bottom')}
-                    title="Pindahkan Menu Mengambang ke Bawah"
-                    className={`p-1 rounded-md cursor-pointer ${
-                      studentMenuDockPos === 'bottom'
-                        ? 'bg-amber-400 text-slate-950'
-                        : 'bg-white/10 text-slate-300 hover:bg-white/20'
-                    }`}
-                  >
-                    <ChevronDown className="w-3 h-3" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStudentMenuDockPos('right')}
-                    title="Pindahkan Menu Mengambang ke Kanan"
-                    className={`p-1 rounded-md cursor-pointer ${
-                      studentMenuDockPos === 'right'
-                        ? 'bg-amber-400 text-slate-950'
-                        : 'bg-white/10 text-slate-300 hover:bg-white/20'
-                    }`}
-                  >
-                    <PanelLeftOpen className="w-3 h-3" />
-                  </button>
-                </div>
-              </div>
-
-              <div
-                className={`flex ${
-                  isStudentHorizontalDock
-                    ? 'flex-row items-center gap-1'
-                    : 'flex-col items-center gap-1'
-                }`}
-              >
-                {studentSidebarMenus.map((item) => {
-                  const Icon = item.icon;
-                  const isSelected = item.matchIds.includes(activeMenu);
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      title={`${item.num}. ${item.title} — ${item.subtitle}`}
-                      onClick={() => setActiveMenu(item.id)}
-                      className={`rounded-xl transition-all cursor-pointer flex items-center justify-center ${
-                        isStudentHorizontalDock
-                          ? 'px-2.5 py-1.5 gap-1.5'
-                          : 'w-11 h-11 flex-col'
-                      } ${
-                        isSelected
-                          ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold shadow-md ring-2 ring-white'
-                          : 'bg-white/10 hover:bg-white/20 text-white'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4 shrink-0" />
-                      <span className="text-[10px] font-mono font-extrabold leading-none">
-                        {item.num}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div
-                className={`flex items-center gap-1 ${
-                  isStudentHorizontalDock
-                    ? 'pl-2 border-l border-white/15'
-                    : 'pt-1.5 border-t border-white/15 flex-col'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => setIsStudentFloatingPillOnly(true)}
-                  className="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-amber-300 text-[10px] font-extrabold cursor-pointer"
-                >
-                  Kapsul
-                </button>
-                <button
-                  type="button"
-                  onClick={restoreStudentFullMenu}
-                  className="px-2 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[10px] font-extrabold cursor-pointer"
-                >
-                  Buka
-                </button>
-              </div>
+            <div className="text-xs text-slate-300 tabular-nums truncate">
+              Kelas {student.kelas} · Absen #{absenInfo.noAbsen} ·{' '}
+              <span className="font-mono text-white">{assignedPackageBadge}</span>
             </div>
-          )}
-        </div>
-      )}
-
-      {/* BAR KONTROL MINIMIZE MENGAMBANG 4 ARAH (ATAS, BAWAH, KIRI, KANAN) PORTAL SISWA */}
-      <div className="mb-3 bg-white border border-indigo-200/90 rounded-xl px-3.5 py-2 shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-950 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider">
-            <span>Menu Mengambang 4 Arah</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              if (isStudentFloatingMinimized && studentMenuDockPos === 'left') {
-                restoreStudentFullMenu();
-              } else {
-                triggerStudentFloatingMinimize('left');
-              }
-            }}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold text-[11px] cursor-pointer border ${
-              isStudentFloatingMinimized && studentMenuDockPos === 'left'
-                ? 'bg-indigo-600 text-white border-indigo-600'
-                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-            }`}
-          >
-            <PanelLeftClose className="w-3.5 h-3.5" />
-            <span>
-              {isStudentFloatingMinimized && studentMenuDockPos === 'left'
-                ? 'Buka dari Kiri'
-                : 'Mengambang Kiri'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (isStudentFloatingMinimized && studentMenuDockPos === 'right') {
-                restoreStudentFullMenu();
-              } else {
-                triggerStudentFloatingMinimize('right');
-              }
-            }}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold text-[11px] cursor-pointer border ${
-              isStudentFloatingMinimized && studentMenuDockPos === 'right'
-                ? 'bg-indigo-600 text-white border-indigo-600'
-                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-            }`}
-          >
-            <PanelLeftOpen className="w-3.5 h-3.5" />
-            <span>
-              {isStudentFloatingMinimized && studentMenuDockPos === 'right'
-                ? 'Buka dari Kanan'
-                : 'Mengambang Kanan'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (isStudentFloatingMinimized && studentMenuDockPos === 'top') {
-                restoreStudentFullMenu();
-              } else {
-                triggerStudentFloatingMinimize('top');
-              }
-            }}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold text-[11px] cursor-pointer border ${
-              isStudentFloatingMinimized && studentMenuDockPos === 'top'
-                ? 'bg-blue-600 text-white border-blue-600'
-                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-            }`}
-          >
-            <ChevronUp className="w-3.5 h-3.5" />
-            <span>
-              {isStudentFloatingMinimized && studentMenuDockPos === 'top'
-                ? 'Buka dari Atas'
-                : 'Mengambang Atas'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (isStudentFloatingMinimized && studentMenuDockPos === 'bottom') {
-                restoreStudentFullMenu();
-              } else {
-                triggerStudentFloatingMinimize('bottom');
-              }
-            }}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold text-[11px] cursor-pointer border ${
-              isStudentFloatingMinimized && studentMenuDockPos === 'bottom'
-                ? 'bg-emerald-600 text-white border-emerald-600'
-                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-            }`}
-          >
-            <ChevronDown className="w-3.5 h-3.5" />
-            <span>
-              {isStudentFloatingMinimized && studentMenuDockPos === 'bottom'
-                ? 'Buka dari Bawah'
-                : 'Mengambang Bawah'}
-            </span>
-          </button>
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsTopBannerMinimized((prev) => !prev)}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 cursor-pointer"
-        >
-          {isTopBannerMinimized ? (
-            <>
-              <ChevronDown className="w-3.5 h-3.5" />
-              <span>Buka Banner Atas</span>
-            </>
-          ) : (
-            <>
-              <ChevronUp className="w-3.5 h-3.5" />
-              <span>Minimize Banner Atas</span>
-            </>
-          )}
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() =>
+              downloadStudentTokenCardsPdf([student], {
+                kelasLabel: `Kartu Akun & Nilai - ${student.nama}`,
+                exams,
+                questions,
+                results,
+                allStudents,
+                includeSummaryPage: false,
+              })
+            }
+            className="min-h-[40px] px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <Download className="w-4 h-4 shrink-0" />
+            <span className="hidden sm:inline">Kartu Akun</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onLogout}
+            className="min-h-[40px] px-3.5 py-2 rounded-lg bg-white text-[#0F2A52] hover:bg-slate-100 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <LogOut className="w-4 h-4 shrink-0" />
+            <span>Keluar</span>
+          </button>
+        </div>
       </div>
 
-      <div
-        className={`flex items-start gap-5 ${
-          studentMenuDockPos === 'right'
-            ? 'flex-col lg:flex-row-reverse'
-            : studentMenuDockPos === 'top'
-              ? 'flex-col'
-              : studentMenuDockPos === 'bottom'
-                ? 'flex-col-reverse'
-                : 'flex-col lg:flex-row'
-        }`}
+      {/* Desktop 4-Tab Horizontal Navigation */}
+      <nav
+        aria-label="Navigasi Portal Akun Siswa"
+        className="hidden lg:flex items-center justify-between gap-4 bg-white border border-slate-200 rounded-xl px-4"
       >
-        {/* ================================================================= */}
-        {/* 4-DIRECTION COLLAPSIBLE / MINIMIZABLE SIDEBAR (PORTAL SISWA)      */}
-        {/* ================================================================= */}
-        {!isStudentFloatingMinimized && (
-        <aside
-          aria-label="Menu Utama Portal Siswa"
-          className={`w-full shrink-0 transition-all duration-300 ease-in-out ${
-            isStudentHorizontalDock
-              ? 'w-full'
-              : `lg:sticky lg:top-20 ${isSidebarMinimized ? 'lg:w-20' : 'lg:w-72'}`
-          }`}
-        >
-          <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
-            {/* Sidebar Header with Minimize / Expand Toggle */}
-            <div className="bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white p-3.5 border-b border-indigo-900 flex items-center justify-between gap-2">
-              {(!isSidebarMinimized || isStudentHorizontalDock) && (
-                <div className="min-w-0">
-                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
-                    Menu Utama Siswa
-                  </div>
-                  <div className="text-xs font-bold text-white truncate">
-                    Progres Ujian: {studentCompetencyProfile.completionPercent}%
-                  </div>
-                </div>
-              )}
-
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => triggerStudentFloatingMinimize('left')}
-                  title="Minimize Mengambang ke Kiri"
-                  className="hidden lg:inline-flex items-center justify-center gap-1 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-white font-bold text-[10px] px-1.5 py-1 transition-all cursor-pointer"
-                >
-                  <PanelLeftClose className="w-3.5 h-3.5 text-amber-300" />
-                  {!isSidebarMinimized && <span>Kiri</span>}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => triggerStudentFloatingMinimize('top')}
-                  title="Minimize Mengambang ke Atas"
-                  className="hidden lg:inline-flex items-center justify-center gap-1 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-amber-300 font-bold text-[10px] px-1.5 py-1 transition-all cursor-pointer"
-                >
-                  <ChevronUp className="w-3.5 h-3.5" />
-                  {!isSidebarMinimized && <span>Atas</span>}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => triggerStudentFloatingMinimize('bottom')}
-                  title="Minimize Mengambang ke Bawah"
-                  className="hidden lg:inline-flex items-center justify-center gap-1 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-emerald-300 font-bold text-[10px] px-1.5 py-1 transition-all cursor-pointer"
-                >
-                  <ChevronDown className="w-3.5 h-3.5" />
-                  {!isSidebarMinimized && <span>Bawah</span>}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => triggerStudentFloatingMinimize('right')}
-                  title="Minimize Mengambang ke Kanan"
-                  className="hidden lg:inline-flex items-center justify-center gap-1 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-cyan-300 font-bold text-[10px] px-1.5 py-1 transition-all cursor-pointer"
-                >
-                  <PanelLeftOpen className="w-3.5 h-3.5" />
-                  {!isSidebarMinimized && <span>Kanan</span>}
-                </button>
-
-                {/* Mobile / Tablet Open-Close Menu Button */}
-                <button
-                  type="button"
-                  onClick={() => setIsMobileSidebarOpen((prev) => !prev)}
-                  className="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs cursor-pointer"
-                >
-                  {isMobileSidebarOpen ? (
-                    <>
-                      <ChevronUp className="w-4 h-4" />
-                      <span>Minimize Menu</span>
-                    </>
-                  ) : (
-                    <>
-                      <ChevronDown className="w-4 h-4" />
-                      <span>Buka Menu ({activeStudentMenuObj.title})</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {/* Sidebar Menu Items List */}
-            {!isStudentMenuVertCollapsed && (
-              <nav
-                aria-label="Navigasi Portal Akun Siswa"
-                className={`${
-                  isMobileSidebarOpen ? 'block' : 'hidden lg:block'
-                } p-2.5 bg-gradient-to-b from-slate-50/70 to-white ${
-                  isStudentHorizontalDock
-                    ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2'
-                    : 'space-y-1.5'
+        <div className="flex items-center gap-2">
+          {studentSidebarMenus.map((item) => {
+            const Icon = item.icon;
+            const isSelected = item.matchIds.includes(activeMenu);
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveMenu(item.id)}
+                className={`min-h-[48px] px-3.5 py-3 text-sm inline-flex items-center gap-2 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                  isSelected
+                    ? 'border-blue-700 text-blue-700 font-semibold'
+                    : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
                 }`}
               >
-                {studentSidebarMenus.map((item) => {
-                  const Icon = item.icon;
-                  const isSelected = item.matchIds.includes(activeMenu);
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      title={`${item.num}. ${item.title} — ${item.subtitle} (${item.badge})`}
-                      onClick={() => {
-                        setActiveMenu(item.id);
-                        setIsMobileSidebarOpen(false);
-                      }}
-                      className={`w-full rounded-xl border transition-all cursor-pointer flex items-center ${
-                        isSidebarMinimized && !isStudentHorizontalDock
-                          ? 'lg:justify-center lg:p-2.5 p-3 justify-between'
-                          : 'p-2.5 justify-between gap-2.5'
-                      } ${
-                        isSelected
-                          ? item.activeClass
-                          : 'bg-white hover:bg-slate-100/80 text-slate-800 border-slate-200/90 hover:border-blue-300'
-                      }`}
-                    >
-                      <div
-                        className={`flex items-center ${
-                          isSidebarMinimized && !isStudentHorizontalDock
-                            ? 'lg:flex-col lg:gap-1 gap-2.5'
-                            : 'gap-2.5 min-w-0'
-                        }`}
-                      >
-                        <div
-                          className={`p-2 rounded-xl shrink-0 ${
-                            isSelected ? item.iconBoxActive : item.iconBoxIdle
-                          }`}
-                        >
-                          <Icon className="w-4 h-4" />
-                        </div>
-
-                        {isSidebarMinimized && !isStudentHorizontalDock ? (
-                          <span
-                            className={`hidden lg:block text-[10px] font-mono font-extrabold leading-none ${
-                              isSelected ? 'text-white' : 'text-slate-600'
-                            }`}
-                          >
-                            {item.num}
-                          </span>
-                        ) : null}
-
-                        <div
-                          className={`text-left min-w-0 ${
-                            isSidebarMinimized && !isStudentHorizontalDock
-                              ? 'lg:hidden block'
-                              : 'block'
-                          }`}
-                        >
-                          <div className="text-xs font-extrabold leading-snug">
-                            {item.num}. {item.title}
-                          </div>
-                          <div
-                            className={`text-[11px] leading-tight mt-0.5 ${
-                              isSelected ? 'text-white/85' : 'text-slate-500'
-                            }`}
-                          >
-                            {item.subtitle}
-                          </div>
-                        </div>
-                      </div>
-
-                      <span
-                        className={`px-2 py-0.5 text-[10px] font-mono tabular-nums rounded-md font-extrabold shrink-0 ${
-                          isSidebarMinimized && !isStudentHorizontalDock
-                            ? 'lg:hidden inline-block'
-                            : 'inline-block'
-                        } ${isSelected ? item.badgeActive : item.badgeIdle}`}
-                      >
-                        {item.badge}
-                      </span>
-                    </button>
-                  );
-                })}
-
-                {/* Sidebar Bottom Quick Actions (Download Kartu PDF & Logout) */}
-                <div
-                  className={`${
-                    isStudentHorizontalDock
-                      ? 'col-span-full flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-200'
-                      : 'pt-2.5 mt-2 border-t border-slate-200 space-y-1.5'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() =>
-                      downloadStudentTokenCardsPdf([student], {
-                        kelasLabel: `Kartu Akun & Nilai - ${student.nama}`,
-                        exams,
-                        questions,
-                        results,
-                        allStudents,
-                        includeSummaryPage: false,
-                      })
-                    }
-                    title="Unduh Kartu Akun & Token (.PDF)"
-                    className={`rounded-xl border border-indigo-200 bg-indigo-50/80 hover:bg-indigo-100 text-indigo-900 font-bold text-xs transition-colors cursor-pointer flex items-center ${
-                      isStudentHorizontalDock
-                        ? 'px-3 py-2 gap-2'
-                        : isSidebarMinimized
-                          ? 'w-full lg:justify-center lg:p-2.5 px-3 py-2 gap-2'
-                          : 'w-full px-3 py-2 gap-2'
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{item.title}</span>
+                {item.count !== null && (
+                  <span
+                    className={`px-1.5 py-0.5 text-xs font-mono tabular-nums rounded ${
+                      isSelected
+                        ? 'bg-blue-50 text-blue-700'
+                        : 'bg-slate-100 text-slate-600'
                     }`}
                   >
-                    <Download className="w-4 h-4 text-indigo-600 shrink-0" />
-                    <span
-                      className={
-                        isSidebarMinimized && !isStudentHorizontalDock
-                          ? 'lg:hidden'
-                          : ''
-                      }
-                    >
-                      Unduh Kartu &amp; Token (.PDF)
-                    </span>
-                  </button>
+                    {item.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
 
-                  <button
-                    type="button"
-                    onClick={onLogout}
-                    title="Keluar dari Akun Siswa"
-                    className={`rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition-colors cursor-pointer flex items-center ${
-                      isStudentHorizontalDock
-                        ? 'px-3 py-2 gap-2'
-                        : isSidebarMinimized
-                          ? 'w-full lg:justify-center lg:p-2.5 px-3 py-2 gap-2'
-                          : 'w-full px-3 py-2 gap-2'
-                    }`}
-                  >
-                    <LogOut className="w-4 h-4 text-rose-600 shrink-0" />
-                    <span
-                      className={
-                        isSidebarMinimized && !isStudentHorizontalDock
-                          ? 'lg:hidden'
-                          : ''
-                      }
-                    >
-                      Keluar Akun Siswa
-                    </span>
-                  </button>
-                </div>
-              </nav>
-            )}
-          </div>
-        </aside>
-        )}
+        <div className="text-xs text-slate-500 flex items-center gap-2 shrink-0">
+          <span>{activeStudentMenuObj.title}:</span>
+          <span className="font-semibold text-slate-800">{activeMenuPageTitle}</span>
+        </div>
+      </nav>
 
-        {/* ================================================================= */}
-        {/* RIGHT MAIN WORKSPACE AREA (PORTAL SISWA)                          */}
-        {/* ================================================================= */}
-        <div className="flex-1 min-w-0 w-full space-y-6">
-          {/* Compact Institutional Student Account Banner */}
-          {!isTopBannerMinimized && (
-          <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs">
-            <div className="bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white">
-              <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-emerald-400 via-cyan-400 to-blue-500" />
-              <div className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="flex items-start gap-3 min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (isStudentFloatingMinimized) {
-                        restoreStudentFullMenu();
-                      } else {
-                        triggerStudentFloatingMinimize(studentMenuDockPos);
-                      }
-                    }}
-                    title={
-                      isStudentFloatingMinimized
-                        ? 'Buka Lebar Menu Utama'
-                        : 'Minimize Menu Utama Mengambang'
-                    }
-                    className="inline-flex items-center justify-center p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-amber-300 transition-colors cursor-pointer shrink-0 mt-0.5"
-                  >
-                    {isStudentFloatingMinimized ? (
-                      <PanelLeftOpen className="w-4 h-4" />
-                    ) : (
-                      <PanelLeftClose className="w-4 h-4" />
-                    )}
-                  </button>
+      {/* Main Workspace Area */}
+      <div className="w-full space-y-6">
 
-                  <div className="space-y-1.5 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                        <ShieldCheck className="w-3.5 h-3.5" />
-                        <span>Akun Siswa Terverifikasi</span>
-                      </span>
-                      <span className="px-2.5 py-0.5 rounded-lg font-mono font-bold bg-indigo-500/30 text-amber-300 border border-indigo-400/30">
-                        Kelas {student.kelas} · Absen #{absenInfo.noAbsen} ({absenInfo.ganjilGenapLabel})
-                      </span>
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg font-mono font-extrabold bg-amber-400 text-slate-950">
-                        <Shuffle className="w-3 h-3" />
-                        <span>{assignedPackageBadge}</span>
-                      </span>
-                    </div>
-                    <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-white">
-                      Halo, {student.nama} —{' '}
-                      <span className="text-amber-300">
-                        {activeStudentMenuObj.title}
-                      </span>
-                    </h1>
+          {/* Warning if student is currently blocked by Anti-Cheat */}
+          {student.status_ujian === 'Diblokir' && (
+            <div
+              role="alert"
+              className="p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="flex items-start gap-3">
+                <Lock className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-bold text-sm text-red-950">
+                    Status Sesi Ujian Anda Sedang Diblokir Sementara
                   </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                  <div className="px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 text-xs backdrop-blur-xs">
-                    <div className="text-[10px] uppercase tracking-wider text-blue-200 font-semibold">
-                      Password / Token Login Saya
-                    </div>
-                    <div className="font-mono font-extrabold text-sm text-amber-300 mt-0.5 flex items-center gap-2">
-                      <span>{student.password_login || student.token_ujian}</span>
-                      <button
-                        type="button"
-                        onClick={() => setActiveMenu('profil')}
-                        className="text-[10px] font-sans font-bold px-2 py-0.5 rounded-md bg-white/15 hover:bg-white/25 text-white cursor-pointer transition-colors"
-                      >
-                        Ubah
-                      </button>
-                    </div>
-                  </div>
+                  <p className="mt-0.5 leading-relaxed">
+                    Sistem mendeteksi perpindahan tab/jendela saat ujian berlangsung.
+                    Jika Guru Pengawas sudah membuka blokir Anda, klik tombol di samping untuk membersihkan cache blokir browser dan melanjutkan ujian.
+                  </p>
+                  {unblockBannerFeedback && (
+                    <p className="mt-1.5 font-semibold text-slate-950 bg-amber-100 border border-amber-300 rounded px-2.5 py-1">
+                      {unblockBannerFeedback}
+                    </p>
+                  )}
                 </div>
               </div>
+              <button
+                type="button"
+                disabled={isSyncingUnblockStatus}
+                onClick={handleSyncUnblockFromDashboard}
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 shrink-0 cursor-pointer whitespace-nowrap"
+              >
+                <RotateCcw
+                  className={`w-3.5 h-3.5 ${isSyncingUnblockStatus ? 'animate-spin' : ''}`}
+                />
+                <span>
+                  {isSyncingUnblockStatus
+                    ? 'Menyinkronkan Server...'
+                    : 'Buka Kunci & Bersihkan Cache Blokir'}
+                </span>
+              </button>
             </div>
-          </div>
           )}
 
-      {/* Warning if student is currently blocked by Anti-Cheat */}
-      {student.status_ujian === 'Diblokir' && (
-        <div
-          role="alert"
-          className="p-4 rounded-xl bg-red-50 border border-red-300 text-xs text-red-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-        >
-          <div className="flex items-start gap-3">
-            <Lock className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-            <div>
-              <div className="font-bold text-sm text-red-950">
-                Status Sesi Ujian Anda Sedang Diblokir / Dikunci Sementara
-              </div>
-              <p className="mt-0.5 leading-relaxed">
-                Sistem mendeteksi perpindahan tab/jendela saat ujian berlangsung.
-                Jika Guru Pengawas sudah membuka blokir Anda, klik tombol di samping untuk membersihkan cache blokir browser dan melanjutkan ujian.
-              </p>
-              {unblockBannerFeedback && (
-                <p className="mt-1.5 font-semibold text-amber-900 bg-amber-100/80 border border-amber-300 rounded px-2.5 py-1">
-                  {unblockBannerFeedback}
-                </p>
-              )}
-            </div>
-          </div>
-          <button
-            type="button"
-            disabled={isSyncingUnblockStatus}
-            onClick={handleSyncUnblockFromDashboard}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 shrink-0 cursor-pointer shadow-2xs"
-          >
-            <RotateCcw
-              className={`w-3.5 h-3.5 ${isSyncingUnblockStatus ? 'animate-spin' : ''}`}
-            />
-            <span>
-              {isSyncingUnblockStatus
-                ? 'Menyinkronkan Server...'
-                : 'Buka Kunci & Bersihkan Cache Blokir'}
-            </span>
-          </button>
-        </div>
-      )}
-
-      {/* =================================================================== */}
-      {/* MENU 1: DASHBOARD / BERANDA                                         */}
-      {/* =================================================================== */}
-      {activeMenu === 'beranda' && (
-        <div className="space-y-6">
-          {/* 4 Colorful KPI Summary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-gradient-to-br from-blue-50/90 via-white to-indigo-50/50 border border-blue-200/90 rounded-2xl p-4 shadow-2xs">
-              <div className="flex items-center justify-between text-xs font-bold text-blue-800">
-                <span>Ujian Aktif Hari Ini</span>
-                <span className="p-1.5 rounded-lg bg-blue-100 text-blue-700">
-                  <Calendar className="w-4 h-4" />
-                </span>
-              </div>
-              <div className="text-2xl font-extrabold font-mono tabular-nums text-blue-950 mt-2">
-                {activeClassExams.length}{' '}
-                <span className="text-xs font-sans font-semibold text-blue-700">
-                  sesi dibuka
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-600 mt-1">
-                Khusus Kelas {student.kelas} (Tingkat {studentTingkat})
-              </p>
-            </div>
-
-            <div className="bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/50 border border-emerald-200/90 rounded-2xl p-4 shadow-2xs">
-              <div className="flex items-center justify-between text-xs font-bold text-emerald-800">
-                <span>Progres Penyelesaian</span>
-                <span className="p-1.5 rounded-lg bg-emerald-100 text-emerald-700">
-                  <CheckCircle2 className="w-4 h-4" />
-                </span>
-              </div>
-              <div className="text-2xl font-extrabold font-mono tabular-nums text-emerald-950 mt-2">
-                {studentCompetencyProfile.completedCount}/
-                {studentCompetencyProfile.totalAssigned}{' '}
-                <span className="text-xs font-sans font-semibold text-emerald-700">
-                  ({studentCompetencyProfile.completionPercent}%)
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-600 mt-1">
-                {studentCompetencyProfile.passKkmCount} paket lulus KKM (&ge; 70)
-              </p>
-            </div>
-
-            <div className="bg-gradient-to-br from-violet-50/90 via-white to-purple-50/50 border border-violet-200/90 rounded-2xl p-4 shadow-2xs">
-              <div className="flex items-center justify-between text-xs font-bold text-violet-800">
-                <span>Rata-Rata Nilai Akademik</span>
-                <span className="p-1.5 rounded-lg bg-violet-100 text-violet-700">
-                  <Award className="w-4 h-4" />
-                </span>
-              </div>
-              <div className="text-2xl font-extrabold font-mono tabular-nums text-violet-950 mt-2">
-                {averageScore !== null ? `${averageScore}` : '-'}{' '}
-                <span className="text-xs font-sans font-semibold text-violet-700">
-                  / 100
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-600 mt-1">
-                LOTS: {studentCompetencyProfile.overallLots}% · HOTS:{' '}
-                {studentCompetencyProfile.overallHots}%
-              </p>
-            </div>
-
-            <div className="bg-gradient-to-br from-amber-50/90 via-white to-orange-50/50 border border-amber-200/90 rounded-2xl p-4 shadow-2xs">
-              <div className="flex items-center justify-between text-xs font-bold text-amber-900">
-                <span>Paket Distribusi Soal</span>
-                <span className="p-1.5 rounded-lg bg-amber-100 text-amber-800">
-                  <Shuffle className="w-4 h-4" />
-                </span>
-              </div>
-              <div className="text-xl font-extrabold font-mono text-amber-950 mt-2">
-                {assignedPackageBadge}
-              </div>
-              <p className="text-[11px] text-slate-600 mt-1">
-                Absen #{absenInfo.noAbsen} ({absenInfo.ganjilGenapLabel}) · Terkunci Presisi
-              </p>
-            </div>
-          </div>
-
-          {/* Highlighted Dashboard Progres & Peta Kemampuan Siswa on Beranda */}
-          <div className="bg-white border border-indigo-200/90 rounded-2xl overflow-hidden shadow-xs">
-            <div className="bg-gradient-to-r from-indigo-900 via-purple-900 to-slate-900 px-6 py-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                  <TrendingUp className="w-3.5 h-3.5" />
-                  <span>Ringkasan Progres Belajar &amp; Peta Kemampuan Siswa</span>
-                </div>
-                <h2 className="text-base sm:text-lg font-extrabold text-white mt-0.5">
-                  {studentCompetencyProfile.competencyTitle}
-                </h2>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="px-3 py-1 rounded-lg text-[11px] font-mono font-extrabold bg-white/15 border border-white/25 text-amber-300">
-                  {studentCompetencyProfile.competencyBadge}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveMenu('kemampuan')}
-                  className="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-colors cursor-pointer shadow-2xs"
-                >
-                  Buka Laporan Kemampuan Lengkap →
-                </button>
-              </div>
-            </div>
-
-            <div className="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-              <div className="lg:col-span-5 space-y-3">
-                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                  {studentCompetencyProfile.narrative}
-                </p>
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                  <div className="flex items-center justify-between text-xs font-bold text-slate-800">
-                    <span>Progres Penyelesaian Paket Ujian Kelas</span>
-                    <span className="font-mono text-indigo-700">
-                      {studentCompetencyProfile.completedCount} /{' '}
-                      {studentCompetencyProfile.totalAssigned} Paket (
-                      {studentCompetencyProfile.completionPercent}%)
+          {/* MENU 1: BERANDA & UJIAN AKTIF */}
+          {activeMenu === 'beranda' && (
+            <div className="space-y-6">
+              {/* 4 Clean Metric Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-white border border-slate-200 rounded-xl p-5">
+                  <div className="flex items-center justify-between text-xs font-medium text-slate-600">
+                    <span>Ujian Aktif Hari Ini</span>
+                    <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+                      <Calendar className="w-4 h-4" />
                     </span>
                   </div>
-                  <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-500 rounded-full transition-all duration-500"
-                      style={{
-                        width: `${Math.max(
-                          4,
-                          studentCompetencyProfile.completionPercent
-                        )}%`,
-                      }}
-                    />
+                  <div className="text-2xl font-semibold font-mono tabular-nums text-slate-900 mt-2">
+                    {activeClassExams.length}{' '}
+                    <span className="text-xs font-sans font-medium text-slate-500">
+                      sesi dibuka
+                    </span>
                   </div>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Kelas {student.kelas} (Tingkat {studentTingkat})
+                  </p>
+                </div>
+
+                <div className="bg-white border border-slate-200 rounded-xl p-5">
+                  <div className="flex items-center justify-between text-xs font-medium text-slate-600">
+                    <span>Progres Penyelesaian</span>
+                    <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+                      <CheckCircle2 className="w-4 h-4" />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-semibold font-mono tabular-nums text-slate-900 mt-2">
+                    {studentCompetencyProfile.completedCount}/
+                    {studentCompetencyProfile.totalAssigned}{' '}
+                    <span className="text-xs font-sans font-medium text-emerald-700">
+                      ({studentCompetencyProfile.completionPercent}%)
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1 tabular-nums">
+                    {studentCompetencyProfile.passKkmCount} paket lulus KKM (&ge; 70)
+                  </p>
+                </div>
+
+                <div className="bg-white border border-slate-200 rounded-xl p-5">
+                  <div className="flex items-center justify-between text-xs font-medium text-slate-600">
+                    <span>Rata-Rata Nilai</span>
+                    <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+                      <Award className="w-4 h-4" />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-semibold font-mono tabular-nums text-slate-900 mt-2">
+                    {averageScore !== null ? `${averageScore}` : '-'}{' '}
+                    <span className="text-xs font-sans font-medium text-slate-500">
+                      / 100
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1 tabular-nums">
+                    LOTS: {studentCompetencyProfile.overallLots}% · HOTS:{' '}
+                    {studentCompetencyProfile.overallHots}%
+                  </p>
+                </div>
+
+                <div className="bg-white border border-slate-200 rounded-xl p-5">
+                  <div className="flex items-center justify-between text-xs font-medium text-slate-600">
+                    <span>Paket Distribusi Soal</span>
+                    <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+                      <Shuffle className="w-4 h-4" />
+                    </span>
+                  </div>
+                  <div className="text-xl font-semibold font-mono text-blue-700 mt-2">
+                    {assignedPackageBadge}
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Absen #{absenInfo.noAbsen} ({absenInfo.ganjilGenapLabel})
+                  </p>
                 </div>
               </div>
 
-              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="p-3.5 rounded-xl bg-blue-50/60 border border-blue-200/80 space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-bold text-blue-950">
-                    <span>Pemahaman Konsep Dasar (LOTS)</span>
-                    <span className="font-mono font-extrabold text-blue-700">
-                      {studentCompetencyProfile.overallLots}%
-                    </span>
+              {/* Ringkasan Progres Belajar & Peta Kemampuan */}
+              <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div className="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2 text-xs font-medium text-blue-700">
+                      <TrendingUp className="w-4 h-4" />
+                      <span>Ringkasan Progres Belajar &amp; Peta Kemampuan</span>
+                    </div>
+                    <h2 className="text-base font-semibold text-slate-900 mt-0.5">
+                      {studentCompetencyProfile.competencyTitle}
+                    </h2>
                   </div>
-                  <div className="w-full h-2 bg-blue-200/70 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-blue-600 rounded-full"
-                      style={{
-                        width: `${Math.min(
-                          100,
-                          Math.max(0, studentCompetencyProfile.overallLots)
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                  <div className="text-[11px] text-blue-800/80">
-                    Penguasaan definisi, klasifikasi &amp; konsep esensial
-                  </div>
-                </div>
-
-                <div className="p-3.5 rounded-xl bg-purple-50/60 border border-purple-200/80 space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-bold text-purple-950">
-                    <span>Penalaran Kritis &amp; Analisis (HOTS)</span>
-                    <span className="font-mono font-extrabold text-purple-700">
-                      {studentCompetencyProfile.overallHots}%
-                    </span>
-                  </div>
-                  <div className="w-full h-2 bg-purple-200/70 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-purple-600 rounded-full"
-                      style={{
-                        width: `${Math.min(
-                          100,
-                          Math.max(0, studentCompetencyProfile.overallHots)
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                  <div className="text-[11px] text-purple-800/80">
-                    Evaluasi studi kasus, wacana &amp; pemecahan masalah
-                  </div>
-                </div>
-
-                <div className="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200/80 space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-bold text-emerald-950">
-                    <span>Ketepatan Pilihan Ganda Tunggal</span>
-                    <span className="font-mono font-extrabold text-emerald-700">
-                      {studentCompetencyProfile.overallPg}%
-                    </span>
-                  </div>
-                  <div className="w-full h-2 bg-emerald-200/70 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-emerald-600 rounded-full"
-                      style={{
-                        width: `${Math.min(
-                          100,
-                          Math.max(0, studentCompetencyProfile.overallPg)
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                  <div className="text-[11px] text-emerald-800/80">
-                    Akurasi menjawab soal 1 kunci jawaban utama
-                  </div>
-                </div>
-
-                <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80 space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-bold text-amber-950">
-                    <span>Ketepatan PG Kompleks (Multi-Opsi)</span>
-                    <span className="font-mono font-extrabold text-amber-800">
-                      {studentCompetencyProfile.overallPgk}%
-                    </span>
-                  </div>
-                  <div className="w-full h-2 bg-amber-200/70 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-amber-500 rounded-full"
-                      style={{
-                        width: `${Math.min(
-                          100,
-                          Math.max(0, studentCompetencyProfile.overallPgk)
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                  <div className="text-[11px] text-amber-900/80">
-                    Akurasi memilih kombinasi pernyataan benar
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left Column: Pengumuman Sekolah & Guru */}
-            <div className="lg:col-span-5 bg-white border border-indigo-200/80 rounded-2xl overflow-hidden shadow-xs">
-              <div className="bg-gradient-to-r from-indigo-950 via-blue-900 to-slate-900 px-5 py-4 text-white flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Bell className="w-4 h-4 text-amber-300" />
-                  <h2 className="text-sm font-extrabold text-white">
-                    Pengumuman Sekolah &amp; Informasi Ujian
-                  </h2>
-                </div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-400 text-slate-950">
-                  Terbaru
-                </span>
-              </div>
-
-              <div className="p-5 space-y-3.5 text-xs">
-                {announcements.length > 0 ? (
-                  announcements.map((item) => (
-                    <div
-                      key={item.examId}
-                      className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-1"
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <span
+                      className={`px-2.5 py-1 rounded-md text-xs font-semibold border ${studentCompetencyProfile.competencyTone}`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-indigo-950">
-                          {item.title}
-                        </span>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-600 text-white">
-                          {item.kategori}
+                      {studentCompetencyProfile.competencyBadge}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveMenu('kemampuan')}
+                      className="min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-semibold bg-blue-700 hover:bg-blue-800 text-white transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      Buka Peta Kemampuan
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                  <div className="lg:col-span-5 space-y-3">
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                      {studentCompetencyProfile.narrative}
+                    </p>
+                    <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+                      <div className="flex items-center justify-between text-xs font-semibold text-slate-800">
+                        <span>Progres Paket Ujian</span>
+                        <span className="font-mono tabular-nums text-indigo-700">
+                          {studentCompetencyProfile.completedCount} /{' '}
+                          {studentCompetencyProfile.totalAssigned} (
+                          {studentCompetencyProfile.completionPercent}%)
                         </span>
                       </div>
-                      <p className="text-slate-700 leading-relaxed">
-                        {item.content}
+                      <div className="w-full h-2 bg-slate-200 rounded-md overflow-hidden">
+                        <div
+                          className="h-full bg-indigo-600 rounded-md transition-all duration-500"
+                          style={{
+                            width: `${Math.max(
+                              4,
+                              studentCompetencyProfile.completionPercent
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+                      <div className="flex items-center justify-between text-xs font-semibold text-slate-800">
+                        <span>Konsep Dasar (LOTS)</span>
+                        <span className="font-mono tabular-nums text-indigo-700">
+                          {studentCompetencyProfile.overallLots}%
+                        </span>
+                      </div>
+                      <div className="w-full h-2 bg-slate-200 rounded-md overflow-hidden">
+                        <div
+                          className="h-full bg-indigo-600 rounded-md"
+                          style={{
+                            width: `${Math.min(
+                              100,
+                              Math.max(0, studentCompetencyProfile.overallLots)
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                      <div className="text-xs text-slate-500">
+                        Penguasaan definisi &amp; konsep esensial
+                      </div>
+                    </div>
+
+                    <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+                      <div className="flex items-center justify-between text-xs font-semibold text-slate-800">
+                        <span>Penalaran Kritis (HOTS)</span>
+                        <span className="font-mono tabular-nums text-indigo-700">
+                          {studentCompetencyProfile.overallHots}%
+                        </span>
+                      </div>
+                      <div className="w-full h-2 bg-slate-200 rounded-md overflow-hidden">
+                        <div
+                          className="h-full bg-indigo-600 rounded-md"
+                          style={{
+                            width: `${Math.min(
+                              100,
+                              Math.max(0, studentCompetencyProfile.overallHots)
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                      <div className="text-xs text-slate-500">
+                        Evaluasi studi kasus &amp; wacana
+                      </div>
+                    </div>
+
+                    <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+                      <div className="flex items-center justify-between text-xs font-semibold text-slate-800">
+                        <span>Pilihan Ganda Tunggal</span>
+                        <span className="font-mono tabular-nums text-emerald-700">
+                          {studentCompetencyProfile.overallPg}%
+                        </span>
+                      </div>
+                      <div className="w-full h-2 bg-slate-200 rounded-md overflow-hidden">
+                        <div
+                          className="h-full bg-emerald-600 rounded-md"
+                          style={{
+                            width: `${Math.min(
+                              100,
+                              Math.max(0, studentCompetencyProfile.overallPg)
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                      <div className="text-xs text-slate-500">
+                        Akurasi soal 1 kunci jawaban
+                      </div>
+                    </div>
+
+                    <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+                      <div className="flex items-center justify-between text-xs font-semibold text-slate-800">
+                        <span>PG Kompleks (Multi-Opsi)</span>
+                        <span className="font-mono tabular-nums text-amber-700">
+                          {studentCompetencyProfile.overallPgk}%
+                        </span>
+                      </div>
+                      <div className="w-full h-2 bg-slate-200 rounded-md overflow-hidden">
+                        <div
+                          className="h-full bg-amber-600 rounded-md"
+                          style={{
+                            width: `${Math.min(
+                              100,
+                              Math.max(0, studentCompetencyProfile.overallPgk)
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                      <div className="text-xs text-slate-500">
+                        Akurasi kombinasi pernyataan benar
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* Left Column: Pengumuman Sekolah & Guru */}
+                <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl overflow-hidden">
+                  <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Bell className="w-4 h-4 text-indigo-600" />
+                      <h2 className="text-sm font-bold text-slate-900">
+                        Pengumuman &amp; Tata Tertib
+                      </h2>
+                    </div>
+                    <span className="text-xs font-medium text-slate-500">
+                      Info Ujian
+                    </span>
+                  </div>
+
+                  <div className="p-5 space-y-3 text-xs">
+                    {announcements.length > 0 &&
+                      announcements.map((item) => (
+                        <div
+                          key={item.examId}
+                          className="p-3.5 rounded-lg bg-indigo-50/70 border border-indigo-200 space-y-1"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-slate-900">
+                              {item.title}
+                            </span>
+                            <span className="px-2 py-0.5 rounded text-xs font-semibold bg-indigo-600 text-white">
+                              {item.kategori}
+                            </span>
+                          </div>
+                          <p className="text-slate-700 leading-relaxed">
+                            {item.content}
+                          </p>
+                        </div>
+                      ))}
+
+                    <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5 text-slate-700">
+                      <div className="font-bold flex items-center gap-1.5 text-slate-900">
+                        <KeyRound className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                        <span>Sistem 2-Token (Password Akun &amp; Token Sesi)</span>
+                      </div>
+                      <p className="leading-relaxed">
+                        1. <strong>Password Login Akun</strong> digunakan untuk masuk ke portal ini dan dapat diubah di menu <strong>Profil &amp; Kartu Akun</strong>.
+                      </p>
+                      <p className="leading-relaxed">
+                        2. <strong>Token Sesi Ujian</strong> diberikan oleh Guru Pengawas saat akan memulai ujian.
                       </p>
                     </div>
-                  ))
-                ) : null}
 
-                <div className="p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200 space-y-1.5 text-emerald-950">
-                  <div className="font-bold flex items-center gap-1.5 text-emerald-900">
-                    <KeyRound className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                    <span>Sistem 2-Token (Password Akun &amp; Token Sesi Ujian)</span>
+                    <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-200 space-y-1 text-amber-950">
+                      <div className="font-bold text-amber-900">
+                        Tata Tertib Keamanan Ujian (Anti-Cheat)
+                      </div>
+                      <p className="text-amber-800 leading-relaxed">
+                        Selama mengerjakan soal, jangan berpindah tab browser atau keluar dari mode layar penuh. Jawaban Anda tersimpan otomatis setiap detik.
+                      </p>
+                    </div>
                   </div>
-                  <p className="text-emerald-800 leading-relaxed">
-                    1. <strong>Password / Token Login Akun</strong> digunakan
-                    untuk masuk ke dashboard ini dan dapat Anda ubah sendiri di
-                    menu <strong>Profil &amp; Password</strong> agar mudah
-                    diingat.
-                  </p>
-                  <p className="text-emerald-800 leading-relaxed">
-                    2. <strong>Token Sesi Ujian</strong> diberikan oleh Guru
-                    Pengawas setiap kali akan memulai ujian di menu{' '}
-                    <strong>Jadwal &amp; Daftar Ujian</strong>.
-                  </p>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 space-y-1 text-amber-950">
-                  <div className="font-bold text-amber-900">
-                    Tata Tertib Keamanan Ujian (Anti-Cheat)
+                {/* Right Column: Rangkuman Ujian Hari Ini */}
+                <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden">
+                  <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-sm font-bold text-slate-900">
+                        Daftar Ujian Aktif Kelas {student.kelas}
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        Pilih sesi aktif untuk mulai mengerjakan
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveMenu('jadwal')}
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer whitespace-nowrap"
+                    >
+                      Lihat Semua Jadwal
+                    </button>
                   </div>
-                  <p className="text-amber-800 leading-relaxed">
-                    Selama mengerjakan soal, jangan berpindah tab browser atau
-                    keluar dari mode layar penuh. Jawaban Anda tersimpan
-                    otomatis (Autosave) setiap detik.
-                  </p>
+
+                  <div className="p-5 space-y-3">
+                    {activeClassExams.length === 0 ? (
+                      <div className="py-10 text-center space-y-2 border border-dashed border-slate-200 rounded-xl">
+                        <p className="text-sm font-semibold text-slate-700">
+                          Belum Ada Sesi Ujian yang Sedang Dibuka Saat Ini
+                        </p>
+                        <p className="text-xs text-slate-500 max-w-md mx-auto">
+                          Silakan tunggu Guru mengaktifkan paket ujian untuk kelas {student.kelas}, atau periksa nilai ujian Anda sebelumnya di menu <strong>Hasil &amp; Kemampuan</strong>.
+                        </p>
+                      </div>
+                    ) : (
+                      activeClassExams.map((ex) => {
+                        const resolvedQs = resolveQuestionsForExamOrResult(ex.id);
+                        const qCount =
+                          resolvedQs.length > 0
+                            ? resolvedQs.length
+                            : questions.length > 0
+                              ? questions.length
+                              : 40;
+                        const isDone = completedExamIds.has(Number(ex.id));
+                        const progressInfo = hasSavedProgressForExam(ex.id);
+                        const matchingResult = studentResults.find(
+                          (r) => Number(r.exam_id) === Number(ex.id)
+                        );
+
+                        return (
+                          <div
+                            key={ex.id}
+                            className="p-4 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                          >
+                            <div className="space-y-1.5 min-w-0">
+                              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                                <StatusChip variant="info">
+                                  {getEffectiveMataPelajaran(ex)}
+                                </StatusChip>
+                                {isDone && student.status_ujian !== 'Belum Mulai' ? (
+                                  <StatusChip
+                                    variant="success"
+                                    icon={<CheckCircle2 className="w-3.5 h-3.5" />}
+                                  >
+                                    Selesai
+                                  </StatusChip>
+                                ) : progressInfo.hasProgress ? (
+                                  <StatusChip variant="warning">
+                                    Berlangsung
+                                  </StatusChip>
+                                ) : (
+                                  <StatusChip variant="success">
+                                    Aktif
+                                  </StatusChip>
+                                )}
+                                <span className="font-mono font-medium text-slate-700">
+                                  {ex.kode_paket || assignedPackageBadge}
+                                </span>
+                              </div>
+                              <h3 className="text-base font-semibold text-slate-900">
+                                {ex.judul_ujian}
+                              </h3>
+                              <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 tabular-nums">
+                                <span className="flex items-center gap-1">
+                                  <Clock className="w-3.5 h-3.5 text-slate-500" />
+                                  <span>{ex.durasi_menit} Menit</span>
+                                </span>
+                                <span className="flex items-center gap-1">
+                                  <BookOpen className="w-3.5 h-3.5 text-slate-500" />
+                                  <span>{qCount} Soal</span>
+                                </span>
+                                {isDone &&
+                                  student.status_ujian !== 'Belum Mulai' &&
+                                  matchingResult &&
+                                  ex.tampilkan_nilai !== false && (
+                                    <span className="font-mono font-semibold text-emerald-700">
+                                      Nilai: {matchingResult.skor_angka}/100
+                                    </span>
+                                  )}
+                              </div>
+                            </div>
+
+                            <div className="flex items-center shrink-0">
+                              {isDone && student.status_ujian !== 'Belum Mulai' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setActiveMenu('hasil')}
+                                  className="min-h-[44px] px-4 py-2 text-xs sm:text-sm font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg cursor-pointer whitespace-nowrap"
+                                >
+                                  Lihat Nilai
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenStartExamModal(ex)}
+                                  className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 cursor-pointer whitespace-nowrap"
+                                >
+                                  <Play className="w-3.5 h-3.5 fill-current" />
+                                  <span>
+                                    {isDone && student.status_ujian === 'Belum Mulai'
+                                      ? 'Mulai Ujian Ulang'
+                                      : progressInfo.hasProgress
+                                        ? 'Lanjutkan'
+                                        : 'Mulai'}
+                                  </span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
+          )}
 
-            {/* Right Column: Rangkuman Ujian Hari Ini */}
-            <div className="lg:col-span-7 bg-white border border-indigo-200/80 rounded-2xl overflow-hidden shadow-xs">
-              <div className="bg-gradient-to-r from-indigo-950 via-blue-900 to-slate-900 px-5 py-4 text-white flex items-center justify-between gap-2">
-                <div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                    Rangkuman Ujian Hari Ini
-                  </div>
-                  <h2 className="text-sm font-extrabold text-white mt-0.5">
-                    Daftar Ujian Aktif untuk Kelas {student.kelas}
-                  </h2>
-                </div>
+          {/* Segmented Sub-Tabs for Jadwal & Riwayat */}
+          {(activeMenu === 'jadwal' || activeMenu === 'riwayat') && (
+            <div className="bg-white border border-slate-200 rounded-xl p-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setActiveMenu('jadwal')}
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+                  className={`min-h-[40px] inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                    activeMenu === 'jadwal'
+                      ? 'bg-blue-700 text-white'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
                 >
-                  Lihat Semua Jadwal
+                  <Calendar className="w-3.5 h-3.5" />
+                  <span>Jadwal Ujian ({classMatchedExams.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveMenu('riwayat')}
+                  className={`min-h-[40px] inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                    activeMenu === 'riwayat'
+                      ? 'bg-blue-700 text-white'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  <History className="w-3.5 h-3.5" />
+                  <span>
+                    Riwayat Sesi ({studentCompetencyProfile.completedCount}/
+                    {studentCompetencyProfile.totalAssigned})
+                  </span>
                 </button>
               </div>
-
-              <div className="p-5 space-y-3">
-                {activeClassExams.length === 0 ? (
-                  <div className="py-10 text-center space-y-2 border border-dashed border-slate-200 rounded-xl">
-                    <p className="text-sm font-bold text-slate-700">
-                      Belum Ada Sesi Ujian yang Sedang Dibuka Saat Ini
-                    </p>
-                    <p className="text-xs text-slate-500 max-w-md mx-auto">
-                      Silakan tunggu Guru Sosiologi mengaktifkan paket ujian
-                      untuk kelas {student.kelas}, atau periksa nilai ujian Anda
-                      sebelumnya di menu <strong>Hasil Ujian / Nilai</strong>.
-                    </p>
-                  </div>
-                ) : (
-                  activeClassExams.map((ex) => {
-                    const resolvedQs = resolveQuestionsForExamOrResult(ex.id);
-                    const qCount =
-                      resolvedQs.length > 0
-                        ? resolvedQs.length
-                        : questions.length > 0
-                          ? questions.length
-                          : 40;
-                    const isDone = completedExamIds.has(Number(ex.id));
-                    const progressInfo = hasSavedProgressForExam(ex.id);
-                    const matchingResult = studentResults.find(
-                      (r) => Number(r.exam_id) === Number(ex.id)
-                    );
-
-                    return (
-                      <div
-                        key={ex.id}
-                        className="p-4 rounded-xl border border-indigo-200/90 bg-gradient-to-r from-indigo-50/40 via-white to-emerald-50/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                      >
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-indigo-600 text-white">
-                              Mapel: {getEffectiveMataPelajaran(ex)}
-                            </span>
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                              AKTIF DIBUKA
-                            </span>
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800">
-                              {ex.kategori_ujian || 'Ujian CBT'}
-                            </span>
-                            <span className="px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200">
-                              {ex.kode_paket || assignedPackageBadge} · Absen #{absenInfo.noAbsen} ({absenInfo.ganjilGenapLabel})
-                            </span>
-                          </div>
-                          <h3 className="text-base font-extrabold text-slate-900">
-                            {ex.judul_ujian}
-                          </h3>
-                          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
-                            <span className="flex items-center gap-1">
-                              <Clock className="w-3.5 h-3.5 text-blue-600" />
-                              <span>Durasi: {ex.durasi_menit} Menit</span>
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
-                              <span>Jumlah Soal: {qCount} Butir</span>
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          {isDone && student.status_ujian !== 'Belum Mulai' ? (
-                            <div className="flex flex-col sm:items-end gap-1.5">
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                                <span>
-                                  Selesai Dikerjakan
-                                  {matchingResult &&
-                                  ex.tampilkan_nilai !== false
-                                    ? ` (${matchingResult.skor_angka}/100)`
-                                    : ''}
-                                </span>
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => setActiveMenu('hasil')}
-                                className="px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg cursor-pointer"
-                              >
-                                Lihat Nilai &amp; PDF
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="flex flex-col sm:items-end gap-1.5">
-                              {isDone && student.status_ujian === 'Belum Mulai' && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
-                                  Dijadwalkan Ujian Ulang · Nilai Awal
-                                  {matchingResult && ex.tampilkan_nilai !== false
-                                    ? ` (${matchingResult.skor_angka}/100)`
-                                    : ''}{' '}
-                                  Tersimpan
-                                </span>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => handleOpenStartExamModal(ex)}
-                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 shadow-xs cursor-pointer"
-                              >
-                                <Play className="w-3.5 h-3.5 fill-current" />
-                                <span>
-                                  {isDone && student.status_ujian === 'Belum Mulai'
-                                    ? 'Mulai Ujian Ulang (Input Token)'
-                                    : progressInfo.hasProgress
-                                      ? `Lanjutkan Ujian (${progressInfo.answeredCount} Dijawab)`
-                                      : 'Mulai Ujian (Input Token)'}
-                                </span>
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
+              <span className="px-2 text-xs text-slate-500 hidden sm:inline">
+                Minimal pengerjaan 25 menit · Maks 3x pelanggaran
+              </span>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* =================================================================== */}
-      {/* MENU 02 TERPADU: JADWAL UJIAN & RIWAYAT SESI (MINIMIZABLE SUB-MENU) */}
-      {/* =================================================================== */}
-      {(activeMenu === 'jadwal' || activeMenu === 'riwayat') && (
-        <div className="bg-white border border-slate-200 rounded-xl p-2 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
-          {!isStudentSubMenuMinimized ? (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setActiveMenu('jadwal')}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                  activeMenu === 'jadwal'
-                    ? 'bg-emerald-600 text-white shadow-2xs'
-                    : 'text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                <Calendar className="w-3.5 h-3.5" />
-                <span>02A. Daftar Jadwal &amp; Mulai Ujian ({classMatchedExams.length})</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveMenu('riwayat')}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                  activeMenu === 'riwayat'
-                    ? 'bg-emerald-600 text-white shadow-2xs'
-                    : 'text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                <History className="w-3.5 h-3.5" />
-                <span>
-                  02B. Tabel Riwayat Status Sesi ({studentCompetencyProfile.completedCount}/
-                  {studentCompetencyProfile.totalAssigned} Selesai)
-                </span>
-              </button>
-            </div>
-          ) : (
-            <span className="text-xs font-extrabold text-emerald-900 px-2">
-              Sub-Menu Modul 02 (Diminimize):{' '}
-              {activeMenu === 'jadwal'
-                ? '02A. Daftar Jadwal & Mulai Ujian'
-                : '02B. Tabel Riwayat Status Sesi'}
-            </span>
           )}
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-1 text-[11px] font-semibold text-slate-500 hidden sm:inline">
-              Minimal pengerjaan 25 menit · Maks 3x pelanggaran
-            </span>
-            <button
-              type="button"
-              onClick={() => setIsStudentSubMenuMinimized((p) => !p)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
-            >
-              {isStudentSubMenuMinimized ? (
-                <>
-                  <ChevronDown className="w-3.5 h-3.5" />
-                  <span>Buka Sub-Menu</span>
-                </>
-              ) : (
-                <>
-                  <ChevronUp className="w-3.5 h-3.5" />
-                  <span>Minimize</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-      )}
 
       {activeMenu === 'jadwal' && (
-        <div className="bg-white border border-indigo-200/80 rounded-2xl overflow-hidden shadow-xs">
-          <div className="bg-gradient-to-r from-indigo-950 via-blue-900 to-slate-900 px-6 py-4 text-white flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                Jadwal &amp; Daftar Sesi Ujian Kelas {student.kelas}
-              </div>
-              <h2 className="text-base font-extrabold text-white mt-0.5">
-                Daftar Ujian Tersedia ({classMatchedExams.length} Paket Ujian)
+              <h2 className="text-base font-bold text-slate-900">
+                Daftar Ujian Tersedia ({classMatchedExams.length} Paket)
               </h2>
-              <p className="text-xs text-blue-200/90 mt-0.5">
-                Klik tombol <strong>Mulai Ujian</strong> pada ujian berstatus{' '}
-                <strong>AKTIF</strong>, lalu masukkan{' '}
-                <strong>Token Sesi Ujian</strong> yang diberikan oleh Guru
-                Pengawas.
+              <p className="text-xs text-slate-600 mt-0.5">
+                Klik tombol <strong>Mulai Ujian</strong> pada ujian berstatus aktif, lalu masukkan <strong>Token Sesi Ujian</strong> dari Guru Pengawas.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -2200,7 +1525,7 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                 aria-label="Filter Mata Pelajaran Jadwal"
                 value={studentMapelFilter}
                 onChange={(e) => setStudentMapelFilter(e.target.value)}
-                className="px-3 py-1.5 rounded-lg bg-white text-slate-900 text-xs font-bold border border-indigo-200 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-white text-slate-900 text-xs font-medium border border-slate-300 cursor-pointer"
               >
                 <option value="SEMUA">Semua Mata Pelajaran ({studentAvailableMapels.length} Mapel)</option>
                 {studentAvailableMapels.map((mp) => (
@@ -2209,21 +1534,20 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                   </option>
                 ))}
               </select>
-              <span className="px-3 py-1.5 rounded-lg bg-white/15 border border-white/20 text-xs font-mono font-bold text-amber-300">
-                Kode Paket Anda: {assignedPackageBadge}
+              <span className="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-mono font-semibold text-indigo-700">
+                Paket: {assignedPackageBadge}
               </span>
             </div>
           </div>
 
-          <div className="p-6">
+          <div className="p-5">
             {filteredClassMatchedExams.length === 0 ? (
               <div className="py-12 text-center space-y-2 border border-dashed border-slate-200 rounded-xl">
-                <p className="text-sm font-bold text-slate-700">
+                <p className="text-sm font-semibold text-slate-700">
                   Belum Ada Jadwal Ujian untuk Kelas {student.kelas} pada Filter Mapel Ini
                 </p>
                 <p className="text-xs text-slate-500 max-w-md mx-auto">
-                  Jadwal ujian akan otomatis muncul di halaman ini segera
-                  setelah ditambahkan oleh Guru.
+                  Jadwal ujian akan otomatis muncul di halaman ini segera setelah ditambahkan oleh Guru.
                 </p>
               </div>
             ) : (
@@ -2253,76 +1577,74 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                   return (
                     <div
                       key={ex.id}
-                      className={`rounded-2xl border p-5 flex flex-col justify-between gap-4 transition-all ${
+                      className={`rounded-xl border p-5 flex flex-col justify-between gap-4 transition-colors ${
                         isAktif
                           ? isAssignedPrimaryPkg
-                            ? 'bg-white border-indigo-300 ring-1 ring-indigo-200 shadow-xs'
-                            : 'bg-white border-indigo-200 shadow-xs'
-                          : 'bg-slate-50/90 border-slate-200'
+                            ? 'bg-white border-blue-300'
+                            : 'bg-white border-slate-200'
+                          : 'bg-slate-50 border-slate-200'
                       }`}
                     >
                       <div className="space-y-2.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold bg-indigo-600 text-white">
-                              Mapel: {getEffectiveMataPelajaran(ex)}
-                            </span>
-                            <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
-                              {ex.kategori_ujian || 'Penilaian Harian (PH / Kuis)'}
-                            </span>
-                            <span className="px-2.5 py-0.5 rounded-md font-mono text-[11px] font-extrabold bg-blue-50 text-blue-800 border border-blue-200">
+                            <StatusChip variant="info">
+                              {getEffectiveMataPelajaran(ex)}
+                            </StatusChip>
+                            <span className="font-mono font-semibold text-slate-700">
                               {ex.kode_paket || assignedPackageBadge}
                             </span>
                           </div>
 
-                          {isAktif ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
-                              <span>AKTIF DIBUKA</span>
-                            </span>
+                          {studentHasSubmitted &&
+                          student.status_ujian !== 'Belum Mulai' ? (
+                            <StatusChip
+                              variant="success"
+                              icon={<CheckCircle2 className="w-3.5 h-3.5" />}
+                            >
+                              Selesai
+                            </StatusChip>
+                          ) : isAktif ? (
+                            <StatusChip variant="success">
+                              Aktif
+                            </StatusChip>
                           ) : isSelesaiStatus ? (
-                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
-                              SIAP UJIAN SUSULAN / ULANG
-                            </span>
+                            <StatusChip variant="warning">
+                              Ujian Ulang
+                            </StatusChip>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
-                              <span>SIAP UJIAN SUSULAN</span>
-                            </span>
+                            <StatusChip variant="warning">
+                              Susulan
+                            </StatusChip>
                           )}
                         </div>
 
-                        <h3 className="text-lg font-extrabold text-slate-900">
+                        <h3 className="text-base font-semibold text-slate-900">
                           {ex.judul_ujian}
                         </h3>
 
                         {ex.pengumuman && (
-                          <div className="p-2.5 rounded-lg bg-amber-50/80 border border-amber-200 text-xs text-amber-900">
+                          <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-slate-900">
                             <strong>Catatan Guru:</strong> {ex.pengumuman}
                           </div>
                         )}
 
-                        <div className="grid grid-cols-3 gap-2 pt-2 text-xs">
+                        <div className="grid grid-cols-3 gap-2 pt-1 text-xs">
                           <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                            <div className="text-[10px] text-slate-500">
-                              Durasi Waktu
-                            </div>
-                            <div className="font-mono font-bold text-slate-900 mt-0.5">
+                            <div className="text-slate-500">Durasi</div>
+                            <div className="font-mono font-semibold tabular-nums text-slate-900 mt-0.5">
                               {ex.durasi_menit} Menit
                             </div>
                           </div>
                           <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                            <div className="text-[10px] text-slate-500">
-                              Jumlah Soal
-                            </div>
-                            <div className="font-mono font-bold text-slate-900 mt-0.5">
+                            <div className="text-slate-500">Jumlah Soal</div>
+                            <div className="font-mono font-semibold tabular-nums text-slate-900 mt-0.5">
                               {qCount} Butir
                             </div>
                           </div>
-                          <div className="p-2.5 rounded-lg bg-indigo-50/70 border border-indigo-200">
-                            <div className="text-[10px] text-indigo-700">
-                              Kode Paket
-                            </div>
-                            <div className="font-mono font-extrabold text-indigo-900 mt-0.5">
+                          <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                            <div className="text-slate-500">Kode Paket</div>
+                            <div className="font-mono font-semibold text-blue-700 mt-0.5">
                               {ex.kode_paket || assignedPackageBadge}
                             </div>
                           </div>
@@ -2333,23 +1655,22 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                         <div className="text-xs">
                           {studentHasSubmitted &&
                           student.status_ujian !== 'Belum Mulai' ? (
-                            <span className="font-bold text-emerald-700 flex items-center gap-1">
+                            <span className="font-semibold text-emerald-700 flex items-center gap-1">
                               <CheckCircle2 className="w-4 h-4" />
-                              <span>Sudah Selesai Dikerjakan</span>
+                              <span>Sudah Selesai</span>
                             </span>
                           ) : studentHasSubmitted &&
                             student.status_ujian === 'Belum Mulai' ? (
-                            <span className="font-bold text-amber-800 bg-amber-50 border border-amber-300 px-2 py-0.5 rounded inline-block">
-                              Dijadwalkan Ujian Ulang (Nilai Awal Tersimpan)
+                            <span className="font-semibold text-amber-800">
+                              Dijadwalkan Ujian Ulang
                             </span>
                           ) : progressInfo.hasProgress ? (
-                            <span className="font-bold text-blue-700">
-                              Progres Tersimpan ({progressInfo.answeredCount}{' '}
-                              jawaban)
+                            <span className="font-semibold text-blue-700 tabular-nums">
+                              Progres ({progressInfo.answeredCount} dijawab)
                             </span>
                           ) : (
                             <span className="text-slate-500">
-                              Siap dikerjakan dengan Token Sesi
+                              Siap dikerjakan
                             </span>
                           )}
                         </div>
@@ -2359,7 +1680,7 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                           <button
                             type="button"
                             onClick={() => setActiveMenu('hasil')}
-                            className="px-4 py-2 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 cursor-pointer"
+                            className="min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 cursor-pointer whitespace-nowrap"
                           >
                             Lihat Nilai
                           </button>
@@ -2367,7 +1688,7 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                           <button
                             type="button"
                             onClick={() => handleOpenStartExamModal(ex)}
-                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 cursor-pointer shadow-xs"
+                            className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 cursor-pointer whitespace-nowrap"
                           >
                             <KeyRound className="w-3.5 h-3.5" />
                             <span>
@@ -2375,10 +1696,10 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                               student.status_ujian === 'Belum Mulai'
                                 ? 'Mulai Ujian Ulang'
                                 : progressInfo.hasProgress
-                                  ? 'Lanjutkan Ujian'
+                                  ? 'Lanjutkan'
                                   : isAktif
-                                    ? 'Mulai & Input Token'
-                                    : 'Mulai Ujian Susulan'}
+                                    ? 'Mulai'
+                                    : 'Mulai Susulan'}
                             </span>
                           </button>
                         )}
@@ -2392,100 +1713,60 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
         </div>
       )}
 
-      {/* =================================================================== */}
-      {/* MENU 03 TERPADU: HASIL UJIAN, RAPOR KEMAMPUAN & PEMBAHASAN PDF      */}
-      {/* =================================================================== */}
+      {/* Segmented Sub-Tabs for Hasil & Peta Kemampuan */}
       {(activeMenu === 'hasil' || activeMenu === 'kemampuan') && (
-        <div className="bg-white border border-slate-200 rounded-xl p-2 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
-          {!isStudentSubMenuMinimized ? (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setActiveMenu('hasil')}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                  activeMenu === 'hasil'
-                    ? 'bg-indigo-600 text-white shadow-2xs'
-                    : 'text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                <Award className="w-3.5 h-3.5" />
-                <span>03A. Transkrip Nilai, Evaluasi Humanis &amp; Unduh PDF ({studentResults.length})</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveMenu('kemampuan')}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                  activeMenu === 'kemampuan'
-                    ? 'bg-indigo-600 text-white shadow-2xs'
-                    : 'text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                <BarChart3 className="w-3.5 h-3.5" />
-                <span>03B. Rapor Peta Kemampuan Kognitif (LOTS &amp; HOTS)</span>
-              </button>
-            </div>
-          ) : (
-            <span className="text-xs font-extrabold text-indigo-900 px-2">
-              Sub-Menu Modul 03 (Diminimize):{' '}
-              {activeMenu === 'hasil'
-                ? '03A. Transkrip Nilai, Evaluasi Humanis & Unduh PDF'
-                : '03B. Rapor Peta Kemampuan Kognitif (LOTS & HOTS)'}
-            </span>
-          )}
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-1 text-[11px] font-semibold text-indigo-700 hidden sm:inline">
-              Standar Penilaian Humanis Aktif
-            </span>
+        <div className="bg-white border border-slate-200 rounded-xl p-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setIsStudentSubMenuMinimized((p) => !p)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+              onClick={() => setActiveMenu('hasil')}
+              className={`min-h-[40px] inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                activeMenu === 'hasil'
+                  ? 'bg-blue-700 text-white'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
             >
-              {isStudentSubMenuMinimized ? (
-                <>
-                  <ChevronDown className="w-3.5 h-3.5" />
-                  <span>Buka Sub-Menu</span>
-                </>
-              ) : (
-                <>
-                  <ChevronUp className="w-3.5 h-3.5" />
-                  <span>Minimize</span>
-                </>
-              )}
+              <Award className="w-3.5 h-3.5" />
+              <span>Hasil &amp; Pembahasan ({studentResults.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveMenu('kemampuan')}
+              className={`min-h-[40px] inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                activeMenu === 'kemampuan'
+                  ? 'bg-blue-700 text-white'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span>Peta Kemampuan (LOTS &amp; HOTS)</span>
             </button>
           </div>
+          <span className="px-2 text-xs text-slate-500 hidden sm:inline">
+            Kelas {student.kelas} · KKM 70
+          </span>
         </div>
       )}
 
       {activeMenu === 'kemampuan' && (
         <div className="space-y-6">
-          {/* Header Banner & Ringkasan Diagnostik Kemampuan */}
-          <div className="bg-white border border-indigo-200/90 rounded-2xl overflow-hidden shadow-xs">
-            <div className="bg-gradient-to-r from-indigo-950 via-purple-950 to-slate-900 px-6 py-5 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md font-extrabold uppercase tracking-wider bg-amber-400 text-slate-950">
-                    <BarChart3 className="w-3.5 h-3.5" />
-                    <span>Dashboard Laporan Progres &amp; Kemampuan Siswa</span>
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-md font-mono font-bold bg-white/15 text-blue-200 border border-white/15">
-                    Kelas {student.kelas} · Paket {assignedPackageBadge}
-                  </span>
-                </div>
-                <h2 className="text-lg sm:text-xl font-extrabold text-white">
-                  Peta Kemampuan Kognitif, Progres Ujian &amp; Evaluasi Belajar — {student.nama}
+                <h2 className="text-base font-bold text-slate-900">
+                  Peta Kemampuan Kognitif &amp; Progres — {student.nama}
                 </h2>
-                <p className="text-xs text-blue-200/90 max-w-3xl leading-relaxed">
-                  Laporan ini mencerminkan perkembangan kemampuan akademik Anda secara objektif berdasarkan hasil ujian yang telah diselesaikan, meliputi penguasaan konsep dasar (LOTS), penalaran analisis kritis (HOTS), serta ketepatan menjawab soal per mata pelajaran.
+                <p className="text-xs text-slate-600 max-w-3xl leading-relaxed">
+                  Perkembangan kemampuan akademik berdasarkan hasil ujian yang telah diselesaikan: konsep dasar (LOTS), penalaran analisis kritis (HOTS), dan ketepatan per tipe soal.
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <select
                   aria-label="Filter Mata Pelajaran Laporan Kemampuan"
                   value={studentMapelFilter}
                   onChange={(e) => setStudentMapelFilter(e.target.value)}
-                  className="px-3.5 py-2 rounded-xl bg-white text-slate-900 text-xs font-bold border border-indigo-200 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-white text-slate-900 text-xs font-medium border border-slate-300 cursor-pointer"
                 >
                   <option value="SEMUA">
                     Semua Mata Pelajaran ({studentAvailableMapels.length} Mapel)
@@ -2509,31 +1790,31 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                       includeSummaryPage: false,
                     })
                   }
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold text-slate-950 bg-amber-400 hover:bg-amber-300 transition-colors cursor-pointer shadow-2xs"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Unduh Rapor &amp; Kartu Nilai (.PDF)</span>
+                  <span>Unduh Rapor (.PDF)</span>
                 </button>
               </div>
             </div>
 
-            <div className="p-6 space-y-6">
-              {/* 4 Kartu KPI Utama Kemampuan & Progres */}
+            <div className="p-5 space-y-6">
+              {/* 4 Metric Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="p-4 rounded-2xl bg-gradient-to-br from-blue-50 via-white to-indigo-50/40 border border-blue-200/90">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-blue-800">
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-xs font-medium text-slate-600">
                     Progres Penyelesaian Ujian
                   </div>
-                  <div className="text-2xl font-extrabold font-mono tabular-nums text-blue-950 mt-1">
+                  <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
                     {studentCompetencyProfile.completionPercent}%
-                    <span className="text-xs font-sans font-semibold text-blue-700 ml-1.5">
+                    <span className="text-xs font-sans font-medium text-slate-500 ml-1.5">
                       ({studentCompetencyProfile.completedCount}/
-                      {studentCompetencyProfile.totalAssigned} Paket)
+                      {studentCompetencyProfile.totalAssigned})
                     </span>
                   </div>
-                  <div className="w-full h-2 bg-blue-200/70 rounded-full overflow-hidden mt-2.5">
+                  <div className="w-full h-2 bg-slate-200 rounded-md overflow-hidden mt-2.5">
                     <div
-                      className="h-full bg-blue-600 rounded-full"
+                      className="h-full bg-indigo-600 rounded-md"
                       style={{
                         width: `${Math.max(
                           5,
@@ -2544,91 +1825,88 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-teal-50/40 border border-emerald-200/90">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-xs font-medium text-slate-600">
                     Rata-Rata Nilai &amp; Ketuntasan
                   </div>
-                  <div className="text-2xl font-extrabold font-mono tabular-nums text-emerald-950 mt-1">
+                  <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
                     {studentCompetencyProfile.completedCount > 0
                       ? studentCompetencyProfile.avg
                       : '-'}
-                    <span className="text-xs font-sans font-semibold text-emerald-700 ml-1">
+                    <span className="text-xs font-sans font-medium text-slate-500 ml-1">
                       / 100
                     </span>
                   </div>
-                  <div className="text-[11px] font-semibold text-emerald-800 mt-2">
+                  <div className="text-xs text-slate-600 mt-2 tabular-nums">
                     Lulus KKM (&ge;70):{' '}
-                    <span className="font-mono font-bold">
+                    <span className="font-mono font-semibold text-slate-900">
                       {studentCompetencyProfile.passKkmCount}/
-                      {studentCompetencyProfile.completedCount || 0} ujian (
+                      {studentCompetencyProfile.completedCount || 0} (
                       {studentCompetencyProfile.passKkmRate}%)
                     </span>
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-gradient-to-br from-indigo-50 via-white to-blue-50/40 border border-indigo-200/90">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-800">
-                    Penguasaan Konsep Dasar (LOTS)
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-xs font-medium text-slate-600">
+                    Konsep Dasar (LOTS)
                   </div>
-                  <div className="text-2xl font-extrabold font-mono tabular-nums text-indigo-950 mt-1">
+                  <div className="text-2xl font-bold font-mono tabular-nums text-indigo-700 mt-1">
                     {studentCompetencyProfile.overallLots}%
                   </div>
-                  <div className="text-[11px] text-indigo-800/80 mt-2">
-                    Pemahaman fakta, definisi &amp; konsep esensial (C1–C3)
+                  <div className="text-xs text-slate-500 mt-2">
+                    Pemahaman fakta &amp; konsep (C1–C3)
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-gradient-to-br from-purple-50 via-white to-fuchsia-50/40 border border-purple-200/90">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-purple-800">
-                    Penalaran Kritis &amp; Analisis (HOTS)
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-xs font-medium text-slate-600">
+                    Penalaran Kritis (HOTS)
                   </div>
-                  <div className="text-2xl font-extrabold font-mono tabular-nums text-purple-950 mt-1">
+                  <div className="text-2xl font-bold font-mono tabular-nums text-indigo-700 mt-1">
                     {studentCompetencyProfile.overallHots}%
                   </div>
-                  <div className="text-[11px] text-purple-800/80 mt-2">
-                    Analisis studi kasus, evaluasi wacana &amp; sintesis (C4–C6)
+                  <div className="text-xs text-slate-500 mt-2">
+                    Analisis studi kasus &amp; sintesis (C4–C6)
                   </div>
                 </div>
               </div>
 
-              {/* Profil Predikat Kemampuan & Peta Dimensi Kognitif */}
+              {/* Profil Predikat & Dimensi Kognitif */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-                {/* Left: Diagnostic Competency Card */}
-                <div className="lg:col-span-5 rounded-2xl border border-indigo-200 bg-gradient-to-br from-slate-900 via-indigo-950 to-blue-950 text-white p-5 flex flex-col justify-between gap-4">
+                <div className="lg:col-span-5 rounded-xl border border-slate-200 bg-white p-5 flex flex-col justify-between gap-4">
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                      <span className="text-xs font-semibold text-indigo-700 flex items-center gap-1.5">
                         <Target className="w-4 h-4" />
-                        <span>Profil Kemampuan Siswa</span>
+                        <span>Profil Kemampuan</span>
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-md text-[10px] font-mono font-extrabold bg-amber-400 text-slate-950">
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-xs font-semibold border ${studentCompetencyProfile.competencyTone}`}
+                      >
                         {studentCompetencyProfile.competencyBadge}
                       </span>
                     </div>
-                    <h3 className="text-lg font-extrabold text-white leading-snug">
+                    <h3 className="text-base font-bold text-slate-900 leading-snug">
                       {studentCompetencyProfile.competencyTitle}
                     </h3>
-                    <p className="text-xs text-blue-100/90 leading-relaxed">
+                    <p className="text-xs text-slate-600 leading-relaxed">
                       {studentCompetencyProfile.narrative}
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/15 text-xs">
-                    <div className="p-3 rounded-xl bg-white/10 border border-white/10">
-                      <div className="text-[10px] uppercase tracking-wider text-blue-200">
-                        Skor Tertinggi Saya
-                      </div>
-                      <div className="text-lg font-extrabold font-mono text-emerald-300 mt-0.5">
+                  <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-200 text-xs">
+                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                      <div className="text-slate-500">Skor Tertinggi</div>
+                      <div className="text-lg font-bold font-mono tabular-nums text-emerald-700 mt-0.5">
                         {studentCompetencyProfile.completedCount > 0
                           ? `${studentCompetencyProfile.highest}/100`
                           : '-'}
                       </div>
                     </div>
-                    <div className="p-3 rounded-xl bg-white/10 border border-white/10">
-                      <div className="text-[10px] uppercase tracking-wider text-blue-200">
-                        Skor Terendah Saya
-                      </div>
-                      <div className="text-lg font-extrabold font-mono text-amber-300 mt-0.5">
+                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                      <div className="text-slate-500">Skor Terendah</div>
+                      <div className="text-lg font-bold font-mono tabular-nums text-amber-700 mt-0.5">
                         {studentCompetencyProfile.completedCount > 0
                           ? `${studentCompetencyProfile.lowest}/100`
                           : '-'}
@@ -2637,35 +1915,35 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                   </div>
                 </div>
 
-                {/* Right: 4 Visual Mastery Bars */}
-                <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-slate-50/70 p-5 space-y-4">
+                {/* Right: 4 Mastery Bars */}
+                <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-slate-50 p-5 space-y-4">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <h3 className="text-sm font-extrabold text-slate-900">
+                      <h3 className="text-sm font-bold text-slate-900">
                         Peta Penguasaan Dimensi Kognitif &amp; Tipe Soal
                       </h3>
-                      <p className="text-xs text-slate-600">
-                        Persentase ketepatan jawaban Anda berdasarkan tingkat berpikir dan jenis soal
+                      <p className="text-xs text-slate-500">
+                        Ketepatan jawaban berdasarkan tingkat berpikir dan jenis soal
                       </p>
                     </div>
-                    <span className="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-white border border-slate-200 text-slate-700">
-                      Standar KKM: 70%
+                    <span className="px-2.5 py-1 rounded-md text-xs font-mono font-semibold bg-white border border-slate-200 text-slate-700">
+                      KKM: 70%
                     </span>
                   </div>
 
                   <div className="space-y-3.5">
                     <div className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-slate-800">
-                          1. Pemahaman Konsep Dasar &amp; Aplikasi (LOTS C1–C3)
+                        <span className="font-semibold text-slate-800">
+                          1. Konsep Dasar &amp; Aplikasi (LOTS C1–C3)
                         </span>
-                        <span className="font-mono font-extrabold text-blue-700">
+                        <span className="font-mono tabular-nums font-bold text-indigo-700">
                           {studentCompetencyProfile.overallLots}%
                         </span>
                       </div>
-                      <div className="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                      <div className="w-full h-2.5 bg-slate-200 rounded-md overflow-hidden">
                         <div
-                          className="h-full bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full transition-all duration-500"
+                          className="h-full bg-indigo-600 rounded-md transition-all duration-500"
                           style={{
                             width: `${Math.min(
                               100,
@@ -2678,16 +1956,16 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
 
                     <div className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-slate-800">
-                          2. Penalaran Kritis, Analisis Wacana &amp; Evaluasi (HOTS C4–C6)
+                        <span className="font-semibold text-slate-800">
+                          2. Penalaran Kritis &amp; Evaluasi (HOTS C4–C6)
                         </span>
-                        <span className="font-mono font-extrabold text-purple-700">
+                        <span className="font-mono tabular-nums font-bold text-indigo-700">
                           {studentCompetencyProfile.overallHots}%
                         </span>
                       </div>
-                      <div className="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                      <div className="w-full h-2.5 bg-slate-200 rounded-md overflow-hidden">
                         <div
-                          className="h-full bg-gradient-to-r from-purple-500 to-fuchsia-600 rounded-full transition-all duration-500"
+                          className="h-full bg-indigo-500 rounded-md transition-all duration-500"
                           style={{
                             width: `${Math.min(
                               100,
@@ -2700,16 +1978,16 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
 
                     <div className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-slate-800">
-                          3. Akurasi Soal Pilihan Ganda Tunggal (1 Kunci Jawaban)
+                        <span className="font-semibold text-slate-800">
+                          3. Pilihan Ganda Tunggal (1 Kunci Jawaban)
                         </span>
-                        <span className="font-mono font-extrabold text-emerald-700">
+                        <span className="font-mono tabular-nums font-bold text-emerald-700">
                           {studentCompetencyProfile.overallPg}%
                         </span>
                       </div>
-                      <div className="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                      <div className="w-full h-2.5 bg-slate-200 rounded-md overflow-hidden">
                         <div
-                          className="h-full bg-gradient-to-r from-emerald-500 to-teal-600 rounded-full transition-all duration-500"
+                          className="h-full bg-emerald-600 rounded-md transition-all duration-500"
                           style={{
                             width: `${Math.min(
                               100,
@@ -2722,16 +2000,16 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
 
                     <div className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-slate-800">
-                          4. Akurasi Soal Pilihan Ganda Kompleks (Multi-Jawaban)
+                        <span className="font-semibold text-slate-800">
+                          4. Pilihan Ganda Kompleks (Multi-Jawaban)
                         </span>
-                        <span className="font-mono font-extrabold text-amber-700">
+                        <span className="font-mono tabular-nums font-bold text-amber-700">
                           {studentCompetencyProfile.overallPgk}%
                         </span>
                       </div>
-                      <div className="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                      <div className="w-full h-2.5 bg-slate-200 rounded-md overflow-hidden">
                         <div
-                          className="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full transition-all duration-500"
+                          className="h-full bg-amber-600 rounded-md transition-all duration-500"
                           style={{
                             width: `${Math.min(
                               100,
@@ -2745,11 +2023,10 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                 </div>
               </div>
 
-              {/* Kekuatan Akademik & Rekomendasi Pengembangan */}
               {studentCompetencyProfile.completedCount > 0 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2.5">
-                    <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-emerald-900">
+                  <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+                    <div className="flex items-center gap-2 text-xs font-bold text-emerald-900">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                       <span>Indikator Kekuatan Kemampuan Anda</span>
                     </div>
@@ -2760,8 +2037,8 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                     </ul>
                   </div>
 
-                  <div className="p-5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2.5">
-                    <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-900">
+                  <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+                    <div className="flex items-center gap-2 text-xs font-bold text-amber-900">
                       <Sparkles className="w-4 h-4 text-amber-600" />
                       <span>Fokus Penguatan &amp; Rekomendasi Belajar</span>
                     </div>
@@ -2776,30 +2053,28 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                 </div>
               )}
 
-              {/* Rincian Capaian & Progres per Mata Pelajaran / Paket Ujian */}
+              {/* Rincian Capaian per Mata Pelajaran */}
               <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm font-extrabold text-slate-900">
-                      Rincian Progres &amp; Peta Kemampuan per Mata Pelajaran
-                    </h3>
-                    <p className="text-xs text-slate-600">
-                      Daftar paket ujian kelas {student.kelas} beserta perbandingan skor terhadap batas KKM (70)
-                    </p>
-                  </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Rincian Progres per Mata Pelajaran
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Perbandingan skor terhadap batas KKM (70) untuk kelas {student.kelas}
+                  </p>
                 </div>
 
-                <div className="overflow-x-auto border border-slate-200 rounded-2xl">
+                <div className="overflow-x-auto border border-slate-200 rounded-xl">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="bg-slate-100/90 border-b border-slate-200 text-xs font-bold text-slate-800">
-                        <th className="py-3.5 px-4">Mata Pelajaran &amp; Paket Ujian</th>
-                        <th className="py-3.5 px-4">Kode Paket</th>
-                        <th className="py-3.5 px-4">Progres &amp; Visualisasi Skor</th>
-                        <th className="py-3.5 px-4 text-right">LOTS / HOTS</th>
-                        <th className="py-3.5 px-4 text-right">Skor Akhir</th>
-                        <th className="py-3.5 px-4">Predikat Kemampuan</th>
-                        <th className="py-3.5 px-4 text-right">Aksi</th>
+                      <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-700">
+                        <th className="py-3 px-4">Mata Pelajaran &amp; Paket</th>
+                        <th className="py-3 px-4">Kode Paket</th>
+                        <th className="py-3 px-4">Progres &amp; Visualisasi</th>
+                        <th className="py-3 px-4 text-right">LOTS / HOTS</th>
+                        <th className="py-3 px-4 text-right">Skor Akhir</th>
+                        <th className="py-3 px-4">Predikat</th>
+                        <th className="py-3 px-4 text-right">Aksi</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200 text-xs">
@@ -2816,57 +2091,57 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                           return (
                             <tr
                               key={row.exam.id}
-                              className="hover:bg-slate-50/80 transition-colors"
+                              className="hover:bg-slate-50 transition-colors"
                             >
-                              <td className="py-3.5 px-4">
-                                <div className="flex items-center gap-1.5">
-                                  <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-indigo-600 text-white">
+                              <td className="py-3 px-4">
+                                <div className="flex items-center gap-1.5 text-xs">
+                                  <span className="px-2 py-0.5 rounded font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
                                     {row.mapel}
                                   </span>
-                                  <span className="text-[11px] text-slate-500">
+                                  <span className="text-slate-500 tabular-nums">
                                     {row.questionCount} Soal
                                   </span>
                                 </div>
-                                <div className="font-bold text-slate-900 text-sm mt-1">
+                                <div className="font-semibold text-slate-900 text-sm mt-1">
                                   {row.exam.judul_ujian}
                                 </div>
                               </td>
 
-                              <td className="py-3.5 px-4">
-                                <span className="px-2.5 py-1 rounded-md font-mono font-bold bg-blue-50 text-blue-800 border border-blue-200">
+                              <td className="py-3 px-4">
+                                <span className="px-2 py-0.5 rounded font-mono font-semibold bg-slate-100 text-slate-700">
                                   {row.packageCode}
                                 </span>
                               </td>
 
-                              <td className="py-3.5 px-4 min-w-[180px]">
+                              <td className="py-3 px-4 min-w-[180px]">
                                 {row.resItem && isScoreShown ? (
                                   <div className="space-y-1">
-                                    <div className="flex items-center justify-between text-[11px]">
+                                    <div className="flex items-center justify-between text-xs">
                                       <span
-                                        className={`font-bold ${
+                                        className={`font-semibold ${
                                           row.isPassedKkm
                                             ? 'text-emerald-700'
                                             : 'text-amber-700'
                                         }`}
                                       >
                                         {row.isPassedKkm
-                                          ? 'Tuntas KKM (≥70)'
-                                          : 'Di Bawah KKM (<70)'}
+                                          ? 'Tuntas KKM'
+                                          : 'Di Bawah KKM'}
                                       </span>
-                                      <span className="font-mono font-bold text-slate-800">
+                                      <span className="font-mono tabular-nums font-semibold text-slate-800">
                                         {row.scoreVal}/100
                                       </span>
                                     </div>
-                                    <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                                    <div className="w-full h-2 bg-slate-200 rounded-md overflow-hidden">
                                       <div
-                                        className={`h-full rounded-full ${
+                                        className={`h-full rounded-md ${
                                           (row.scoreVal || 0) >= 85
                                             ? 'bg-emerald-600'
                                             : (row.scoreVal || 0) >= 70
-                                            ? 'bg-blue-600'
-                                            : (row.scoreVal || 0) >= 55
-                                            ? 'bg-amber-500'
-                                            : 'bg-rose-600'
+                                              ? 'bg-indigo-600'
+                                              : (row.scoreVal || 0) >= 55
+                                                ? 'bg-amber-600'
+                                                : 'bg-rose-600'
                                         }`}
                                         style={{
                                           width: `${Math.min(
@@ -2878,26 +2153,23 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                                     </div>
                                   </div>
                                 ) : row.inProgress ? (
-                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 font-semibold">
-                                    <span>
-                                      Sedang Dikerjakan ({row.answeredDraftCount}{' '}
-                                      dijawab)
-                                    </span>
+                                  <span className="text-indigo-700 font-medium tabular-nums">
+                                    Sedang dikerjakan ({row.answeredDraftCount} dijawab)
                                   </span>
                                 ) : (
                                   <span className="text-slate-400">
-                                    Menunggu pengerjaan ujian
+                                    Menunggu pengerjaan
                                   </span>
                                 )}
                               </td>
 
-                              <td className="py-3.5 px-4 text-right font-mono tabular-nums">
+                              <td className="py-3 px-4 text-right font-mono tabular-nums">
                                 {row.resItem && isScoreShown ? (
                                   <div className="space-y-0.5">
-                                    <div className="text-blue-700 font-bold">
+                                    <div className="text-indigo-700 font-semibold">
                                       LOTS: {row.lotsScore}%
                                     </div>
-                                    <div className="text-purple-700 font-bold">
+                                    <div className="text-slate-700 font-semibold">
                                       HOTS: {row.hotsScore}%
                                     </div>
                                   </div>
@@ -2906,7 +2178,7 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                                 )}
                               </td>
 
-                              <td className="py-3.5 px-4 text-right font-mono tabular-nums font-extrabold text-base">
+                              <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-base">
                                 {row.resItem ? (
                                   isScoreShown ? (
                                     <span className="text-slate-900">
@@ -2925,25 +2197,25 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                                 )}
                               </td>
 
-                              <td className="py-3.5 px-4">
+                              <td className="py-3 px-4">
                                 <span
-                                  className={`inline-block px-2.5 py-1 rounded-lg text-[11px] font-bold border ${row.predikatTone}`}
+                                  className={`inline-block px-2 py-0.5 rounded-md text-xs font-semibold border ${row.predikatTone}`}
                                 >
                                   {row.predikat}
                                 </span>
                               </td>
 
-                              <td className="py-3.5 px-4 text-right">
+                              <td className="py-3 px-4 text-right">
                                 {row.resItem && isScoreShown ? (
                                   <button
                                     type="button"
                                     onClick={() =>
                                       handleDownloadResultPdf(row.resItem!)
                                     }
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer shadow-2xs"
+                                    className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 cursor-pointer whitespace-nowrap"
                                   >
                                     <Download className="w-3.5 h-3.5" />
-                                    <span>Unduh PDF</span>
+                                    <span>PDF</span>
                                   </button>
                                 ) : (row.exam.status_ujian || 'AKTIF') ===
                                   'AKTIF' ? (
@@ -2952,7 +2224,7 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                                     onClick={() =>
                                       handleOpenStartExamModal(row.exam)
                                     }
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer whitespace-nowrap"
                                   >
                                     <Play className="w-3 h-3 fill-current" />
                                     <span>Kerjakan</span>
@@ -2973,31 +2245,23 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
         </div>
       )}
 
-      {/* =================================================================== */}
-      {/* MENU 3: HASIL UJIAN / NILAI                                         */}
-      {/* =================================================================== */}
+      {/* MENU: HASIL UJIAN & PEMBAHASAN */}
       {activeMenu === 'hasil' && (
-        <div className="bg-white border border-indigo-200/80 rounded-2xl overflow-hidden shadow-xs">
-          <div className="bg-gradient-to-r from-indigo-950 via-blue-900 to-slate-900 px-6 py-4 text-white flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                Transkrip Nilai &amp; Evaluasi Kognitif Siswa
-              </div>
-              <h2 className="text-base font-extrabold text-white mt-0.5">
-                Hasil Ujian &amp; Pembahasan Soal ({studentResults.length}{' '}
-                Hasil)
+              <h2 className="text-base font-bold text-slate-900">
+                Hasil Ujian &amp; Pembahasan Soal ({studentResults.length} Hasil)
               </h2>
-              <p className="text-xs text-blue-200/90 mt-0.5">
-                Lihat skor akhir, analisis capaian LOTS &amp; HOTS, serta unduh
-                sertifikat nilai beserta pembahasan soal lengkap dalam format
-                PDF.
+              <p className="text-xs text-slate-600 mt-0.5">
+                Lihat skor akhir, analisis LOTS &amp; HOTS, serta unduh rapor nilai dan pembahasan dalam format PDF.
               </p>
             </div>
             <select
               aria-label="Filter Mata Pelajaran Hasil"
               value={studentMapelFilter}
               onChange={(e) => setStudentMapelFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-lg bg-white text-slate-900 text-xs font-bold border border-indigo-200 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-white text-slate-900 text-xs font-medium border border-slate-300 cursor-pointer"
             >
               <option value="SEMUA">Semua Mata Pelajaran ({studentAvailableMapels.length} Mapel)</option>
               {studentAvailableMapels.map((mp) => (
@@ -3125,71 +2389,67 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                 return (
                   <div
                     key={resItem.id}
-                    className="rounded-2xl border border-indigo-200/90 bg-white overflow-hidden shadow-2xs"
+                    className="rounded-xl border border-slate-200 bg-white overflow-hidden"
                   >
-                    <div className="p-5 sm:p-6 bg-gradient-to-r from-slate-50 via-indigo-50/40 to-emerald-50/30 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="p-5 bg-slate-50 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
                       <div className="space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="px-2.5 py-0.5 rounded-md font-bold bg-indigo-100 text-indigo-800">
+                          <span className="px-2 py-0.5 rounded font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
                             {examObj?.kategori_ujian || 'Ujian Sosiologi'}
                           </span>
-                          <span className="px-2.5 py-0.5 rounded-md font-mono font-bold bg-blue-50 text-blue-800 border border-blue-200">
+                          <span className="px-2 py-0.5 rounded font-mono font-semibold bg-white text-slate-700 border border-slate-200">
                             {resItem.kode_soal || assignedPackageBadge}
                           </span>
                           {hasMultipleAttempts && (
                             <span
-                              className={`px-2.5 py-0.5 rounded-md font-extrabold border ${
+                              className={`px-2 py-0.5 rounded font-semibold border ${
                                 isRetakeResult
-                                  ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
-                                  : 'bg-indigo-100 text-indigo-900 border-indigo-300'
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                  : 'bg-indigo-50 text-indigo-800 border-indigo-200'
                               }`}
                             >
                               {isRetakeResult
-                                ? `NILAI SESUDAH (UJIAN ULANG #${attemptIdx})`
-                                : 'NILAI SEBELUM (UJIAN AWAL)'}
+                                ? `Nilai Sesudah (Ujian Ulang #${attemptIdx})`
+                                : 'Nilai Sebelum (Ujian Awal)'}
                             </span>
                           )}
                           <span className="text-slate-600 font-mono">
-                            Waktu Ujian:{' '}
-                            <strong>
-                              {formatExamAttemptTimeFull(resItem.created_at)}
-                            </strong>
+                            {formatExamAttemptTimeFull(resItem.created_at)}
                           </span>
                         </div>
-                        <h3 className="text-lg font-extrabold text-slate-900">
+                        <h3 className="text-base font-bold text-slate-900">
                           {examObj?.judul_ujian ||
                             `Paket Ujian #${resItem.exam_id}`}
                         </h3>
                         <p className="text-xs text-slate-600">
-                          Peserta: <strong>{student.nama}</strong> (Kelas{' '}
-                          {student.kelas}) · Jumlah Soal: {totalQCount} Butir
+                          Peserta: <strong>{student.nama}</strong> ({student.kelas}) · {totalQCount} Butir Soal
                         </p>
 
                         {isScoreVisible && (
-                          <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
                             <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-extrabold border ${
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold border ${
                                 isLulusKkm
-                                  ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
-                                  : 'bg-amber-100 text-amber-900 border-amber-300'
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                  : 'bg-amber-50 text-amber-800 border-amber-200'
                               }`}
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>
                                 {isLulusKkm
-                                  ? `LULUS / TUNTAS KKM (${kkmStandar})`
-                                  : `REMEDIAL / BELUM TUNTAS KKM (${kkmStandar})`}
+                                  ? `Tuntas KKM (${kkmStandar})`
+                                  : `Belum Tuntas KKM (${kkmStandar})`}
                               </span>
                             </span>
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono">
-                              Benar: {evalBreakdown ? '' : '~'}
-                              {estBenarCount} Soal
+                            <span className="text-emerald-700 font-mono tabular-nums font-medium">
+                              Benar: {evalBreakdown ? '' : '~'}{estBenarCount}
                             </span>
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-800 border border-rose-200 font-mono">
-                              Salah/Kosong: {evalBreakdown ? '' : '~'}
-                              {estSalahCount} Soal
+                            <span aria-hidden="true" className="text-slate-300">·</span>
+                            <span className="text-rose-700 font-mono tabular-nums font-medium">
+                              Salah/Kosong: {evalBreakdown ? '' : '~'}{estSalahCount}
                             </span>
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 font-mono">
+                            <span aria-hidden="true" className="text-slate-300">·</span>
+                            <span className="text-slate-600 font-mono tabular-nums">
                               Dijawab: {answeredQCount}/{totalQCount}
                             </span>
                           </div>
@@ -3198,42 +2458,35 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
 
                       {isScoreVisible ? (
                         <div className="flex flex-wrap items-center gap-3 shrink-0">
-                          <div className="px-4 py-2.5 rounded-xl bg-white border border-indigo-200 text-right shadow-2xs">
-                            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          <div className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-right">
+                            <div className="text-xs font-medium text-slate-500">
                               {hasMultipleAttempts
                                 ? isRetakeResult
                                   ? 'Nilai Sesudah (Ujian Ulang)'
                                   : 'Nilai Sebelum (Ujian Awal)'
                                 : 'Nilai Akhir'}
                             </div>
-                            <div className="text-3xl font-extrabold font-mono text-blue-700">
+                            <div className="text-3xl font-bold font-mono tabular-nums text-indigo-700">
                               {resItem.skor_angka}
                               <span className="text-sm font-normal text-slate-400">
                                 /100
                               </span>
                             </div>
                             <span
-                              className={`inline-block mt-0.5 px-2 py-0.5 rounded text-[10px] font-bold border ${badgeColor}`}
+                              className={`inline-block mt-0.5 px-2 py-0.5 rounded text-xs font-semibold border ${badgeColor}`}
                             >
                               {predikat}
                             </span>
                             {hasMultipleAttempts &&
                               firstAttempt &&
                               latestAttempt && (
-                                <div className="mt-1.5 pt-1.5 border-t border-slate-200 text-[10px] font-mono text-slate-700">
+                                <div className="mt-1.5 pt-1.5 border-t border-slate-200 text-xs font-mono tabular-nums text-slate-700">
                                   <div>
-                                    Sebelum (
-                                    {formatExamAttemptTimeShort(
-                                      firstAttempt.created_at
-                                    )}
-                                    ): <strong>{firstAttempt.skor_angka}/100</strong>
+                                    Sebelum ({formatExamAttemptTimeShort(firstAttempt.created_at)}):{' '}
+                                    <strong>{firstAttempt.skor_angka}/100</strong>
                                   </div>
-                                  <div className="text-emerald-800">
-                                    Sesudah (
-                                    {formatExamAttemptTimeShort(
-                                      latestAttempt.created_at
-                                    )}
-                                    ):{' '}
+                                  <div className="text-emerald-700">
+                                    Sesudah ({formatExamAttemptTimeShort(latestAttempt.created_at)}):{' '}
                                     <strong>{latestAttempt.skor_angka}/100</strong>
                                   </div>
                                 </div>
@@ -3244,13 +2497,13 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                             <button
                               type="button"
                               onClick={() => handleDownloadResultPdf(resItem)}
-                              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer shadow-xs"
+                              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-lg text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 cursor-pointer whitespace-nowrap"
                             >
                               <Download className="w-3.5 h-3.5" />
                               <span>
                                 {isPembahasanReleased && hasRealAnswerKeys
-                                  ? 'Download PDF Nilai & Pembahasan Soal Lengkap'
-                                  : 'Download PDF Kartu Bukti Selesai & Ringkasan Nilai'}
+                                  ? 'Download PDF Nilai & Pembahasan'
+                                  : 'Download PDF Ringkasan Nilai'}
                               </span>
                             </button>
 
@@ -3262,15 +2515,15 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                                   onClick={() =>
                                     toggleExpandPembahasanResult(resItem.id)
                                   }
-                                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 cursor-pointer"
+                                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 cursor-pointer whitespace-nowrap"
                                 >
                                   <BookOpen className="w-3.5 h-3.5" />
                                   <span>
                                     {expandedPembahasanResultIds.includes(
                                       resItem.id
                                     )
-                                      ? 'Tutup Pembahasan & Kunci Soal'
-                                      : `Lihat Pembahasan & Kunci (${examQs.length} Soal)`}
+                                      ? 'Tutup Pembahasan Soal'
+                                      : `Lihat Pembahasan (${examQs.length} Soal)`}
                                   </span>
                                 </button>
                               )}
@@ -3280,9 +2533,9 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                                 type="button"
                                 disabled={generatingAiResultId === resItem.id}
                                 onClick={() => handleRequestAiForResult(resItem)}
-                                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 cursor-pointer disabled:opacity-50"
+                                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 cursor-pointer disabled:opacity-50 whitespace-nowrap"
                               >
-                                <Sparkles className="w-3.5 h-3.5" />
+                                <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
                                 <span>
                                   {generatingAiResultId === resItem.id
                                     ? 'Menyusun Evaluasi...'
@@ -3293,37 +2546,33 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                           </div>
                         </div>
                       ) : (
-                        <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 max-w-xs">
-                          <div className="font-bold flex items-center gap-1.5">
+                        <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 max-w-xs">
+                          <div className="font-semibold flex items-center gap-1.5">
                             <Lock className="w-3.5 h-3.5 text-amber-700" />
                             <span>Nilai Sedang Diverifikasi Guru</span>
                           </div>
-                          <p className="mt-0.5 text-[11px] text-amber-800">
-                            Jawaban Anda telah tercatat aman. Rincian skor akan
-                            muncul setelah fitur tampilkan nilai diaktifkan oleh
-                            Guru.
+                          <p className="mt-0.5 text-xs text-amber-800">
+                            Jawaban Anda telah tercatat aman. Rincian skor akan muncul setelah tampilkan nilai diaktifkan oleh Guru.
                           </p>
                         </div>
                       )}
                     </div>
 
                     {isScoreVisible && !isPembahasanReleased && (
-                      <div className="px-5 py-3.5 bg-amber-50/90 border-b border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-amber-950">
+                      <div className="px-5 py-3 bg-amber-50 border-b border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-amber-950">
                         <div className="flex items-start gap-2.5">
-                          <div className="w-7 h-7 rounded-lg bg-amber-200/80 text-amber-900 flex items-center justify-center shrink-0 mt-0.5">
-                            <Lock className="w-3.5 h-3.5" />
-                          </div>
+                          <Lock className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                           <div>
-                            <div className="font-extrabold text-amber-900">
+                            <div className="font-semibold text-amber-900">
                               {lockInfo.headline}
                             </div>
-                            <p className="text-[11px] text-amber-800 mt-0.5 leading-relaxed">
+                            <p className="text-xs text-amber-800 mt-0.5 leading-relaxed">
                               {lockInfo.description}
                             </p>
                           </div>
                         </div>
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-extrabold bg-white text-amber-900 border border-amber-300 shrink-0 self-start sm:self-center">
-                          <ShieldCheck className="w-3 h-3 text-amber-700" />
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-amber-900 border border-amber-300 shrink-0 self-start sm:self-center">
+                          <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />
                           <span>{lockInfo.badgeLabel}</span>
                         </span>
                       </div>
@@ -3507,8 +2756,8 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                                     </div>
 
                                     {q.data_opsi?.pembahasan?.trim() && (
-                                      <div className="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200 text-slate-800 space-y-1">
-                                        <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-900">
+                                      <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-slate-800 space-y-1">
+                                        <div className="text-xs font-bold text-emerald-900">
                                           Pembahasan Soal #{qIdx + 1}:
                                         </div>
                                         <div className="leading-relaxed">
@@ -3533,25 +2782,23 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
         </div>
       )}
 
-      {/* =================================================================== */}
-      {/* MENU 4: RIWAYAT UJIAN                                               */}
-      {/* =================================================================== */}
+      {/* MENU: RIWAYAT UJIAN */}
       {activeMenu === 'riwayat' && (
-        <div className="bg-white border border-indigo-200/80 rounded-2xl overflow-hidden shadow-xs">
-          <div className="bg-gradient-to-r from-indigo-950 via-blue-900 to-slate-900 px-6 py-4 text-white flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                Log Aktivitas &amp; Riwayat Asesmen Siswa
-              </div>
-              <h2 className="text-base font-extrabold text-white mt-0.5">
-                Riwayat Ujian Lengkap (Selesai &amp; Belum Dikerjakan)
+              <h2 className="text-base font-bold text-slate-900">
+                Riwayat Sesi Ujian
               </h2>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Daftar paket ujian kelas {student.kelas} yang sudah selesai maupun belum dikerjakan
+              </p>
             </div>
             <select
               aria-label="Filter Mata Pelajaran Riwayat"
               value={studentMapelFilter}
               onChange={(e) => setStudentMapelFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-lg bg-white text-slate-900 text-xs font-bold border border-indigo-200 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-white text-slate-900 text-xs font-medium border border-slate-300 cursor-pointer"
             >
               <option value="SEMUA">Semua Mata Pelajaran ({studentAvailableMapels.length} Mapel)</option>
               {studentAvailableMapels.map((mp) => (
@@ -3562,15 +2809,15 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
             </select>
           </div>
 
-          <div className="p-6">
-            <div className="overflow-x-auto border border-indigo-100 rounded-xl">
+          <div className="p-5">
+            <div className="overflow-x-auto border border-slate-200 rounded-xl">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-indigo-50/80 border-b border-indigo-100 text-xs font-bold text-indigo-950">
+                  <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-700">
                     <th className="py-3 px-4">No</th>
                     <th className="py-3 px-4">Judul &amp; Kategori Ujian</th>
                     <th className="py-3 px-4">Kode Paket</th>
-                    <th className="py-3 px-4">Status Pengerjaan</th>
+                    <th className="py-3 px-4">Status</th>
                     <th className="py-3 px-4">Waktu Selesai</th>
                     <th className="py-3 px-4 text-right">Nilai Akhir</th>
                     <th className="py-3 px-4 text-right">Aksi</th>
@@ -3598,54 +2845,53 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                       const isAktif = (ex.status_ujian || 'AKTIF') === 'AKTIF';
 
                       return (
-                        <tr key={ex.id} className="hover:bg-slate-50/80">
-                          <td className="py-3.5 px-4 font-mono font-bold text-slate-500">
+                        <tr key={ex.id} className="hover:bg-slate-50">
+                          <td className="py-3 px-4 font-mono tabular-nums font-semibold text-slate-500">
                             {idx + 1}
                           </td>
-                          <td className="py-3.5 px-4">
-                            <div className="font-bold text-slate-900 text-sm">
+                          <td className="py-3 px-4">
+                            <div className="font-semibold text-slate-900 text-sm">
                               {ex.judul_ujian}
                             </div>
-                            <div className="text-[11px] text-slate-500 mt-0.5">
+                            <div className="text-xs text-slate-500 mt-0.5">
                               {ex.kategori_ujian || 'Ujian Sosiologi'} · Durasi{' '}
                               {ex.durasi_menit} Menit
                             </div>
                           </td>
-                          <td className="py-3.5 px-4">
-                            <span className="px-2 py-0.5 rounded font-mono font-bold bg-blue-50 text-blue-800 border border-blue-200">
+                          <td className="py-3 px-4">
+                            <span className="px-2 py-0.5 rounded font-mono font-semibold bg-slate-100 text-slate-700">
                               {resItem?.kode_soal || assignedPackageBadge}
                             </span>
                           </td>
-                          <td className="py-3.5 px-4">
+                          <td className="py-3 px-4">
                             {isDone ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                                <CheckCircle2 className="w-3 h-3" />
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <CheckCircle2 className="w-3.5 h-3.5" />
                                 <span>Selesai</span>
                               </span>
                             ) : progressInfo.hasProgress ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold bg-blue-100 text-blue-800 border border-blue-300">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
                                 <span>
-                                  Sedang Dikerjakan ({progressInfo.answeredCount}{' '}
-                                  Soal)
+                                  Sedang Dikerjakan ({progressInfo.answeredCount} Soal)
                                 </span>
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium bg-amber-50 text-amber-800 border border-amber-200">
                                 <span>Belum Dikerjakan</span>
                               </span>
                             )}
                           </td>
-                          <td className="py-3.5 px-4 text-slate-600 font-mono">
+                          <td className="py-3 px-4 text-slate-600 font-mono tabular-nums">
                             {resItem?.created_at
                               ? new Date(resItem.created_at).toLocaleString(
                                   'id-ID'
                                 )
                               : '-'}
                           </td>
-                          <td className="py-3.5 px-4 text-right font-mono font-extrabold text-sm">
+                          <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-sm">
                             {resItem ? (
                               ex.tampilkan_nilai !== false ? (
-                                <span className="text-blue-700">
+                                <span className="text-indigo-700">
                                   {resItem.skor_angka}/100
                                 </span>
                               ) : (
@@ -3657,21 +2903,21 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                               <span className="text-slate-400">-</span>
                             )}
                           </td>
-                          <td className="py-3.5 px-4 text-right">
+                          <td className="py-3 px-4 text-right">
                             {resItem && ex.tampilkan_nilai !== false ? (
                               <button
                                 type="button"
                                 onClick={() => handleDownloadResultPdf(resItem)}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer"
+                                className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 cursor-pointer whitespace-nowrap"
                               >
-                                <Download className="w-3 h-3" />
-                                <span>PDF Nilai &amp; Soal</span>
+                                <Download className="w-3.5 h-3.5" />
+                                <span>PDF</span>
                               </button>
                             ) : isAktif && !isDone ? (
                               <button
                                 type="button"
                                 onClick={() => handleOpenStartExamModal(ex)}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 cursor-pointer"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer whitespace-nowrap"
                               >
                                 <Play className="w-3 h-3 fill-current" />
                                 <span>Mulai</span>
@@ -3691,27 +2937,24 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
         </div>
       )}
 
-      {/* =================================================================== */}
-      {/* MENU 5: PROFIL SISWA & UBAH PASSWORD / TOKEN LOGIN AKUN             */}
-      {/* =================================================================== */}
+      {/* MENU: PROFIL & KARTU AKUN */}
       {activeMenu === 'profil' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Kartu Identitas Profil Siswa */}
-          <div className="lg:col-span-5 bg-white border border-indigo-200/80 rounded-2xl overflow-hidden shadow-xs">
-            <div className="bg-gradient-to-r from-indigo-950 via-blue-900 to-slate-900 px-6 py-4 text-white">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                Identitas Resmi Peserta
-              </div>
-              <h2 className="text-base font-extrabold text-white mt-0.5">
-                Profil Akun Siswa CBT
+          <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200">
+              <h2 className="text-base font-bold text-slate-900">
+                Profil Akun Siswa
               </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Identitas peserta &amp; kredensial resmi ujian
+              </p>
             </div>
 
-            <div className="p-6 space-y-4 text-xs">
+            <div className="p-5 space-y-4 text-xs">
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
                 <div>
-                  <div className="text-slate-500">Nama Lengkap Siswa</div>
-                  <div className="text-base font-extrabold text-slate-900 mt-0.5">
+                  <div className="text-slate-500">Nama Lengkap</div>
+                  <div className="text-base font-bold text-slate-900 mt-0.5">
                     {student.nama}
                   </div>
                 </div>
@@ -3719,13 +2962,13 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                 <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200">
                   <div>
                     <div className="text-slate-500">NISN</div>
-                    <div className="font-mono font-bold text-slate-900 mt-0.5">
+                    <div className="font-mono font-semibold text-slate-900 mt-0.5">
                       {student.nisn || 'Belum diisi'}
                     </div>
                   </div>
                   <div>
                     <div className="text-slate-500">Kelas / Rombel</div>
-                    <div className="font-bold text-indigo-800 mt-0.5">
+                    <div className="font-semibold text-slate-900 mt-0.5">
                       {student.kelas} (Tingkat {studentTingkat})
                     </div>
                   </div>
@@ -3733,28 +2976,22 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
 
                 <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200">
                   <div>
-                    <div className="text-slate-500">
-                      Token Bawaan Sistem (Kartu)
-                    </div>
-                    <div className="font-mono font-extrabold text-blue-700 text-sm mt-0.5">
+                    <div className="text-slate-500">Token Bawaan Sistem</div>
+                    <div className="font-mono font-bold text-indigo-700 text-sm mt-0.5">
                       {student.token_ujian}
                     </div>
                   </div>
                   <div>
-                    <div className="text-slate-500">
-                      Password / Token Login Aktif
-                    </div>
-                    <div className="font-mono font-extrabold text-emerald-700 text-sm mt-0.5">
+                    <div className="text-slate-500">Password Login Aktif</div>
+                    <div className="font-mono font-bold text-emerald-700 text-sm mt-0.5">
                       {student.password_login || student.token_ujian}
                     </div>
                   </div>
                 </div>
 
                 <div className="pt-2 border-t border-slate-200 flex items-center justify-between">
-                  <span className="text-slate-500">
-                    Kode Paket Soal Proporsional:
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded font-mono font-extrabold bg-indigo-600 text-white">
+                  <span className="text-slate-500">Kode Paket Soal:</span>
+                  <span className="px-2 py-0.5 rounded font-mono font-semibold bg-indigo-600 text-white">
                     {assignedPackageBadge}
                   </span>
                 </div>
@@ -3770,41 +3007,32 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                     includeSummaryPage: false,
                   })
                 }
-                className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-indigo-800 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Download className="w-4 h-4" />
-                <span>Cetak / Download Kartu Akun &amp; Nilai (.PDF)</span>
+                <span>Unduh Kartu Akun &amp; Nilai (.PDF)</span>
               </button>
             </div>
           </div>
 
-          {/* Form Ubah Password / Token Login & NISN */}
-          <div className="lg:col-span-7 bg-white border border-indigo-200/80 rounded-2xl overflow-hidden shadow-xs">
-            <div className="bg-gradient-to-r from-indigo-950 via-blue-900 to-slate-900 px-6 py-4 text-white">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                Keamanan Akun &amp; Kredensial Mandiri
-              </div>
-              <h2 className="text-base font-extrabold text-white mt-0.5">
-                Ubah Password / Token Login Akun Siswa
+          <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200">
+              <h2 className="text-base font-bold text-slate-900">
+                Ubah Password / Token Login Akun
               </h2>
-              <p className="text-xs text-blue-200/90 mt-0.5">
-                Sistem telah menyediakan Token bawaan (
-                <strong className="font-mono text-amber-300">
-                  {student.token_ujian}
-                </strong>
-                ), namun Anda dapat mengubah Password / Token Login agar lebih
-                mudah Anda ingat saat login berikutnya.
+              <p className="text-xs text-slate-600 mt-0.5">
+                Token bawaan sistem (<strong className="font-mono">{student.token_ujian}</strong>) tetap aktif sebagai cadangan jika Anda mengubah password login.
               </p>
             </div>
 
             <form
               onSubmit={handleSaveProfileAndPassword}
-              className="p-6 space-y-4 text-xs"
+              className="p-5 space-y-4 text-xs"
             >
               <div>
                 <label
                   htmlFor="student-profile-nisn"
-                  className="block font-bold text-slate-800 mb-1"
+                  className="block font-semibold text-slate-800 mb-1"
                 >
                   Nomor Induk Siswa Nasional (NISN)
                 </label>
@@ -3815,7 +3043,7 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                   value={nisnInput}
                   onChange={(e) => setNisnInput(e.target.value)}
                   placeholder="Masukkan NISN Anda (contoh: 0078123456)"
-                  className="w-full px-3.5 py-2.5 text-sm font-mono bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="w-full px-3.5 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
                 />
               </div>
 
@@ -3823,9 +3051,9 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                 <div>
                   <label
                     htmlFor="student-new-password"
-                    className="block font-bold text-slate-800 mb-1"
+                    className="block font-semibold text-slate-800 mb-1"
                   >
-                    Password / Token Login Baru (4–32 Karakter)
+                    Password Baru (4–32 Karakter)
                   </label>
                   <div className="relative">
                     <input
@@ -3834,8 +3062,8 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                       maxLength={32}
                       value={newPasswordInput}
                       onChange={(e) => setNewPasswordInput(e.target.value)}
-                      placeholder="Buat password/token mudah diingat"
-                      className="w-full px-3.5 py-2.5 pr-10 text-sm font-mono bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600"
+                      placeholder="Buat password/token baru"
+                      className="w-full px-3.5 py-2 pr-10 text-sm font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
                     />
                     <button
                       type="button"
@@ -3854,9 +3082,9 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                 <div>
                   <label
                     htmlFor="student-confirm-password"
-                    className="block font-bold text-slate-800 mb-1"
+                    className="block font-semibold text-slate-800 mb-1"
                   >
-                    Ulangi Password / Token Login Baru
+                    Ulangi Password Baru
                   </label>
                   <input
                     id="student-confirm-password"
@@ -3864,38 +3092,35 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                     maxLength={32}
                     value={confirmPasswordInput}
                     onChange={(e) => setConfirmPasswordInput(e.target.value)}
-                    placeholder="Ketik ulang password/token baru"
-                    className="w-full px-3.5 py-2.5 text-sm font-mono bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    placeholder="Ketik ulang password baru"
+                    className="w-full px-3.5 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
                   />
                 </div>
               </div>
 
-              <label className="flex items-start gap-2.5 p-3 rounded-xl bg-blue-50/70 border border-blue-200 cursor-pointer">
+              <label className="flex items-start gap-2.5 p-3 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={syncSystemTokenCard}
                   onChange={(e) => setSyncSystemTokenCard(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 text-blue-600 rounded border-slate-300"
+                  className="mt-0.5 h-4 w-4 text-indigo-600 rounded border-slate-300"
                 />
                 <div className="text-slate-700">
-                  <span className="font-bold text-slate-900">
-                    Sinkronkan juga ke 6 Karakter Token Kartu (Jika 6 Karakter
-                    Huruf/Angka)
+                  <span className="font-semibold text-slate-900">
+                    Sinkronkan ke 6 Karakter Token Kartu (Jika 6 Karakter Huruf/Angka)
                   </span>
-                  <p className="text-[11px] text-slate-600 mt-0.5">
-                    Catatan: Meskipun Anda membuat password baru, Token Bawaan
-                    Sistem (<strong>{student.token_ujian}</strong>) tetap dapat
-                    digunakan sebagai cadangan jika Anda lupa password.
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    Token bawaan sistem (<strong>{student.token_ujian}</strong>) tetap berlaku sebagai cadangan.
                   </p>
                 </div>
               </label>
 
               {profileFeedback && (
                 <div
-                  className={`p-3.5 rounded-xl font-medium flex items-start gap-2 ${
+                  className={`p-3.5 rounded-lg font-medium flex items-start gap-2 ${
                     profileFeedback.type === 'success'
                       ? 'bg-emerald-50 border border-emerald-200 text-emerald-900'
-                      : 'bg-red-50 border border-red-200 text-red-700'
+                      : 'bg-rose-50 border border-rose-200 text-rose-700'
                   }`}
                 >
                   <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
@@ -3910,7 +3135,7 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                     setNewPasswordInput(student.token_ujian);
                     setConfirmPasswordInput(student.token_ujian);
                   }}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 cursor-pointer"
+                  className="px-3.5 py-2 rounded-lg text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 cursor-pointer"
                 >
                   Kembalikan ke Token Sistem ({student.token_ujian})
                 </button>
@@ -3918,13 +3143,13 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                 <button
                   type="submit"
                   disabled={isSavingProfile}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:opacity-50 cursor-pointer shadow-xs"
+                  className="inline-flex items-center gap-2 px-5 py-2 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
                   <span>
                     {isSavingProfile
                       ? 'Menyimpan...'
-                      : 'Simpan Profil & Password Baru'}
+                      : 'Simpan Profil & Password'}
                   </span>
                 </button>
               </div>
@@ -3933,63 +3158,109 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
         </div>
       )}
 
-      {/* =================================================================== */}
-      {/* MODAL VERIFIKASI TOKEN SESI UJIAN (DIBERIKAN GURU SAAT AKAN UJIAN)  */}
-      {/* =================================================================== */}
+      {/* LAYAR KONFIRMASI PESERTA & VERIFIKASI TOKEN SESI UJIAN */}
       {liveTokenModalExam && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 overflow-y-auto"
         >
-          <div className="bg-white border border-indigo-200 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
-            <div className="bg-gradient-to-r from-indigo-950 via-blue-900 to-slate-900 px-6 py-4 text-white">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                Verifikasi Token Sesi Ujian
+          <div className="bg-white border border-slate-200 rounded-xl max-w-2xl w-full overflow-hidden shadow-sm max-h-[92vh] overflow-y-auto">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
+              <div className="space-y-2">
+                <Stepper
+                  currentStepIndex={1}
+                  steps={[
+                    { id: 'masuk', label: 'Masuk' },
+                    { id: 'konfirmasi', label: 'Konfirmasi' },
+                    { id: 'ujian', label: 'Ujian' },
+                  ]}
+                />
+                <h3 className="text-lg font-semibold text-slate-900">
+                  Konfirmasi Peserta &amp; Tata Tertib Ujian
+                </h3>
               </div>
-              <h3 className="text-base font-extrabold text-white mt-0.5">
-                {liveTokenModalExam.judul_ujian}
-              </h3>
-              <p className="text-xs text-blue-200 mt-0.5">
-                Durasi {liveTokenModalExam.durasi_menit} Menit · Kode Paket Anda:{' '}
-                <strong className="font-mono text-amber-300">
-                  {assignedPackageBadge}
-                </strong>
-              </p>
+              <button
+                type="button"
+                onClick={() => setTokenModalExam(null)}
+                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg cursor-pointer"
+                aria-label="Tutup dialog konfirmasi"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
             <form
               onSubmit={handleConfirmSessionTokenAndStart}
-              className="p-6 space-y-4"
+              className="p-5 space-y-5"
             >
-              <div className="p-3.5 rounded-xl bg-blue-50/80 border border-blue-200 text-xs text-blue-950 space-y-1">
-                <div className="font-bold flex items-center gap-1.5 text-blue-900">
-                  <KeyRound className="w-4 h-4 text-blue-600 shrink-0" />
-                  <span>
-                    Mapel {getEffectiveMataPelajaran(liveTokenModalExam)} · Paket{' '}
-                    {liveTokenModalExam.kode_paket || assignedPackageBadge} (Absen #{absenInfo.noAbsen} {absenInfo.ganjilGenapLabel})
-                  </span>
-                </div>
-                <p className="text-blue-800 leading-relaxed">
-                  Ketikkan <strong>Token Sesi Ujian</strong> yang diumumkan oleh
-                  Guru / Pengawas di kelas untuk membuka lembar soal ujian ini.
-                </p>
-              </div>
-
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-[11px] text-amber-950 flex items-start gap-2">
-                <Lock className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+              {/* Kartu Ringkasan Data Peserta & Ujian */}
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                 <div>
-                  <span className="font-extrabold">Mode Isolasi Ujian Penuh (Auto-Close Tab &amp; Aplikasi Lain):</span>{' '}
-                  Begitu Anda mengklik <strong>Mulai Kerjakan Soal</strong>, sistem otomatis mengunci layar penuh (Kiosk Mode) dan menutup/memblokir akses ke seluruh tab lain maupun aplikasi lain selama ujian berlangsung.
+                  <div className="text-xs text-slate-500">Nama Peserta</div>
+                  <div className="font-semibold text-slate-900">{student.nama}</div>
+                </div>
+                <div>
+                  <div className="text-xs text-slate-500">Kelas &amp; Paket</div>
+                  <div className="font-semibold text-slate-900">
+                    {student.kelas} ·{' '}
+                    <span className="font-mono text-blue-700">
+                      {liveTokenModalExam.kode_paket || assignedPackageBadge}
+                    </span>
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-slate-500">Ujian</div>
+                  <div className="font-semibold text-slate-900">
+                    {liveTokenModalExam.judul_ujian}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-slate-500">Mata Pelajaran</div>
+                  <div className="font-semibold text-slate-900">
+                    {getEffectiveMataPelajaran(liveTokenModalExam)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-slate-500">Durasi Pengerjaan</div>
+                  <div className="font-mono font-semibold tabular-nums text-slate-900">
+                    {liveTokenModalExam.durasi_menit} Menit
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-slate-500">Jumlah Soal</div>
+                  <div className="font-mono font-semibold tabular-nums text-slate-900">
+                    {modalResolvedQuestionsCount} Butir Soal
+                  </div>
                 </div>
               </div>
 
+              {/* Tata Tertib Bernomor (Memakai teks aturan & anti-cheat dari kode) */}
+              <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-2.5 text-sm text-slate-700">
+                <div className="font-semibold text-slate-900 flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-blue-700 shrink-0" />
+                  <span>Tata Tertib Keamanan Ujian (Anti-Cheat)</span>
+                </div>
+                <ol className="list-decimal list-inside space-y-1.5 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                  <li>
+                    Saat ujian dimulai, sistem mengunci layar penuh dan memblokir akses ke tab maupun aplikasi lain.
+                  </li>
+                  <li>
+                    Selama mengerjakan soal, jangan berpindah tab browser atau keluar dari mode layar penuh (maksimal 3x pelanggaran sebelum akun otomatis diblokir).
+                  </li>
+                  <li>
+                    Jawaban Anda tersimpan otomatis setiap detik dan minimal pengerjaan sebelum dikumpulkan adalah 25 menit.
+                  </li>
+                </ol>
+              </div>
+
+              {/* Input Token Sesi Ujian */}
               <div>
                 <label
                   htmlFor="modal-session-token-input"
-                  className="block text-xs font-bold text-slate-800 mb-1.5"
+                  className="block text-sm font-semibold text-slate-800 mb-1.5"
                 >
-                  Token Sesi Ujian
+                  Token Sesi Ujian (dari Guru Pengawas)
                 </label>
                 <input
                   id="modal-session-token-input"
@@ -4000,43 +3271,83 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                   onChange={(e) =>
                     setSessionTokenInput(e.target.value.toUpperCase())
                   }
-                  placeholder="MASUKKAN TOKEN SESI UJIAN"
-                  className="w-full px-4 py-3 text-base font-mono font-extrabold tracking-widest uppercase text-center bg-white border-2 border-indigo-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  placeholder="MASUKKAN TOKEN SESI"
+                  className="w-full min-h-[44px] px-4 py-2.5 text-lg font-mono font-semibold tracking-widest uppercase text-center bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700"
                 />
               </div>
 
+              {/* Kotak Centang Konfirmasi Peserta */}
+              <label className="min-h-[44px] flex items-center gap-3 p-3 rounded-lg bg-blue-50 border border-blue-200 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={isParticipantConfirmed}
+                  onChange={(e) => setIsParticipantConfirmed(e.target.checked)}
+                  className="w-5 h-5 rounded border-slate-300 text-blue-700 focus:ring-blue-700 shrink-0 cursor-pointer"
+                />
+                <span className="text-sm font-medium text-slate-900">
+                  Data sudah benar dan saya siap mengikuti ujian sesuai tata tertib.
+                </span>
+              </label>
+
               {sessionTokenError && (
-                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-medium text-red-700 flex items-start gap-2">
+                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs font-medium text-red-700 flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                   <span>{sessionTokenError}</span>
                 </div>
               )}
 
-              <div className="pt-2 flex items-center justify-end gap-2.5">
+              <div className="pt-2 border-t border-slate-200 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setTokenModalExam(null)}
-                  className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 cursor-pointer"
+                  className="min-h-[44px] px-4 py-2 rounded-lg text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  disabled={isStartingExam || sessionTokenInput.trim().length < 4}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 disabled:opacity-50 cursor-pointer shadow-xs"
+                  disabled={
+                    isStartingExam ||
+                    !isParticipantConfirmed ||
+                    sessionTokenInput.trim().length < 4
+                  }
+                  className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 cursor-pointer whitespace-nowrap"
                 >
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  <span>
-                    {isStartingExam ? 'Membuka Soal...' : 'Mulai Kerjakan Soal'}
-                  </span>
+                  <Play className="w-4 h-4 fill-current" />
+                  <span>{isStartingExam ? 'Membuka Soal...' : 'Mulai Ujian'}</span>
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
-        </div>
       </div>
+
+      {/* Mobile Bottom Tab Bar (4 Main Menus) */}
+      <nav
+        aria-label="Navigasi Bawah Siswa"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-4"
+      >
+        {studentSidebarMenus.map((item) => {
+          const Icon = item.icon;
+          const isSelected = item.matchIds.includes(activeMenu);
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveMenu(item.id)}
+              className={`min-h-[56px] px-1 py-2 flex flex-col items-center justify-center gap-1 text-xs font-medium cursor-pointer transition-colors ${
+                isSelected
+                  ? 'text-blue-700 font-semibold bg-blue-50'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className="truncate max-w-full">{item.title}</span>
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 };

@@ -181,19 +181,18 @@ export const AdminProfilKelasTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header & Class Selector */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 shadow-2xs">
+      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs font-extrabold text-teal-700 uppercase tracking-wider">
+            <div className="flex items-center gap-2 text-xs font-semibold text-indigo-700">
               <Users className="w-4 h-4" />
-              <span>05. Profil Kelas, Pengaturan KKM Jenjang &amp; Visualisasi Nilai</span>
+              <span>Profil Kelas &amp; Pengaturan KKM</span>
             </div>
-            <h2 className="text-lg font-extrabold text-slate-900">
+            <h2 className="text-lg font-bold text-slate-900">
               Profil Rombel Kelas: {effectiveClass || 'Belum Ada Kelas'} ({classStudents.length} Peserta Didik)
             </h2>
-            <p className="text-xs text-slate-600">
-              Lihat paket ujian yang dilaksanakan kelas ini, token sesi ujian, token login masing-masing siswa, standar KKM jenjang (Saat ini KKM: <strong>{classKkm}</strong>), dan grafik distribusi nilai otomatis.
+            <p className="text-sm text-slate-600">
+              Paket ujian kelas, token sesi, standar KKM jenjang (KKM aktif: <strong>{classKkm}</strong>), dan distribusi nilai.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -212,7 +211,7 @@ export const AdminProfilKelasTab: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100">
           <div>
-            <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
               Pilih Rombel / Kelas
             </label>
             <select
@@ -233,7 +232,7 @@ export const AdminProfilKelasTab: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
               Filter Mata Pelajaran
             </label>
             <select
@@ -261,40 +260,40 @@ export const AdminProfilKelasTab: React.FC = () => {
 
         {/* Class KPI Summary Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-          <div className="p-4 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200/80">
-            <div className="text-[10px] font-bold text-blue-800 uppercase">Rata-Rata Kelas</div>
-            <div className="text-2xl font-extrabold font-mono text-blue-950 mt-1">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div className="text-xs font-semibold text-slate-600">Rata-Rata Kelas</div>
+            <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
               {classSummaryStats.averageScore}
-              <span className="text-xs font-sans text-slate-500 font-semibold"> /100</span>
+              <span className="text-xs font-sans text-slate-500 font-medium"> /100</span>
             </div>
           </div>
-          <div className="p-4 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200/80">
-            <div className="text-[10px] font-bold text-emerald-800 uppercase">
+          <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200">
+            <div className="text-xs font-semibold text-emerald-800">
               Ketuntasan (KKM &ge; {classKkm})
             </div>
-            <div className="text-2xl font-extrabold font-mono text-emerald-950 mt-1">
+            <div className="text-2xl font-bold font-mono tabular-nums text-emerald-950 mt-1">
               {classSummaryStats.passCount} Siswa{' '}
-              <span className="text-xs font-sans text-emerald-700 font-bold">
+              <span className="text-xs font-sans text-emerald-700 font-semibold">
                 ({classSummaryStats.passRate}%)
               </span>
             </div>
           </div>
-          <div className="p-4 rounded-xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200/80">
-            <div className="text-[10px] font-bold text-amber-800 uppercase">
+          <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200">
+            <div className="text-xs font-semibold text-amber-900">
               Nilai Tertinggi / Terendah
             </div>
-            <div className="text-lg font-extrabold font-mono text-amber-950 mt-1">
+            <div className="text-lg font-bold font-mono tabular-nums text-amber-950 mt-1">
               {classSummaryStats.highestScore}{' '}
               <span className="text-slate-400">/</span> {classSummaryStats.lowestScore}
             </div>
           </div>
-          <div className="p-4 rounded-xl bg-gradient-to-br from-purple-50 to-violet-50 border border-purple-200/80">
-            <div className="text-[10px] font-bold text-purple-800 uppercase">
+          <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200">
+            <div className="text-xs font-semibold text-indigo-800">
               Peserta Selesai Ujian
             </div>
-            <div className="text-2xl font-extrabold font-mono text-purple-950 mt-1">
+            <div className="text-2xl font-bold font-mono tabular-nums text-indigo-950 mt-1">
               {classSummaryStats.resultCount}{' '}
-              <span className="text-xs font-sans text-slate-500 font-semibold">
+              <span className="text-xs font-sans text-slate-600 font-medium">
                 / {classStudents.length} siswa
               </span>
             </div>
@@ -339,7 +338,7 @@ export const AdminProfilKelasTab: React.FC = () => {
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-xs font-bold text-slate-800">{label}</div>
                   {isCurrentTier && (
-                    <span className="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950 text-[9px] font-extrabold uppercase">
+                    <span className="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950 text-xs font-extrabold uppercase">
                       Jenjang Aktif
                     </span>
                   )}
@@ -358,7 +357,7 @@ export const AdminProfilKelasTab: React.FC = () => {
                   />
                   <span className="text-xs text-slate-500 font-semibold">Skor (0–100)</span>
                 </div>
-                <p className="text-[10px] text-slate-500">
+                <p className="text-xs text-slate-500">
                   Siswa dengan nilai &ge; <strong>{currentVal}</strong> dinyatakan Tuntas.
                 </p>
               </div>
@@ -376,7 +375,7 @@ export const AdminProfilKelasTab: React.FC = () => {
               <BarChart3 className="w-4 h-4 text-indigo-600" />
               <span>Distribusi Rentang Nilai Kelas {effectiveClass}</span>
             </h3>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 font-bold">
+            <span className="text-xs font-mono px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 font-bold">
               Batas KKM: {classKkm}
             </span>
           </div>
@@ -388,8 +387,8 @@ export const AdminProfilKelasTab: React.FC = () => {
                 margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="range" tick={{ fontSize: 11, fill: '#64748b' }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                <XAxis dataKey="range" tick={{ fontSize: 12, fill: '#64748b' }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#64748b' }} />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: '#0f172a',
@@ -416,7 +415,7 @@ export const AdminProfilKelasTab: React.FC = () => {
               <Award className="w-4 h-4 text-blue-600" />
               <span>Komparasi Rata-Rata Nilai Antar Kelas</span>
             </h3>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-50 text-blue-800 font-bold">
+            <span className="text-xs font-mono px-2 py-0.5 rounded bg-blue-50 text-blue-800 font-bold">
               Garis KKM: {classKkm}
             </span>
           </div>
@@ -430,13 +429,13 @@ export const AdminProfilKelasTab: React.FC = () => {
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
                 <XAxis
                   dataKey="kelas"
-                  tick={{ fontSize: 10, fill: '#64748b' }}
+                  tick={{ fontSize: 12, fill: '#64748b' }}
                   interval={0}
                   angle={-15}
                   textAnchor="end"
                   height={30}
                 />
-                <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: '#64748b' }} />
+                <YAxis domain={[0, 100]} tick={{ fontSize: 12, fill: '#64748b' }} />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: '#0f172a',
@@ -457,7 +456,7 @@ export const AdminProfilKelasTab: React.FC = () => {
                     value: `KKM ${classKkm}`,
                     position: 'right',
                     fill: '#b45309',
-                    fontSize: 10,
+                    fontSize: 12,
                   }}
                 />
                 <Bar dataKey="rataRata" radius={[6, 6, 0, 0]}>
@@ -501,14 +500,14 @@ export const AdminProfilKelasTab: React.FC = () => {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                        <span className="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-mono text-[10px] font-bold">
+                        <span className="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-mono text-xs font-bold">
                           {ex.kode_paket || 'PAKET-A'}
                         </span>
-                        <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-bold">
+                        <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-xs font-bold">
                           {getEffectiveMataPelajaran(ex)}
                         </span>
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          className={`px-2 py-0.5 rounded text-xs font-bold ${
                             ex.status_ujian === 'AKTIF'
                               ? 'bg-emerald-100 text-emerald-800'
                               : 'bg-slate-200 text-slate-700'
@@ -518,7 +517,7 @@ export const AdminProfilKelasTab: React.FC = () => {
                         </span>
                       </div>
                       <h4 className="text-sm font-extrabold text-slate-900">{ex.judul_ujian}</h4>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
+                      <p className="text-xs text-slate-500 mt-0.5">
                         Durasi: {ex.durasi_menit} Menit · Kategori: {ex.kategori_ujian || 'PH'}
                       </p>
                     </div>
@@ -570,7 +569,7 @@ export const AdminProfilKelasTab: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-100/80 text-slate-700 uppercase tracking-wider text-[10px]">
+                <tr className="bg-slate-100/80 text-slate-700 uppercase tracking-wider text-xs">
                   <th className="p-3">No</th>
                   <th className="p-3">Absen &amp; Ganjil/Genap</th>
                   <th className="p-3">Nama Siswa &amp; NISN</th>
@@ -599,7 +598,7 @@ export const AdminProfilKelasTab: React.FC = () => {
                           #{rec.noAbsen}
                         </span>{' '}
                         <span
-                          className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${
+                          className={`text-xs px-1.5 py-0.5 rounded font-bold ${
                             rec.isGanjil ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-sky-900'
                           }`}
                         >
@@ -608,7 +607,7 @@ export const AdminProfilKelasTab: React.FC = () => {
                       </td>
                       <td className="p-3">
                         <div className="font-extrabold text-slate-900">{st.nama}</div>
-                        <div className="text-[11px] text-slate-500 font-mono">
+                        <div className="text-xs text-slate-500 font-mono">
                           {st.nisn || `ID-#${st.id}`}
                         </div>
                       </td>
@@ -616,13 +615,13 @@ export const AdminProfilKelasTab: React.FC = () => {
                         {st.password_login || st.token_ujian || '-'}
                       </td>
                       <td className="p-3">
-                        <span className="px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-800 font-mono text-[10px] font-bold">
+                        <span className="px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-800 font-mono text-xs font-bold">
                           {rec.kodePaket || st.kode_soal || 'PAKET-A'}
                         </span>
                       </td>
                       <td className="p-3">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded font-bold text-[11px] ${
+                          className={`inline-flex items-center px-2 py-0.5 rounded font-bold text-xs ${
                             st.status_ujian === 'Selesai'
                               ? 'bg-emerald-100 text-emerald-900'
                               : st.status_ujian === 'Sedang Ujian'
@@ -635,7 +634,7 @@ export const AdminProfilKelasTab: React.FC = () => {
                           {st.status_ujian}
                         </span>
                       </td>
-                      <td className="p-3 font-mono font-extrabold text-slate-900">
+                      <td className="p-3 font-mono tabular-nums font-extrabold text-slate-900">
                         {rec.score !== null ? `${rec.score}` : '-'}
                       </td>
                       <td className="p-3">
@@ -643,7 +642,7 @@ export const AdminProfilKelasTab: React.FC = () => {
                           <div className="space-y-0.5">
                             <span className="font-semibold text-slate-800">{rec.predikatLabel}</span>
                             <div
-                              className={`text-[10px] font-bold ${
+                              className={`text-xs font-bold ${
                                 isTuntas ? 'text-emerald-700' : 'text-red-600'
                               }`}
                             >

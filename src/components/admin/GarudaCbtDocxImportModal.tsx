@@ -261,7 +261,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={isParsing}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-extrabold text-white bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 rounded-xl cursor-pointer shadow-xs border border-emerald-300/60 disabled:opacity-60"
+          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg cursor-pointer disabled:opacity-60"
         >
           {isParsing ? (
             <Loader2 className="w-4 h-4 animate-spin" />
@@ -270,27 +270,25 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
           )}
           <span>
             {isParsing
-              ? 'Membaca Word Garuda CBT...'
-              : 'Import Word (Garuda CBT)'}
+              ? 'Membaca Word...'
+              : 'Import Word (.docx)'}
           </span>
         </button>
       ) : (
-        <div className="rounded-2xl border-2 border-indigo-300 bg-gradient-to-br from-indigo-50/90 via-white to-emerald-50/70 p-4 sm:p-5 space-y-4 shadow-2xs">
+        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-indigo-600 text-white text-[11px] font-extrabold uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Parser Khusus Word (.docx) Template Garuda CBT</span>
-              </div>
-              <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
-                Import Soal dari Word (.docx) Template Garuda CBT (JSZip + DOMParser Native)
+              <h3 className="text-base font-semibold text-slate-900">
+                Import Soal dari Word (.docx) Template Garuda CBT
               </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Mendukung tabel multi-baris standar Garuda CBT (<code className="px-1 py-0.5 rounded bg-slate-100 font-mono font-bold text-indigo-800">NO</code>,{' '}
-                <code className="px-1 py-0.5 rounded bg-slate-100 font-mono font-bold text-indigo-800">SOAL</code>,{' '}
-                <code className="px-1 py-0.5 rounded bg-slate-100 font-mono font-bold text-indigo-800">JENIS</code>,{' '}
-                <code className="px-1 py-0.5 rounded bg-slate-100 font-mono font-bold text-indigo-800">OPSI</code>,{' '}
-                <code className="px-1 py-0.5 rounded bg-slate-100 font-mono font-bold text-indigo-800">JAWABAN</code>), ekstraksi gambar otomatis (kompresi Canvas ≤ 800px), rumus <strong>Word Equation (OMML → MathML)</strong>, serta <strong>Bahasa Arab &amp; Harakat RTL</strong>.
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Mendukung kolom standar{' '}
+                <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-xs text-slate-800">NO</code>,{' '}
+                <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-xs text-slate-800">SOAL</code>,{' '}
+                <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-xs text-slate-800">JENIS</code>,{' '}
+                <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-xs text-slate-800">OPSI</code>, dan{' '}
+                <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-xs text-slate-800">JAWABAN</code>{' '}
+                beserta gambar, Word Equation, dan teks Arab RTL.
               </p>
             </div>
 
@@ -299,21 +297,21 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                 type="button"
                 onClick={handleDownloadTemplate}
                 disabled={isDownloadingTemplate}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold bg-white hover:bg-indigo-50 text-indigo-800 border border-indigo-300 cursor-pointer shadow-2xs disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 cursor-pointer disabled:opacity-50"
               >
                 {isDownloadingTemplate ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <Download className="w-3.5 h-3.5" />
+                  <Download className="w-4 h-4" />
                 )}
-                <span>Unduh Contoh Template .docx Garuda CBT</span>
+                <span>Unduh Template .docx</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isParsing}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white cursor-pointer shadow-xs disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer disabled:opacity-50"
               >
                 {isParsing ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -322,7 +320,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                 )}
                 <span>
                   {isParsing
-                    ? 'Mengekstrak XML & Media...'
+                    ? 'Memproses File...'
                     : 'Import Word (Garuda CBT)'}
                 </span>
               </button>
@@ -345,7 +343,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
               <div
                 className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
                   isDragging
-                    ? 'bg-emerald-600 text-white'
+                    ? 'bg-emerald-700 text-white'
                     : 'bg-indigo-100 text-indigo-700'
                 }`}
               >
@@ -360,20 +358,20 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                   ? 'Sedang Membaca word/document.xml, Media Gambar & Equation OMML...'
                   : 'Tarik & Lepaskan (Drag & Drop) File Word (.docx) Template Garuda CBT di Sini'}
               </div>
-              <p className="text-[11px] text-slate-500 max-w-2xl">
+              <p className="text-xs text-slate-500 max-w-2xl">
                 Atau klik area ini untuk memilih file <strong className="text-indigo-700">.docx</strong> dari komputer Anda. Setelah file dipilih, <strong>Modal Preview</strong> akan terbuka otomatis sebelum disimpan ke Bank Soal.
               </p>
 
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">
                   <ImageIcon className="w-3.5 h-3.5 text-indigo-600" />
                   <span>Gambar &lt;a:blip&gt; Auto-Compress</span>
                 </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">
                   <Sigma className="w-3.5 h-3.5 text-emerald-600" />
                   <span>Equation &lt;m:oMath&gt; → MathML</span>
                 </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">
                   <Languages className="w-3.5 h-3.5 text-amber-600" />
                   <span>Arab &amp; Harakat RTL (Amiri / Noto Naskh)</span>
                 </span>
@@ -402,15 +400,15 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
         >
           <div className="bg-white border-2 border-indigo-300 rounded-2xl max-w-6xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
             {/* HEADER MODAL */}
-            <div className="bg-gradient-to-r from-indigo-900 via-indigo-800 to-emerald-800 px-5 py-4 text-white flex items-center justify-between gap-4 shrink-0">
-              <div className="space-y-0.5 min-w-0">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-white/15 text-emerald-200 text-[11px] font-extrabold uppercase tracking-wider">
+            <div className="bg-white border-b border-slate-200 px-5 py-4 text-slate-900 flex items-center justify-between gap-4 shrink-0">
+              <div className="space-y-1 min-w-0">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold">
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>Preview Import Word (.docx) Template Garuda CBT</span>
                 </div>
                 <h2
                   id="garuda-cbt-preview-modal-title"
-                  className="text-base sm:text-lg font-extrabold truncate"
+                  className="text-base sm:text-lg font-bold text-slate-900 truncate"
                 >
                   File: {previewResult.fileName} —{' '}
                   {previewResult.stats.totalQuestions} Butir Soal Terbaca
@@ -422,7 +420,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isParsing || isSavingToBank}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>Ganti File .docx</span>
@@ -431,7 +429,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                   type="button"
                   onClick={() => !isSavingToBank && setIsModalOpen(false)}
                   disabled={isSavingToBank}
-                  className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                  className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer"
                   aria-label="Tutup Preview"
                 >
                   <X className="w-5 h-5" />
@@ -444,7 +442,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
               {/* Baris Ringkasan Jumlah Soal & Media */}
               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
                 <div className="p-2.5 rounded-xl bg-indigo-600 text-white">
-                  <div className="text-[10px] font-bold uppercase text-indigo-100">
+                  <div className="text-xs font-bold uppercase text-indigo-100">
                     Total Soal
                   </div>
                   <div className="text-lg font-extrabold">
@@ -452,7 +450,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                   </div>
                 </div>
                 <div className="p-2.5 rounded-xl bg-white border border-slate-200">
-                  <div className="text-[10px] font-bold text-slate-500">
+                  <div className="text-xs font-bold text-slate-500">
                     1 · PG Biasa
                   </div>
                   <div className="text-base font-extrabold text-slate-900">
@@ -460,7 +458,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                   </div>
                 </div>
                 <div className="p-2.5 rounded-xl bg-white border border-slate-200">
-                  <div className="text-[10px] font-bold text-slate-500">
+                  <div className="text-xs font-bold text-slate-500">
                     2 · PG Kompleks
                   </div>
                   <div className="text-base font-extrabold text-slate-900">
@@ -468,7 +466,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                   </div>
                 </div>
                 <div className="p-2.5 rounded-xl bg-white border border-slate-200">
-                  <div className="text-[10px] font-bold text-slate-500">
+                  <div className="text-xs font-bold text-slate-500">
                     3 · Menjodohkan
                   </div>
                   <div className="text-base font-extrabold text-slate-900">
@@ -476,7 +474,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                   </div>
                 </div>
                 <div className="p-2.5 rounded-xl bg-white border border-slate-200">
-                  <div className="text-[10px] font-bold text-slate-500">
+                  <div className="text-xs font-bold text-slate-500">
                     4/5 · Isian &amp; Esai
                   </div>
                   <div className="text-base font-extrabold text-slate-900">
@@ -485,7 +483,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                   </div>
                 </div>
                 <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200">
-                  <div className="text-[10px] font-bold text-blue-700">
+                  <div className="text-xs font-bold text-blue-700">
                     Gambar Terkompresi
                   </div>
                   <div className="text-base font-extrabold text-blue-900">
@@ -493,7 +491,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                   </div>
                 </div>
                 <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                  <div className="text-[10px] font-bold text-emerald-700">
+                  <div className="text-xs font-bold text-emerald-700">
                     Rumus MathML
                   </div>
                   <div className="text-base font-extrabold text-emerald-900">
@@ -501,7 +499,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                   </div>
                 </div>
                 <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
-                  <div className="text-[10px] font-bold text-amber-800">
+                  <div className="text-xs font-bold text-amber-800">
                     Teks Arab RTL
                   </div>
                   <div className="text-base font-extrabold text-amber-950">
@@ -545,7 +543,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                 {targetExamId === 'NEW' ? (
                   <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div className="sm:col-span-2">
-                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
                         Nama Paket Bank Soal Baru
                       </label>
                       <input
@@ -557,7 +555,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
                         Kode Paket
                       </label>
                       <input
@@ -583,7 +581,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                     >
                       <div>Gabung / Tambahkan Soal</div>
                       <div
-                        className={`text-[10px] font-normal ${
+                        className={`text-xs font-normal ${
                           !replaceExisting ? 'text-indigo-100' : 'text-slate-500'
                         }`}
                       >
@@ -595,14 +593,14 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                       onClick={() => setReplaceExisting(true)}
                       className={`flex-1 px-3 py-2 rounded-xl text-xs font-extrabold border text-left cursor-pointer ${
                         replaceExisting
-                          ? 'bg-amber-600 text-white border-amber-600'
+                          ? 'bg-amber-500 text-slate-950 border-amber-500'
                           : 'bg-slate-50 text-slate-700 border-slate-200'
                       }`}
                     >
                       <div>Ganti / Timpa Semua Soal</div>
                       <div
-                        className={`text-[10px] font-normal ${
-                          replaceExisting ? 'text-amber-100' : 'text-slate-500'
+                        className={`text-xs font-normal ${
+                          replaceExisting ? 'text-slate-900' : 'text-slate-500'
                         }`}
                       >
                         Hapus soal lama di paket ini
@@ -615,7 +613,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
               {/* Filter Jenis Soal di Preview */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-bold text-slate-600 mr-1">
+                  <span className="text-xs font-bold text-slate-600 mr-1">
                     Filter Jenis Soal:
                   </span>
                   {[
@@ -642,7 +640,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                       key={String(tab.id)}
                       type="button"
                       onClick={() => setFilterJenis(tab.id)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer border ${
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer border ${
                         filterJenis === tab.id
                           ? 'bg-slate-900 text-white border-slate-900'
                           : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -653,7 +651,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                   ))}
                 </div>
 
-                <span className="text-[11px] text-slate-500">
+                <span className="text-xs text-slate-500">
                   Periksa gambar, teks Arab RTL, rumus MTK &amp; highlight kunci jawaban di bawah sebelum klik <strong>Simpan ke Bank Soal</strong>.
                 </span>
               </div>
@@ -698,19 +696,19 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                           JENIS {q.jenisCode} · {q.jenisLabel}
                         </span>
                         {q.hasImage && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-bold">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-xs font-bold">
                             <ImageIcon className="w-3 h-3" />
                             <span>Gambar</span>
                           </span>
                         )}
                         {q.hasMath && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-bold">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
                             <Sigma className="w-3 h-3" />
                             <span>Rumus MathML</span>
                           </span>
                         )}
                         {q.hasArabic && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-200 text-[11px] font-bold">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-200 text-xs font-bold">
                             <Languages className="w-3 h-3" />
                             <span>Arab RTL</span>
                           </span>
@@ -724,7 +722,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                             ? q.kunciJawaban.join(', ')
                             : q.jawabanText || '-'}
                         </span>
-                        <span className="text-[11px] font-bold text-slate-500">
+                        <span className="text-xs font-bold text-slate-500">
                           Bobot: {q.bobot}
                         </span>
                       </div>
@@ -752,7 +750,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                                 <span
                                   className={`w-7 h-7 rounded-lg text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5 ${
                                     opt.isCorrect
-                                      ? 'bg-emerald-600 text-white'
+                                      ? 'bg-emerald-700 text-white'
                                       : 'bg-white border border-slate-300 text-slate-700'
                                   }`}
                                 >
@@ -766,7 +764,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                               </div>
 
                               {opt.isCorrect && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-extrabold shrink-0">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-xs font-extrabold shrink-0">
                                   <CheckCircle2 className="w-3.5 h-3.5" />
                                   <span>KUNCI JAWABAN</span>
                                 </span>
@@ -785,7 +783,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                                 {q.jawabanText}
                               </span>
                             </div>
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-extrabold">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-700 text-white text-xs font-extrabold">
                               <CheckCircle2 className="w-3 h-3" />
                               <span>KUNCI</span>
                             </span>
@@ -827,7 +825,7 @@ export const GarudaCbtDocxImportWidget: React.FC<GarudaCbtDocxImportProps> = ({
                   disabled={
                     isSavingToBank || previewResult.questions.length === 0
                   }
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white text-xs sm:text-sm font-extrabold shadow-md cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold cursor-pointer disabled:opacity-50"
                 >
                   {isSavingToBank ? (
                     <>

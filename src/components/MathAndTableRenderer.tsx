@@ -88,29 +88,44 @@ export function normalizeImageTokens(input: string): string {
   if (!input) return '';
   let out = input;
 
-  // 1. Convert complete <img ... src="..." ...> to [IMG:src]
-  out = out.replace(/<img\b[^>]*?\bsrc=["']([^"']+)["'][^>]*?>/gi, (_m, src) => {
-    return `[IMG:${src.trim()}]`;
-  });
-
-  // 2. Catch any truncated <img src="data:image/..." that lost its closing quote/bracket due to legacy 4000-char limit
+  // 0. Decode HTML-escaped <img> tags (complete or truncated) if stored escaped
   out = out.replace(
-    /<img\b[^>]*?\bsrc=["'](data:image\/[^"'>\s]+)(?:["'][^>]*?>|$)/gi,
-    (_m, src) => {
-      return `[IMG_TRUNCATED:${src.trim()}]`;
+    /&lt;img\b([\s\S]*?)(?:&gt;|$)/gi,
+    (_m, attrs: string) =>
+      `<img ${attrs
+        .replace(/&quot;|[“”]/g, '"')
+        .replace(/&#39;|[‘’]/g, "'")}>`
+  );
+
+  // 1. Convert complete <img ... src="..." ...> (multiline safe, normal or curly quotes) to [IMG:src]
+  out = out.replace(
+    /<img\b[\s\S]*?\bsrc\s*=\s*["'“”‘’]([^"'“”‘’]+)["'“”‘’][\s\S]*?>/gi,
+    (_m, src: string) => {
+      return `[IMG:${src.replace(/\s+/g, '').trim()}]`;
     }
   );
 
-  // 3. Catch any unclosed [IMG:data:image/... token at end of string
+  // 2. Catch any truncated or unclosed <img src="data:image/..." (missing closing quote or >)
+  out = out.replace(
+    /<img\b[\s\S]*?\bsrc\s*=\s*["'“”‘’]?(data:image\/[^"'“”‘’>]+)(?:["'“”‘’]?[\s\S]*$)/gi,
+    (_m, src: string) => {
+      return `[IMG_TRUNCATED:${src.replace(/\s+/g, '').trim()}]`;
+    }
+  );
+
+  // 3. Catch any unclosed [IMG:data:image/... token
   out = out.replace(
     /\[IMG:(data:image\/[^\]\s]+)$/gi,
-    (_m, src) => `[IMG_TRUNCATED:${src.trim()}]`
+    (_m, src: string) => `[IMG_TRUNCATED:${src.trim()}]`
   );
 
   // 4. Convert Markdown ![alt](src) to [IMG:src]
-  out = out.replace(/!\[[^\]]*\]\((data:image\/[^)]+|https?:\/\/[^)]+|\/[^)]+)\)/gi, (_m, src) => {
-    return `[IMG:${src.trim()}]`;
-  });
+  out = out.replace(
+    /!\[[^\]]*\]\((data:image\/[^)]+|https?:\/\/[^)]+|\/[^)]+)\)/gi,
+    (_m, src) => {
+      return `[IMG:${src.trim()}]`;
+    }
+  );
 
   return out;
 }
@@ -524,6 +539,10 @@ export const MathAndTableRenderer: React.FC<MathAndTableRendererProps> = ({
   inline = false,
 }) => {
   const [zoomedImageSrc, setZoomedImageSrc] = useState<string | null>(null);
+  const normalizedContent = useMemo(
+    () => (content ? normalizeImageTokens(content) : ''),
+    [content]
+  );
 
   if (!content) return null;
 
@@ -638,8 +657,8 @@ export const MathAndTableRenderer: React.FC<MathAndTableRendererProps> = ({
   }
 
   // 2. If content contains Markdown Table
-  if (hasMarkdownTable(content)) {
-    const tableData = parseMarkdownTable(content);
+  if (hasMarkdownTable(normalizedContent)) {
+    const tableData = parseMarkdownTable(normalizedContent);
     if (tableData) {
       return (
         <div
@@ -687,7 +706,7 @@ export const MathAndTableRenderer: React.FC<MathAndTableRendererProps> = ({
     return (
       <span className={className}>
         <MathInlineSegment
-          text={content}
+          text={normalizedContent}
           inline
           onZoomImage={setZoomedImageSrc}
         />
@@ -696,8 +715,8 @@ export const MathAndTableRenderer: React.FC<MathAndTableRendererProps> = ({
     );
   }
 
-  // Multi-line paragraphs
-  const paragraphs = content.split(/\n\s*\n/);
+  // Multi-line paragraphs (split after image tokens are normalized so blank lines inside <img> do not break tags)
+  const paragraphs = normalizedContent.split(/\n\s*\n/);
   return (
     <div className={`space-y-2 leading-relaxed ${className}`}>
       {paragraphs.map((p, idx) => (

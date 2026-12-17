@@ -178,24 +178,25 @@ export const ExamDryRunModal: React.FC<ExamDryRunModalProps> = ({
     >
       <div className="bg-white border border-slate-200 rounded-2xl max-w-6xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
         {/* Top Header */}
-        <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-950 text-white px-5 py-4 flex items-center justify-between gap-3 shrink-0">
+        <div className="bg-white border-b border-slate-200 text-slate-900 px-5 py-4 flex items-center justify-between gap-3 shrink-0">
           <div>
-            <div className="flex flex-wrap items-center gap-2 text-[11px]">
-              <span className="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-extrabold uppercase tracking-wider">
-                Dry-Run · Simulasi Pra-Publikasi
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-semibold text-indigo-700">
+                Simulasi Pra-Publikasi
               </span>
-              <span className="font-mono text-cyan-200 font-bold">
+              <span className="text-slate-300" aria-hidden="true">·</span>
+              <span className="font-mono text-slate-600 font-semibold">
                 {getEffectiveMataPelajaran(exam)} · {exam.kode_paket || 'PAKET-A'}
               </span>
             </div>
-            <h2 className="text-base sm:text-lg font-extrabold text-white mt-1">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 mt-0.5">
               Coba Ujian: {exam.judul_ujian}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer"
           >
             <X className="w-4 h-4" />
             <span>Tutup Simulasi</span>
@@ -211,8 +212,8 @@ export const ExamDryRunModal: React.FC<ExamDryRunModalProps> = ({
                 <KeyRound className="w-3.5 h-3.5 text-indigo-600" />
                 <span>Verifikasi Token Sesi</span>
               </div>
-              <div className="text-[11px] text-slate-500 mt-0.5">
-                Token aktif: <code className="font-mono font-bold text-indigo-800">{effectiveToken}</code>
+              <div className="text-xs text-slate-500 mt-0.5">
+                Token aktif: <code className="font-mono font-bold text-indigo-700">{effectiveToken}</code>
               </div>
             </div>
             <div className="flex items-center gap-1 shrink-0">
@@ -223,7 +224,7 @@ export const ExamDryRunModal: React.FC<ExamDryRunModalProps> = ({
                   setTokenCheckInput(e.target.value.toUpperCase());
                   setTokenVerified(false);
                 }}
-                className="w-20 px-2 py-1 text-[11px] font-mono font-bold uppercase border border-slate-300 rounded"
+                className="w-20 px-2 py-1 text-xs font-mono font-bold uppercase border border-slate-300 rounded"
               />
               <button
                 type="button"
@@ -233,7 +234,7 @@ export const ExamDryRunModal: React.FC<ExamDryRunModalProps> = ({
                       effectiveToken.trim().toUpperCase()
                   )
                 }
-                className="px-2 py-1 text-[11px] font-bold bg-indigo-600 text-white rounded cursor-pointer"
+                className="px-2.5 py-1 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded cursor-pointer"
               >
                 Tes
               </button>
@@ -247,7 +248,7 @@ export const ExamDryRunModal: React.FC<ExamDryRunModalProps> = ({
                 <ImageIcon className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Status Aset Gambar</span>
               </div>
-              <div className="text-[11px] text-slate-600 mt-0.5">
+              <div className="text-xs text-slate-600 mt-0.5">
                 {imageChecks.length === 0
                   ? 'Tidak ada media gambar eksternal/inline'
                   : `${okImageCount}/${imageChecks.length} gambar termuat${
@@ -256,7 +257,7 @@ export const ExamDryRunModal: React.FC<ExamDryRunModalProps> = ({
               </div>
             </div>
             {errorImageCount > 0 ? (
-              <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold text-[10px]">
+              <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold text-xs">
                 Periksa Gambar
               </span>
             ) : (
@@ -271,7 +272,7 @@ export const ExamDryRunModal: React.FC<ExamDryRunModalProps> = ({
                 <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
                 <span>Validasi Struktur Soal</span>
               </div>
-              <div className="text-[11px] text-slate-600 mt-0.5">
+              <div className="text-xs text-slate-600 mt-0.5">
                 {activeQuestions.length} butir siap ·{' '}
                 {diagnosticWarnings.length === 0
                   ? 'Semua valid'
@@ -297,7 +298,7 @@ export const ExamDryRunModal: React.FC<ExamDryRunModalProps> = ({
             {diagnosticWarnings.length > 0 && (
               <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
                 <strong className="block mb-0.5">Catatan Validasi Pra-Publikasi:</strong>
-                <ul className="list-disc list-inside space-y-0.5 text-[11px]">
+                <ul className="list-disc list-inside space-y-0.5 text-xs">
                   {diagnosticWarnings.slice(0, 4).map((w, i) => (
                     <li key={i}>{w}</li>
                   ))}
@@ -317,19 +318,19 @@ export const ExamDryRunModal: React.FC<ExamDryRunModalProps> = ({
             <>
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-3 py-1 rounded-lg bg-blue-600 text-white text-xs font-extrabold font-mono">
+                  <span className="px-3 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold font-mono">
                     SIMULASI SOAL #{currentIdx + 1} / {activeQuestions.length}
                   </span>
                   <span className="px-2.5 py-1 rounded bg-slate-100 text-slate-700 text-xs font-semibold">
                     {isKompleks ? 'PG Kompleks' : 'PG Biasa'}
                   </span>
                   {hasRichStimulus && (
-                    <span className="px-2.5 py-1 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-bold">
+                    <span className="px-2.5 py-1 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-semibold">
                       Layout Split-Screen Aktif (Stimulus Kiri · Soal Kanan)
                     </span>
                   )}
                 </div>
-                <div className="text-[11px] font-mono text-slate-500">
+                <div className="text-xs font-mono text-slate-500">
                   Mode Simulasi — Tidak Menyimpan ke Database Nilai
                 </div>
               </div>
@@ -345,8 +346,8 @@ export const ExamDryRunModal: React.FC<ExamDryRunModalProps> = ({
                   <div
                     className={
                       hasRichStimulus
-                        ? 'lg:col-span-6 lg:sticky lg:top-0 max-h-[55vh] overflow-y-auto bg-gradient-to-br from-indigo-50/60 via-blue-50/40 to-amber-50/30 border border-indigo-200/80 rounded-xl p-4 space-y-2'
-                        : 'bg-gradient-to-br from-indigo-50/60 via-blue-50/40 to-amber-50/30 border border-indigo-200/80 rounded-xl p-4 space-y-2'
+                        ? 'lg:col-span-6 lg:sticky lg:top-0 max-h-[55vh] overflow-y-auto bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2'
+                        : 'bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2'
                     }
                   >
                     <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-800">
@@ -427,9 +428,9 @@ export const ExamDryRunModal: React.FC<ExamDryRunModalProps> = ({
                       key={q.id}
                       type="button"
                       onClick={() => setCurrentIdx(idx)}
-                      className={`w-7 h-7 rounded text-[11px] font-mono font-bold border cursor-pointer ${
+                      className={`w-7 h-7 rounded text-xs font-mono font-bold border cursor-pointer ${
                         idx === currentIdx
-                          ? 'bg-blue-600 text-white border-blue-600'
+                          ? 'bg-indigo-600 text-white border-indigo-600'
                           : (simAnswers[String(q.id)]?.length || 0) > 0
                             ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
                             : 'bg-white text-slate-600 border-slate-200'

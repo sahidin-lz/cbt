@@ -46,6 +46,7 @@ import {
 import { useAdminDashboard } from '../../context/AdminDashboardContext';
 import { TokenAndDistributionTab } from '../TokenAndDistributionTab';
 import { ExamItem } from '../../types/cbt';
+import { PageHeader } from '../ui/PageHeader';
 
 export const AdminStatusSiswaTab: React.FC<{
   defaultOpenDistPanel?: boolean;
@@ -330,29 +331,12 @@ export const AdminStatusSiswaTab: React.FC<{
   };
 
   return (
-    <div className="space-y-5">
-      {/* =================================================================== */}
-      {/* PANEL 1: PUSAT TOKEN UJIAN, TOKEN SISWA & KONTROL STATUS TERPADU    */}
-      {/* =================================================================== */}
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-        <div className="bg-slate-900 text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
-              <span className="font-semibold text-amber-300 flex items-center gap-1.5">
-                <KeyRound className="w-3.5 h-3.5" />
-                <span>Pusat Token &amp; Kontrol Status Siswa Terpadu</span>
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>
-                Semua pengaturan Token Ujian, Token Login Siswa, Buka Blokir, Reset &amp; Selesai dalam 1 menu
-              </span>
-            </div>
-            <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">
-              Token Ujian, Buka Blokir, Reset &amp; Selesai Siswa ({students.length} Peserta)
-            </h2>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+    <div className="space-y-6">
+      <PageHeader
+        title="Siswa & Token"
+        description={`Kelola ${students.length} peserta didik, token sesi ujian, buka blokir, reset, dan distribusi paket.`}
+        secondaryActions={
+          <>
             <button
               type="button"
               onClick={() =>
@@ -371,42 +355,46 @@ export const AdminStatusSiswaTab: React.FC<{
                   }
                 )
               }
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-sm cursor-pointer"
               title="Cetak Kartu Token Login & Token Ujian Siswa (.PDF)"
             >
-              <Printer className="w-3.5 h-3.5" />
+              <Printer className="w-4 h-4 text-indigo-600" />
               <span>
-                Cetak Kartu Token PDF ({filterKelas !== 'SEMUA' ? filterKelas : 'Semua'})
+                Kartu Token PDF ({filterKelas !== 'SEMUA' ? filterKelas : 'Semua'})
               </span>
             </button>
 
             <button
               type="button"
               onClick={() => handleExportStudentsExcel()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-white/10 hover:bg-white/20 border border-white/15 rounded-xl cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-300" />
-              <span>Unduh Excel Token &amp; Nilai</span>
+              <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+              <span>Unduh Excel</span>
             </button>
+          </>
+        }
+        primaryAction={
+          <button
+            type="button"
+            onClick={() => setShowAdvancedDistPanel((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg cursor-pointer transition-colors ${
+              showAdvancedDistPanel
+                ? 'bg-emerald-700 hover:bg-emerald-800 text-white'
+                : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+            }`}
+          >
+            <CheckCircle2 className="w-4 h-4" />
+            <span>
+              {showAdvancedDistPanel
+                ? 'Tutup Distribusi Paket'
+                : 'Distribusi Paket Pilihan'}
+            </span>
+          </button>
+        }
+      />
 
-            <button
-              type="button"
-              onClick={() => setShowAdvancedDistPanel((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-extrabold rounded-xl border cursor-pointer transition-colors ${
-                showAdvancedDistPanel
-                  ? 'bg-emerald-600 text-white border-emerald-500 ring-2 ring-amber-300'
-                  : 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white border-amber-400 shadow-2xs'
-              }`}
-            >
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>
-                {showAdvancedDistPanel
-                  ? 'Tutup Menu Distribusi Paket Pilihan'
-                  : 'Menu Distribusi HANYA Paket Ujian Pilihan Saya'}
-              </span>
-            </button>
-          </div>
-        </div>
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
 
         {/* BARIS TOKEN SESI UJIAN AKTIF (BISA SALIN / ACAK / UBAH LANGSUNG DI SINI) */}
         <div className="p-4 bg-slate-50 border-b border-slate-200/80 space-y-2.5">
@@ -417,7 +405,7 @@ export const AdminStatusSiswaTab: React.FC<{
                 Daftar Token Sesi Ujian &amp; Distribusi Paket Pilihan (Klik &ldquo;Distribusikan HANYA Paket Ini&rdquo; agar Tidak Diacak ke Paket Lain):
               </span>
             </div>
-            <span className="text-[11px] text-slate-500">
+            <span className="text-xs text-slate-500">
               Klik <strong>Distribusikan HANYA Paket Ini</strong> untuk mengunci semua siswa ke 1 paket pilihan Anda
             </span>
           </div>
@@ -441,18 +429,18 @@ export const AdminStatusSiswaTab: React.FC<{
                     className={`p-3 rounded-xl bg-white border flex flex-col justify-between gap-2.5 shadow-2xs ${
                       ex.distribusi_paket_mode === 'TUNGGAL_PAKET_INI' &&
                       (ex.status_ujian || 'AKTIF') === 'AKTIF'
-                        ? 'border-amber-400 ring-2 ring-amber-200'
+                        ? 'border-2 border-amber-500'
                         : 'border-slate-200/90'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1 mb-0.5">
-                          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-mono text-[10px] font-extrabold">
+                          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-mono text-xs font-extrabold">
                             {ex.kode_paket || 'PAKET-A'}
                           </span>
                           {ex.distribusi_paket_mode === 'TUNGGAL_PAKET_INI' && (
-                            <span className="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-extrabold">
+                            <span className="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 text-xs font-extrabold">
                               HANYA PAKET INI (100% SISWA)
                             </span>
                           )}
@@ -460,7 +448,7 @@ export const AdminStatusSiswaTab: React.FC<{
                         <div className="text-xs font-bold text-slate-900 truncate">
                           {ex.judul_ujian}
                         </div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-xs text-slate-500">
                           {getEffectiveMataPelajaran(ex)} · Kelas {ex.target_tingkat} ·{' '}
                           <span className="font-semibold text-slate-700">
                             {ex.status_ujian || 'AKTIF'}
@@ -489,14 +477,14 @@ export const AdminStatusSiswaTab: React.FC<{
                           type="button"
                           disabled={isUpdatingThis}
                           onClick={() => handleQuickSaveCustomExamToken(ex)}
-                          className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer"
                         >
                           Simpan
                         </button>
                         <button
                           type="button"
                           onClick={() => setEditingTokenExamId(null)}
-                          className="px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold cursor-pointer"
+                          className="px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold cursor-pointer"
                         >
                           Batal
                         </button>
@@ -507,7 +495,7 @@ export const AdminStatusSiswaTab: React.FC<{
                           type="button"
                           disabled={isLockingThis}
                           onClick={() => handleQuickDistributeOnlySingleExam(ex)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white text-[11px] font-extrabold cursor-pointer shadow-2xs disabled:opacity-50"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                           title="Kunci & distribusikan HANYA paket ujian ini saja tanpa diacak ke paket lain"
                         >
                           <CheckCircle2 className="w-3 h-3" />
@@ -521,7 +509,7 @@ export const AdminStatusSiswaTab: React.FC<{
                         <button
                           type="button"
                           onClick={() => handleCopyText(sessionToken, copyId)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"
                         >
                           {copiedKey === copyId ? (
                             <>
@@ -540,7 +528,7 @@ export const AdminStatusSiswaTab: React.FC<{
                           type="button"
                           disabled={isUpdatingThis}
                           onClick={() => handleQuickRandomizeExamToken(ex)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-bold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold cursor-pointer"
                         >
                           <RefreshCw
                             className={`w-3 h-3 ${isUpdatingThis ? 'animate-spin' : ''}`}
@@ -554,7 +542,7 @@ export const AdminStatusSiswaTab: React.FC<{
                             setEditingTokenExamId(ex.id);
                             setCustomTokenDraft(sessionToken);
                           }}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-semibold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold cursor-pointer"
                         >
                           <Edit3 className="w-3 h-3" />
                           <span>Ubah</span>
@@ -577,7 +565,7 @@ export const AdminStatusSiswaTab: React.FC<{
             <div
               className={`p-4 rounded-xl border transition-all flex flex-col justify-between gap-3 ${
                 filterStudentStatus === 'Diblokir'
-                  ? 'bg-red-100/90 border-red-500 ring-2 ring-red-300'
+                  ? 'bg-red-100/90 border-2 border-red-600'
                   : 'bg-red-50/70 border-red-200'
               }`}
             >
@@ -610,7 +598,7 @@ export const AdminStatusSiswaTab: React.FC<{
                 type="button"
                 disabled={countStatusDiblokir === 0 || isProcessingBulkStatus}
                 onClick={handleBulkUnblockAll}
-                className="w-full py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:pointer-events-none text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full py-1.5 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 disabled:pointer-events-none text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Unlock className="w-3.5 h-3.5" />
                 <span>Buka Semua Blokir ({countStatusDiblokir})</span>
@@ -621,7 +609,7 @@ export const AdminStatusSiswaTab: React.FC<{
             <div
               className={`p-4 rounded-xl border transition-all flex flex-col justify-between gap-3 ${
                 filterStudentStatus === 'Sedang Ujian'
-                  ? 'bg-blue-100/90 border-blue-500 ring-2 ring-blue-300'
+                  ? 'bg-blue-100/90 border-2 border-blue-700'
                   : 'bg-blue-50/70 border-blue-200'
               }`}
             >
@@ -665,7 +653,7 @@ export const AdminStatusSiswaTab: React.FC<{
             <div
               className={`p-4 rounded-xl border transition-all flex flex-col justify-between gap-3 ${
                 filterStudentStatus === 'Selesai'
-                  ? 'bg-emerald-100/90 border-emerald-500 ring-2 ring-emerald-300'
+                  ? 'bg-emerald-100/90 border-2 border-emerald-700'
                   : 'bg-emerald-50/70 border-emerald-200'
               }`}
             >
@@ -698,7 +686,7 @@ export const AdminStatusSiswaTab: React.FC<{
                 type="button"
                 disabled={finishedStudentsInScope.length === 0 || isProcessingBulkStatus}
                 onClick={handleBulkResetToBelumMulai}
-                className="w-full py-1.5 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-40 disabled:pointer-events-none text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full py-1.5 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:pointer-events-none text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reset / Ujian Ulang Filter Ini</span>
@@ -709,7 +697,7 @@ export const AdminStatusSiswaTab: React.FC<{
             <div
               className={`p-4 rounded-xl border transition-all flex flex-col justify-between gap-3 ${
                 filterStudentStatus === 'Belum Mulai'
-                  ? 'bg-slate-200/90 border-slate-500 ring-2 ring-slate-300'
+                  ? 'bg-slate-200/90 border-2 border-slate-600'
                   : 'bg-slate-50 border-slate-200'
               }`}
             >
@@ -846,16 +834,16 @@ export const AdminStatusSiswaTab: React.FC<{
       {/* PANEL DISTRIBUSI PAKET SOAL GANJIL/GENAP LENGKAP (JIKA DIBUKA) */}
       {showAdvancedDistPanel && (
         <div className="space-y-3">
-          <div className="flex items-center justify-between bg-indigo-950 text-white px-4 py-2.5 rounded-xl text-xs">
-            <span className="font-bold">
+          <div className="flex items-center justify-between bg-indigo-50 border border-indigo-200 text-indigo-950 px-4 py-3 rounded-xl text-sm">
+            <span className="font-semibold">
               Pengaturan Detail Distribusi Paket Soal (Ganjil/Genap &amp; Cetak Kartu Per Mapel)
             </span>
             <button
               type="button"
               onClick={() => setShowAdvancedDistPanel(false)}
-              className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-bold cursor-pointer"
+              className="px-3 py-1 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-100 text-xs font-semibold cursor-pointer"
             >
-              Tutup Panel Distribusi
+              Tutup Panel
             </button>
           </div>
           <TokenAndDistributionTab
@@ -895,7 +883,7 @@ export const AdminStatusSiswaTab: React.FC<{
             />
             <button
               type="submit"
-              className="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
+              className="px-4 py-2 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
             >
               + Tambah Kelas
             </button>
@@ -923,14 +911,14 @@ export const AdminStatusSiswaTab: React.FC<{
                     />
                     <button
                       type="submit"
-                      className="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold cursor-pointer"
+                      className="px-2 py-0.5 rounded bg-blue-600 text-white text-xs font-bold cursor-pointer"
                     >
                       Simpan
                     </button>
                     <button
                       type="button"
                       onClick={() => setRenamingClassTarget(null)}
-                      className="text-[10px] text-slate-500 cursor-pointer"
+                      className="text-xs text-slate-500 cursor-pointer"
                     >
                       Batal
                     </button>
@@ -980,7 +968,7 @@ export const AdminStatusSiswaTab: React.FC<{
                 onClick={() => setStudentInputMode('manual')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
                   studentInputMode === 'manual'
-                    ? 'bg-emerald-600 text-white border-emerald-600'
+                    ? 'bg-emerald-700 text-white border-emerald-700'
                     : 'bg-slate-50 text-slate-700 border-slate-200'
                 }`}
               >
@@ -991,7 +979,7 @@ export const AdminStatusSiswaTab: React.FC<{
                 onClick={() => setStudentInputMode('csv')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
                   studentInputMode === 'csv'
-                    ? 'bg-emerald-600 text-white border-emerald-600'
+                    ? 'bg-emerald-700 text-white border-emerald-700'
                     : 'bg-slate-50 text-slate-700 border-slate-200'
                 }`}
               >
@@ -1047,7 +1035,7 @@ export const AdminStatusSiswaTab: React.FC<{
                 <button
                   type="submit"
                   disabled={isSavingStudent}
-                  className="flex-1 px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
+                  className="flex-1 px-4 py-2 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
                 >
                   {isSavingStudent
                     ? 'Menyimpan...'
@@ -1127,7 +1115,7 @@ export const AdminStatusSiswaTab: React.FC<{
                     <button
                       type="submit"
                       disabled={isUploadingStudentsCsv}
-                      className="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-lg cursor-pointer"
+                      className="px-4 py-2 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg cursor-pointer"
                     >
                       {isUploadingStudentsCsv ? 'Mengimpor...' : 'Impor Siswa'}
                     </button>
@@ -1226,7 +1214,7 @@ export const AdminStatusSiswaTab: React.FC<{
                           {idx + 1}.{' '}
                           <span className="text-indigo-700">Absen #{rec.noAbsen}</span>
                         </div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-xs text-slate-500">
                           {rec.ganjilGenapLabel}
                         </div>
                       </td>
@@ -1234,7 +1222,7 @@ export const AdminStatusSiswaTab: React.FC<{
                       {/* Nama & Kelas */}
                       <td className="p-3">
                         <div className="font-bold text-slate-900">{st.nama}</div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-xs text-slate-500">
                           Kelas <strong className="text-slate-700">{st.kelas}</strong> ·{' '}
                           <span className="font-mono">{st.nisn || `ID-${st.id}`}</span>
                         </div>
@@ -1261,7 +1249,7 @@ export const AdminStatusSiswaTab: React.FC<{
                           <button
                             type="button"
                             onClick={() => handleRegenerateToken(st.id, st.nama)}
-                            className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] cursor-pointer"
+                            className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs cursor-pointer"
                             title="Buat Token Login Baru untuk Siswa Ini"
                           >
                             Reset Token
@@ -1289,11 +1277,11 @@ export const AdminStatusSiswaTab: React.FC<{
                               <Copy className="w-3.5 h-3.5" />
                             )}
                           </button>
-                          <span className="font-mono text-[11px] font-bold text-indigo-800">
+                          <span className="font-mono text-xs font-bold text-indigo-800">
                             {rec.kodePaket}
                           </span>
                         </div>
-                        <div className="text-[11px] text-slate-500 truncate max-w-[190px] mt-0.5">
+                        <div className="text-xs text-slate-500 truncate max-w-[190px] mt-0.5">
                           {rec.namaPaketSoal}
                         </div>
                       </td>
@@ -1302,7 +1290,7 @@ export const AdminStatusSiswaTab: React.FC<{
                       <td className="p-3 whitespace-nowrap">
                         <div className="flex items-center gap-2">
                           <span
-                            className={`px-2.5 py-0.5 rounded-lg font-bold text-[11px] border ${
+                            className={`px-2.5 py-0.5 rounded-lg font-bold text-xs border ${
                               isBlocked
                                 ? 'bg-red-100 text-red-900 border-red-300'
                                 : isActiveExam
@@ -1321,7 +1309,7 @@ export const AdminStatusSiswaTab: React.FC<{
                           )}
                         </div>
                         {(tabViolations > 0 || inspectAttempts > 0) && (
-                          <div className="text-[10px] font-mono text-rose-700 font-semibold mt-0.5">
+                          <div className="text-xs font-mono text-rose-700 font-semibold mt-0.5">
                             Pelanggaran Tab: {tabViolations}x · Inspect: {inspectAttempts}x
                           </div>
                         )}
@@ -1334,9 +1322,9 @@ export const AdminStatusSiswaTab: React.FC<{
                           <button
                             type="button"
                             onClick={() => handleUpdateStudentStatus(st, 'Sedang Ujian')}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-bold text-[11px] cursor-pointer transition-colors ${
+                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-bold text-xs cursor-pointer transition-colors ${
                               isBlocked
-                                ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs ring-2 ring-emerald-300'
+                                ? 'bg-emerald-700 hover:bg-emerald-800 text-white border-2 border-emerald-800'
                                 : isActiveExam
                                   ? 'bg-blue-100 text-blue-900 border border-blue-300'
                                   : 'bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300'
@@ -1352,7 +1340,7 @@ export const AdminStatusSiswaTab: React.FC<{
                             type="button"
                             disabled={isNotStarted}
                             onClick={() => handleUpdateStudentStatus(st, 'Belum Mulai')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 disabled:opacity-40 disabled:pointer-events-none text-amber-900 border border-amber-300 font-bold text-[11px] cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 disabled:opacity-40 disabled:pointer-events-none text-amber-900 border border-amber-300 font-bold text-xs cursor-pointer"
                             title="Reset status siswa ke Belum Mulai (untuk Ujian Ulang & otomatis rotasi paket A ↔ B)"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
@@ -1364,7 +1352,7 @@ export const AdminStatusSiswaTab: React.FC<{
                             type="button"
                             disabled={isFinished}
                             onClick={() => handleUpdateStudentStatus(st, 'Selesai')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 disabled:opacity-40 disabled:pointer-events-none text-emerald-900 border border-emerald-300 font-bold text-[11px] cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 disabled:opacity-40 disabled:pointer-events-none text-emerald-900 border border-emerald-300 font-bold text-xs cursor-pointer"
                             title="Tandai status ujian siswa ini menjadi Selesai"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -1376,7 +1364,7 @@ export const AdminStatusSiswaTab: React.FC<{
                             type="button"
                             disabled={isBlocked}
                             onClick={() => handleUpdateStudentStatus(st, 'Diblokir')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 disabled:opacity-40 disabled:pointer-events-none text-red-700 border border-red-200 font-bold text-[11px] cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 disabled:opacity-40 disabled:pointer-events-none text-red-700 border border-red-200 font-bold text-xs cursor-pointer"
                             title="Blokir sementara akses ujian siswa ini"
                           >
                             <Ban className="w-3.5 h-3.5" />
@@ -1486,7 +1474,7 @@ export const AdminStatusSiswaTab: React.FC<{
                   {selectedStudentForLog.live_telemetry.last_action}
                 </div>
                 {selectedStudentForLog.live_telemetry.device_info && (
-                  <div className="text-[11px] text-slate-500 font-mono mt-1">
+                  <div className="text-xs text-slate-500 font-mono mt-1">
                     Perangkat: {selectedStudentForLog.live_telemetry.device_info}
                   </div>
                 )}
@@ -1512,7 +1500,7 @@ export const AdminStatusSiswaTab: React.FC<{
                           : 'bg-slate-50 border-slate-200 text-slate-800'
                       }`}
                     >
-                      <span className="font-mono text-[10px] text-slate-500 shrink-0 mt-0.5">
+                      <span className="font-mono text-xs text-slate-500 shrink-0 mt-0.5">
                         {log.timestamp}
                       </span>
                       <span className="leading-snug">{log.detail}</span>
@@ -1529,7 +1517,7 @@ export const AdminStatusSiswaTab: React.FC<{
                   await handleUpdateStudentStatus(selectedStudentForLog, 'Sedang Ujian');
                   setSelectedStudentForLog(null);
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
               >
                 <Unlock className="w-3.5 h-3.5" />
                 <span>Buka Blokir / Lanjut Ujian</span>

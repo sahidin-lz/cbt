@@ -15,10 +15,6 @@ import {
   CheckCircle2,
   Filter,
   Download,
-  ChevronDown,
-  ChevronUp,
-  Minimize2,
-  Maximize2,
 } from 'lucide-react';
 import { ExamItem, QuestionItem, StudentItem, ResultItem } from '../types/cbt';
 import {
@@ -71,11 +67,8 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
   const [copiedExamId, setCopiedExamId] = useState<number | null>(null);
   const [tokenFeedback, setTokenFeedback] = useState<string | null>(null);
 
-  // Sub-panel states for TokenAndDistributionTab — Dedicated "Distribusi Khusus Paket Pilihan Saya" open by default!
-  const [isExclusivePrepMinimized, setIsExclusivePrepMinimized] = useState(false);
-  const [isTokenSectionMinimized, setIsTokenSectionMinimized] = useState(false);
-  const [isDistFormMinimized, setIsDistFormMinimized] = useState(true);
-  const [isPreviewTableMinimized, setIsPreviewTableMinimized] = useState(false);
+  // Clean single tab state for TokenAndDistributionTab
+  const [activeDistTab, setActiveDistTab] = useState<'pilih_paket' | 'token' | 'distribusi' | 'peta'>('pilih_paket');
 
   // State for Dedicated "Distribusi Hanya Paket Ujian Pilihan Saya" Menu
   const [prepMode, setPrepMode] = useState<'single_only' | 'checked_only'>('single_only');
@@ -295,7 +288,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
       } else {
         setPreviewKelas('SEMUA');
       }
-      setIsPreviewTableMinimized(false);
+      setActiveDistTab('peta');
 
       const msg = `BERHASIL DIKUNCI KE 1 PAKET SAJA: 100% Siswa Target (${studentsToAssign.length} Siswa) kini HANYA menerima paket "${chosen.judul_ujian}" [${chosenKode} · Token: ${getEffectiveExamSessionToken(chosen)}] tanpa diacak ke paket lain${
         deactivatedCount > 0
@@ -442,7 +435,6 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
 
       await onRefreshData();
       setPreviewExamId('SEMUA');
-      setIsPreviewTableMinimized(false);
       const msg = `BERHASIL: Distribusi kini dikunci HANYA pada ${checkedExams.length} paket pilihan Anda (${checkedExams.map((e) => e.judul_ujian).join(' & ')}). ${draftedOthers} paket lainnya otomatis dinonaktifkan (DRAF) sehingga tidak ikut teracak!`;
       setDistFeedback(msg);
       setTokenFeedback(msg);
@@ -838,108 +830,67 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
 
   return (
     <div className="space-y-6">
-      {/* SUB-TAB NAVIGASI MENU DISTRIBUSI PAKET & TOKEN */}
-      <div className="bg-white border border-indigo-200/80 rounded-2xl px-4 py-2.5 shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-extrabold text-indigo-950 mr-1">
-            Pilih Sub-Menu Distribusi &amp; Token:
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              setIsExclusivePrepMinimized(false);
-            }}
-            className={`px-3 py-1.5 rounded-xl font-extrabold border transition-all cursor-pointer ${
-              !isExclusivePrepMinimized
-                ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white border-amber-500 shadow-2xs'
-                : 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100'
-            }`}
-          >
-            1. Distribusi HANYA Paket Pilihan Saya (Persiapan Ujian)
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setIsTokenSectionMinimized(false);
-              setIsDistFormMinimized(true);
-            }}
-            className={`px-3 py-1.5 rounded-xl font-extrabold border transition-all cursor-pointer ${
-              !isTokenSectionMinimized
-                ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
-                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-            }`}
-          >
-            2. Token Sesi Ujian ({filteredTokenExams.length} Paket)
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setIsDistFormMinimized(false);
-            }}
-            className={`px-3 py-1.5 rounded-xl font-extrabold border transition-all cursor-pointer ${
-              !isDistFormMinimized
-                ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
-                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-            }`}
-          >
-            3. Pengaturan Lanjutan Ganjil-Genap / Manual
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setIsPreviewTableMinimized(false);
-            }}
-            className={`px-3 py-1.5 rounded-xl font-extrabold border transition-all cursor-pointer ${
-              !isPreviewTableMinimized
-                ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
-                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-            }`}
-          >
-            4. Peta Paket Siswa ({previewClassStudents.length} Siswa)
-          </button>
-        </div>
+      {/* Tab Navigasi Distribusi Paket & Token */}
+      <div className="bg-white border border-slate-200 rounded-xl p-2 flex flex-wrap items-center gap-1.5 text-xs">
+        <button
+          type="button"
+          onClick={() => setActiveDistTab('pilih_paket')}
+          className={`px-3.5 py-2 rounded-lg font-semibold transition-colors cursor-pointer ${
+            activeDistTab === 'pilih_paket'
+              ? 'bg-indigo-600 text-white'
+              : 'text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          Pilih Paket Tunggal / Terpilih
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveDistTab('token')}
+          className={`px-3.5 py-2 rounded-lg font-semibold transition-colors cursor-pointer ${
+            activeDistTab === 'token'
+              ? 'bg-indigo-600 text-white'
+              : 'text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          Token Sesi ({filteredTokenExams.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveDistTab('distribusi')}
+          className={`px-3.5 py-2 rounded-lg font-semibold transition-colors cursor-pointer ${
+            activeDistTab === 'distribusi'
+              ? 'bg-indigo-600 text-white'
+              : 'text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          Aturan Ganjil-Genap / Manual
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveDistTab('peta')}
+          className={`px-3.5 py-2 rounded-lg font-semibold transition-colors cursor-pointer ${
+            activeDistTab === 'peta'
+              ? 'bg-indigo-600 text-white'
+              : 'text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          Peta Paket Siswa ({previewClassStudents.length})
+        </button>
       </div>
 
-      {/* ===================================================================== */}
       {/* BAGIAN 0 (UTAMA): MENU KHUSUS DISTRIBUSI HANYA PAKET UJIAN PILIHAN SAYA */}
-      {/* ===================================================================== */}
-      <div className="bg-white border-2 border-amber-400 rounded-2xl overflow-hidden shadow-xs">
-        <div className="bg-gradient-to-r from-amber-500 via-orange-600 to-indigo-900 px-5 py-4 text-white flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-white/20 text-amber-100 text-[11px] font-extrabold uppercase tracking-wider">
-              <Layers className="w-3.5 h-3.5" />
-              <span>Menu Khusus Persiapan Ujian · Kunci Distribusi Paket Pilihan Guru</span>
-            </div>
-            <h2 className="text-base sm:text-lg font-extrabold text-white tracking-tight">
-              Distribusikan HANYA Paket Ujian Pilihan Saya (Tanpa Diacak ke Semua Paket)
-            </h2>
-            {!isExclusivePrepMinimized && (
-              <p className="text-xs text-amber-100/95 max-w-3xl leading-relaxed">
-                Gunakan menu ini agar siswa <strong>100% hanya menerima paket ujian yang Anda pilih</strong> dan tidak teracak ke paket-paket lain yang ada di daftar ujian.
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => setIsExclusivePrepMinimized((p) => !p)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold text-white cursor-pointer shrink-0"
-          >
-            {isExclusivePrepMinimized ? (
-              <>
-                <ChevronDown className="w-3.5 h-3.5" />
-                <span>Buka Menu Distribusi Paket Pilihan</span>
-              </>
-            ) : (
-              <>
-                <ChevronUp className="w-3.5 h-3.5" />
-                <span>Minimize</span>
-              </>
-            )}
-          </button>
+      {activeDistTab === 'pilih_paket' && (
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-200">
+          <h2 className="text-base font-semibold text-slate-900">
+            Distribusikan Hanya Paket Pilihan
+          </h2>
+          <p className="text-xs text-slate-600 mt-0.5 max-w-3xl leading-relaxed">
+            Pastikan siswa hanya mengerjakan paket ujian yang Anda pilih tanpa teracak ke paket lain di daftar ujian.
+          </p>
         </div>
 
-        {!isExclusivePrepMinimized && (
-          <div className="p-5 sm:p-6 space-y-5">
+        <div className="p-5 sm:p-6 space-y-5">
             {/* Pilihan 2 Mode: 1 Paket Tunggal vs Centang Beberapa Paket Pilihan */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <button
@@ -947,7 +898,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                 onClick={() => setPrepMode('single_only')}
                 className={`text-left p-4 rounded-xl border-2 transition-all cursor-pointer ${
                   prepMode === 'single_only'
-                    ? 'bg-amber-50 border-amber-500 text-slate-900 ring-2 ring-amber-300/70'
+                    ? 'bg-amber-50 border-amber-500 text-slate-900'
                     : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                 }`}
               >
@@ -955,7 +906,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                   <span className="text-xs font-extrabold text-amber-900 uppercase">
                     Mode 1 · Hanya 1 Paket Ujian Pilihan Saya (Rekomendasi)
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-amber-500 text-white text-[10px] font-extrabold">
+                  <span className="px-2 py-0.5 rounded bg-amber-500 text-slate-950 text-xs font-extrabold">
                     100% Siswa Dapat 1 Paket Ini
                   </span>
                 </div>
@@ -969,7 +920,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                 onClick={() => setPrepMode('checked_only')}
                 className={`text-left p-4 rounded-xl border-2 transition-all cursor-pointer ${
                   prepMode === 'checked_only'
-                    ? 'bg-indigo-50 border-indigo-500 text-slate-900 ring-2 ring-indigo-300/70'
+                    ? 'bg-indigo-50 border-indigo-600 text-slate-900'
                     : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                 }`}
               >
@@ -977,7 +928,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                   <span className="text-xs font-extrabold text-indigo-900 uppercase">
                     Mode 2 · Centang Sendiri Paket Mana Saja yang Dipakai
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-extrabold">
+                  <span className="px-2 py-0.5 rounded bg-indigo-600 text-white text-xs font-extrabold">
                     Pilih 1 atau 2 Paket Saja
                   </span>
                 </div>
@@ -1053,7 +1004,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                     <span className="font-extrabold text-slate-900">
                       Kunci &amp; Nonaktifkan (Set DRAF) semua paket ujian lain pada Mapel &amp; Tingkat yang sama
                     </span>
-                    <p className="text-[11px] text-slate-600 mt-0.5">
+                    <p className="text-xs text-slate-600 mt-0.5">
                       Mencegah sistem mengacak siswa ke paket soal lain. Hanya paket{' '}
                       <strong>&quot;{prepChosenSingleExam?.judul_ujian}&quot;</strong>{' '}
                       yang akan aktif dan diterima oleh{' '}
@@ -1085,7 +1036,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                     type="button"
                     disabled={isApplyingPrepDist || !prepChosenSingleExam}
                     onClick={() => handleDistributeOnlySingleChosenExam()}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-extrabold text-xs sm:text-sm shadow-xs cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm shadow-xs cursor-pointer disabled:opacity-50"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     <span>
@@ -1103,7 +1054,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                     <h4 className="text-xs font-extrabold text-indigo-950 uppercase">
                       Centang HANYA Paket Ujian yang Boleh Didistribusikan ke Siswa ({prepCheckedExamIds.length} Paket Dicentang):
                     </h4>
-                    <p className="text-[11px] text-slate-600">
+                    <p className="text-xs text-slate-600">
                       Paket yang tidak dicentang otomatis diubah menjadi DRAF dan dikeluarkan dari pembagian soal siswa.
                     </p>
                   </div>
@@ -1115,14 +1066,14 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                           exams.length > 0 ? [exams[0].id] : []
                         )
                       }
-                      className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
                     >
                       Pilih 1 Paket Pertama Saja
                     </button>
                     <button
                       type="button"
                       onClick={() => setPrepCheckedExamIds([])}
-                      className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
                     >
                       Reset Centang
                     </button>
@@ -1140,7 +1091,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                         key={ex.id}
                         className={`flex items-start gap-3 p-3 rounded-xl border-2 text-xs cursor-pointer transition-all ${
                           isChecked
-                            ? 'bg-white border-indigo-600 shadow-2xs ring-2 ring-indigo-200'
+                            ? 'bg-white border-indigo-600'
                             : 'bg-slate-50/80 border-slate-200 opacity-75 hover:opacity-100'
                         }`}
                       >
@@ -1158,21 +1109,21 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 font-mono text-[10px] font-extrabold">
+                            <span className="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 font-mono text-xs font-extrabold">
                               {ex.kode_paket || 'PAKET-A'}
                             </span>
-                            <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-800 text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-800 text-xs font-bold">
                               {getEffectiveMataPelajaran(ex)} · Kelas{' '}
                               {ex.target_tingkat}
                             </span>
-                            <span className="text-[10px] font-bold text-slate-500">
+                            <span className="text-xs font-bold text-slate-500">
                               {qCount} Soal
                             </span>
                           </div>
                           <div className="font-extrabold text-slate-900 mt-1 truncate">
                             {ex.judul_ujian}
                           </div>
-                          <div className="text-[11px] text-slate-500 mt-0.5">
+                          <div className="text-xs text-slate-500 mt-0.5">
                             Token: <strong className="font-mono">{getEffectiveExamSessionToken(ex)}</strong> · Status saat ini: <strong>{ex.status_ujian || 'AKTIF'}</strong>
                           </div>
                         </div>
@@ -1213,65 +1164,28 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                     setDistFeedback(null);
                     setTokenFeedback(null);
                   }}
-                  className="text-[11px] underline text-emerald-800 cursor-pointer shrink-0"
+                  className="text-xs underline text-emerald-800 cursor-pointer shrink-0"
                 >
                   Tutup
                 </button>
               </div>
             )}
           </div>
-        )}
       </div>
+      )}
 
-      {/* ===================================================================== */}
-      {/* BAGIAN 1: MENU KHUSUS TOMBOL TOKEN SESI UJIAN (SEMUA MAPEL & PAKET)    */}
-      {/* ===================================================================== */}
-      {!isTokenSectionMinimized && (
-      <div className="bg-white border border-indigo-200 rounded-2xl overflow-hidden shadow-xs">
-        <div className="bg-gradient-to-r from-indigo-950 via-blue-900 to-slate-900 px-6 py-4 text-white flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[11px] font-extrabold uppercase tracking-wider shadow-2xs">
-              <KeyRound className="w-3.5 h-3.5" />
-              <span>Sub-Panel 01B-1 · Pusat Kendali Token Asesmen &amp; Multi-Mapel</span>
-            </div>
-            <h2 className="text-base sm:text-lg font-extrabold text-white tracking-tight">
-              Pusat Kendali Token Ujian (Diberikan Guru Setiap Akan Ujian)
+      {/* BAGIAN 1: MENU KHUSUS TOMBOL TOKEN SESI UJIAN */}
+      {activeDistTab === 'token' && (
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">
+              Token Sesi Ujian
             </h2>
-            {!isTokenSectionMinimized && (
-              <p className="text-xs text-blue-200/90 max-w-3xl leading-relaxed">
-                Di menu ini Bapak/Ibu Guru dapat melihat, menyalin, mengubah manual, mengacak ulang{' '}
-                <strong className="text-amber-300">Token Sesi Ujian</strong>, atau langsung mengklik{' '}
-                <strong className="text-amber-300">Distribusikan HANYA Paket Ini Saja</strong> pada kartu paket ujian.
-              </p>
-            )}
+            <p className="text-xs text-slate-600 mt-0.5 max-w-3xl leading-relaxed">
+              Lihat, salin, ubah manual, acak ulang token sesi ujian, atau distribusikan satu paket pilihan langsung dari kartu.
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setIsTokenSectionMinimized((p) => !p)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold text-amber-300 cursor-pointer shrink-0"
-          >
-            {isTokenSectionMinimized ? (
-              <>
-                <ChevronDown className="w-3.5 h-3.5" />
-                <span>Buka Panel ({filteredTokenExams.length} Paket)</span>
-              </>
-            ) : (
-              <>
-                <ChevronUp className="w-3.5 h-3.5" />
-                <span>Minimize Panel</span>
-              </>
-            )}
-          </button>
-        </div>
-
-        {!isTokenSectionMinimized && (
-          <>
-
-        {/* Dedicated Action Toolbar for Token PDF & Batch Randomize */}
-        <div className="px-6 py-3 bg-gradient-to-r from-indigo-50/80 via-blue-50/50 to-emerald-50/50 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2.5">
-          <span className="text-xs font-bold text-indigo-950">
-            Aksi Cepat Kartu Token &amp; Acak Massal:
-          </span>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -1286,16 +1200,16 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                   includeSummaryPage: true,
                 })
               }
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer disabled:opacity-50 shadow-2xs"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white transition-colors cursor-pointer disabled:opacity-50"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Download PDF Token Login, Token Ujian &amp; Nilai (.PDF)</span>
+              <span>Download PDF Token</span>
             </button>
             <button
               type="button"
               onClick={handleBatchRandomizeAllActiveTokens}
               disabled={isBatchRandomizingTokens || exams.length === 0}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-colors cursor-pointer disabled:opacity-50 shadow-2xs"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-colors cursor-pointer disabled:opacity-50"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 ${isBatchRandomizingTokens ? 'animate-spin' : ''}`}
@@ -1303,7 +1217,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
               <span>
                 {isBatchRandomizingTokens
                   ? 'Mengacak Semua Token...'
-                  : 'Acak Ulang Semua Token Ujian'}
+                  : 'Acak Ulang Semua Token'}
               </span>
             </button>
           </div>
@@ -1370,7 +1284,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
             <button
               type="button"
               onClick={() => setTokenFeedback(null)}
-              className="text-emerald-700 hover:underline text-[11px] cursor-pointer"
+              className="text-emerald-700 hover:underline text-xs cursor-pointer"
             >
               Tutup
             </button>
@@ -1400,26 +1314,26 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                 key={ex.id}
                 className={`rounded-2xl border p-5 flex flex-col justify-between gap-4 transition-all ${
                   isAktif
-                    ? 'bg-gradient-to-br from-white via-indigo-50/30 to-blue-50/40 border-indigo-200 shadow-2xs'
+                    ? 'bg-white border-slate-200'
                     : 'bg-slate-50 border-slate-200 opacity-90'
                 }`}
               >
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold bg-indigo-600 text-white">
+                      <span className="px-2.5 py-0.5 rounded-md text-xs font-extrabold bg-indigo-600 text-white">
                         Mapel: {mapelName}
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
+                      <span className="px-2.5 py-0.5 rounded-md text-xs font-mono font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
                         {ex.kode_paket || 'PAKET-A'}
                       </span>
-                      <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-100 text-blue-800">
+                      <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-blue-100 text-blue-800">
                         {ex.target_tingkat === 'SEMUA'
                           ? 'Semua Tingkat'
                           : `Kelas ${ex.target_tingkat}`}
                       </span>
                       {ex.distribusi_paket_mode === 'TUNGGAL_PAKET_INI' && (
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-400 text-slate-950">
+                        <span className="px-2 py-0.5 rounded-md text-xs font-extrabold bg-amber-400 text-slate-950">
                           TERKUNCI HANYA PAKET INI
                         </span>
                       )}
@@ -1431,9 +1345,9 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                         await toggleExamStatusCbt(ex, isAktif ? 'DRAF' : 'AKTIF');
                         await onRefreshData();
                       }}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer transition-colors ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition-colors ${
                         isAktif
-                          ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                          ? 'bg-emerald-700 text-white hover:bg-emerald-800'
                           : 'bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200'
                       }`}
                     >
@@ -1472,14 +1386,14 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
 
                 {/* Tombol 1-Klik: Kunci & Distribusikan HANYA Paket Ini Saja */}
                 <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-[11px] font-bold text-amber-950">
+                  <div className="text-xs font-bold text-amber-950">
                     Ingin semua siswa hanya mengerjakan paket ini saja (tanpa diacak ke paket lain)?
                   </div>
                   <button
                     type="button"
                     disabled={isApplyingPrepDist}
                     onClick={() => handleDistributeOnlySingleChosenExam(ex)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white text-[11px] font-extrabold cursor-pointer shadow-2xs disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold cursor-pointer shadow-2xs disabled:opacity-50"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Kunci &amp; Distribusikan HANYA Paket Ini Saja</span>
@@ -1489,7 +1403,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                 {/* Big Prominent Session Token Box */}
                 <div className="p-3.5 rounded-xl bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                    <div className="text-xs font-bold uppercase tracking-wider text-amber-300">
                       Token Sesi Ujian Aktif (Umumkan ke Siswa)
                     </div>
                     <div className="text-2xl font-mono font-extrabold tracking-widest text-white mt-0.5">
@@ -1565,16 +1479,16 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                   const isReleasedNow = canStudentAccessExamPembahasan(ex, true);
                   return (
                     <div className="px-3 py-2 rounded-xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="text-[11px] font-bold text-slate-700">
+                      <span className="text-xs font-bold text-slate-700">
                         Output Download Siswa Selesai:
                       </span>
                       {isReleasedNow ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
                           <Unlock className="w-3 h-3 text-emerald-700" />
                           <span>SEMUA DOWNLOAD KELUAR (NILAI + SOAL + KUNCI)</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
                           <Lock className="w-3 h-3 text-amber-700" />
                           <span>HANYA NILAI SAJA (SOAL &amp; KUNCI TERKUNCI)</span>
                         </span>
@@ -1586,52 +1500,24 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
             );
           })}
         </div>
-          </>
-        )}
       </div>
       )}
 
       {/* ===================================================================== */}
       {/* BAGIAN 2: PENGATURAN DISTRIBUSI PAKET SOAL MULTI-MAPEL & GANJIL-GENAP */}
       {/* ===================================================================== */}
-      {!isDistFormMinimized && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-2xs transition-all">
-          <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-indigo-700 uppercase tracking-wider">
-                <Shuffle className="w-3.5 h-3.5" />
-                <span>Sub-Panel 01B-2 · Atur Distribusi Paket Soal &amp; Mata Pelajaran</span>
-              </div>
-              <h3 className="text-base font-extrabold text-slate-900">
-                Distribusikan Paket Soal ke Kelas / Ganjil-Genap / Siswa
-              </h3>
-              {!isDistFormMinimized && (
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  Pilih paket ujian di bawah untuk mengatur <strong>Mata Pelajaran</strong> dan{' '}
-                  <strong>Siapa yang Menerima Paket Soal Ini</strong> (Hanya Paket Ini Saja, Otomatis Ganjil-Genap per Kelas, Khusus Absen Ganjil, Khusus Absen Genap, atau Pilih Siswa Tertentu).
-                </p>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsDistFormMinimized((p) => !p)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer shrink-0"
-            >
-              {isDistFormMinimized ? (
-                <>
-                  <ChevronDown className="w-3.5 h-3.5" />
-                  <span>Buka Form</span>
-                </>
-              ) : (
-                <>
-                  <ChevronUp className="w-3.5 h-3.5" />
-                  <span>Minimize</span>
-                </>
-              )}
-            </button>
+      {activeDistTab === 'distribusi' && (
+        <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+          <div className="border-b border-slate-200 pb-3">
+            <h3 className="text-base font-semibold text-slate-900">
+              Atur Distribusi Paket Soal ke Kelas / Ganjil-Genap / Siswa
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed mt-0.5">
+              Pilih paket ujian di bawah untuk mengatur Mata Pelajaran dan aturan penerima paket soal.
+            </p>
           </div>
 
-          {!isDistFormMinimized && (exams.length === 0 ? (
+          {exams.length === 0 ? (
             <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
               Belum ada Paket Ujian. Silakan buat Paket Ujian terlebih dahulu di menu Distribusi Ujian.
             </div>
@@ -1748,7 +1634,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                       />
                       <div>
                         <div className="font-extrabold">{opt.title}</div>
-                        <p className="text-[11px] text-slate-600 mt-0.5 leading-snug">
+                        <p className="text-xs text-slate-600 mt-0.5 leading-snug">
                           {opt.desc}
                         </p>
                       </div>
@@ -1767,7 +1653,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                     <select
                       value={distFilterClassForManual}
                       onChange={(e) => setDistFilterClassForManual(e.target.value)}
-                      className="px-2 py-1 text-[11px] font-semibold bg-white border border-slate-300 rounded-md"
+                      className="px-2 py-1 text-xs font-semibold bg-white border border-slate-300 rounded-md"
                     >
                       <option value="SEMUA">Semua Kelas Target</option>
                       {classOptions.map((c) => (
@@ -1782,28 +1668,28 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                     <button
                       type="button"
                       onClick={() => handleSelectParityStudents('GANJIL')}
-                      className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-indigo-100 text-indigo-800 hover:bg-indigo-200 cursor-pointer"
+                      className="px-2.5 py-1 rounded-md text-xs font-bold bg-indigo-100 text-indigo-800 hover:bg-indigo-200 cursor-pointer"
                     >
                       Pilih Semua Absen Ganjil
                     </button>
                     <button
                       type="button"
                       onClick={() => handleSelectParityStudents('GENAP')}
-                      className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 cursor-pointer"
+                      className="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 cursor-pointer"
                     >
                       Pilih Semua Absen Genap
                     </button>
                     <button
                       type="button"
                       onClick={() => handleSelectParityStudents('SEMUA')}
-                      className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-blue-100 text-blue-800 hover:bg-blue-200 cursor-pointer"
+                      className="px-2.5 py-1 rounded-md text-xs font-bold bg-blue-100 text-blue-800 hover:bg-blue-200 cursor-pointer"
                     >
                       Pilih Semua ({eligibleStudentsForDistExam.length})
                     </button>
                     <button
                       type="button"
                       onClick={() => handleSelectParityStudents('RESET')}
-                      className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-200 text-slate-700 hover:bg-slate-300 cursor-pointer"
+                      className="px-2.5 py-1 rounded-md text-xs font-bold bg-slate-200 text-slate-700 hover:bg-slate-300 cursor-pointer"
                     >
                       Reset
                     </button>
@@ -1831,7 +1717,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                               }}
                               className="rounded text-indigo-600"
                             />
-                            <span className="font-mono text-[11px] font-bold text-slate-500">
+                            <span className="font-mono text-xs font-bold text-slate-500">
                               #{abs.noAbsen}
                             </span>
                             <span className="font-semibold text-slate-800 truncate">
@@ -1839,9 +1725,9 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                             </span>
                           </span>
                           <span className="flex items-center gap-1.5 shrink-0">
-                            <span className="text-[10px] text-slate-500">{st.kelas}</span>
+                            <span className="text-xs text-slate-500">{st.kelas}</span>
                             <span
-                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                              className={`px-1.5 py-0.5 rounded text-xs font-bold ${
                                 abs.isGanjil
                                   ? 'bg-indigo-100 text-indigo-800'
                                   : 'bg-emerald-100 text-emerald-800'
@@ -1860,7 +1746,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
               <button
                 type="submit"
                 disabled={isSavingDist}
-                className="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 cursor-pointer flex items-center justify-center gap-2 shadow-xs"
+                className="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer flex items-center justify-center gap-2 shadow-xs"
               >
                 <Save className="w-4 h-4" />
                 <span>
@@ -1876,44 +1762,26 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                 </div>
               )}
             </form>
-          ))}
+          )}
         </div>
       )}
 
         {/* =================================================================== */}
         {/* BAGIAN 3: SIMULASI & PEMETAAN LANGSUNG GANJIL-GENAP PER KELAS       */}
         {/* =================================================================== */}
-        {!isPreviewTableMinimized && (
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs transition-all">
-          <div className="px-6 py-4 bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-950 text-white flex flex-wrap items-center justify-between gap-3">
+        {activeDistTab === 'peta' && (
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5" />
-                <span>Sub-Panel 01B-3 · Peta Pembagian Paket Soal Siswa Per Kelas (Ganjil-Genap &amp; Multi-Mapel)</span>
-              </div>
-              <h3 className="text-base font-extrabold text-white mt-0.5">
-                Daftar Penerima Paket Soal Berdasarkan Nomor Urut Absen Kelas ({previewClassStudents.length} Siswa)
+              <h3 className="text-base font-semibold text-slate-900">
+                Peta Pembagian Paket Siswa ({previewClassStudents.length} Siswa)
               </h3>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Daftar penerima paket soal berdasarkan nomor urut absen kelas dan mata pelajaran.
+              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setIsPreviewTableMinimized((p) => !p)}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold text-amber-300 cursor-pointer"
-              >
-                {isPreviewTableMinimized ? (
-                  <>
-                    <ChevronDown className="w-3.5 h-3.5" />
-                    <span>Buka Peta Kelas</span>
-                  </>
-                ) : (
-                  <>
-                    <ChevronUp className="w-3.5 h-3.5" />
-                    <span>Minimize</span>
-                  </>
-                )}
-              </button>
               <button
                 type="button"
                 disabled={previewClassStudents.length === 0}
@@ -1935,7 +1803,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                     }
                   )
                 }
-                className="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Download PDF Filter Ini</span>
@@ -1945,7 +1813,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                 type="button"
                 onClick={handleSyncPreviewClassToStudentDatabase}
                 disabled={isSyncingClassPackages || previewClassStudents.length === 0}
-                className="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
               >
                 <Shuffle className="w-3.5 h-3.5" />
                 <span>
@@ -1957,8 +1825,6 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
             </div>
           </div>
 
-          {!isPreviewTableMinimized && (
-            <>
           <div className="px-6 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <select
@@ -2014,7 +1880,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
               </select>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-600">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-600">
               <span className="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">
                 Absen Ganjil (1, 3, 5...) → Paket 1 (A)
               </span>
@@ -2025,7 +1891,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
           </div>
 
           {/* Panel Khusus Pengacakan / Rotasi Paket Ujian Ulang (Dijamin Berbeda dengan Ujian Sebelumnya) */}
-          <div className="px-6 py-3 bg-gradient-to-r from-indigo-50/90 via-amber-50/60 to-emerald-50/70 border-b border-indigo-200/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="px-6 py-3 bg-slate-50 border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="space-y-0.5">
               <div className="font-extrabold text-indigo-950 flex items-center gap-1.5">
                 <Shuffle className="w-3.5 h-3.5 text-indigo-700" />
@@ -2033,7 +1899,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                   Rotasi / Acak Paket Khusus Ujian Ulang (Otomatis Berbeda dari Paket Ujian Pertama):
                 </span>
               </div>
-              <p className="text-[11px] text-slate-600">
+              <p className="text-xs text-slate-600">
                 Gunakan tombol di samping saat mengadakan <strong>Ujian Ulang</strong> pada kelas ini agar siswa yang sebelumnya mendapat <strong>PAKET-A</strong> otomatis bertukar menjadi <strong>PAKET-B</strong> (dan sebaliknya) sehingga soal tidak sama dengan ujian awal.
               </p>
             </div>
@@ -2065,7 +1931,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
               <button
                 type="button"
                 onClick={() => setDistFeedback(null)}
-                className="text-[11px] underline text-emerald-700 cursor-pointer shrink-0"
+                className="text-xs underline text-emerald-700 cursor-pointer shrink-0"
               >
                 Tutup
               </button>
@@ -2075,7 +1941,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
           <div className="overflow-x-auto max-h-[540px] overflow-y-auto">
             <table className="w-full text-left border-collapse">
               <thead className="bg-slate-100 border-b border-slate-200 sticky top-0 z-10">
-                <tr className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                <tr className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
                   <th className="py-2.5 px-4">No. Absen</th>
                   <th className="py-2.5 px-4">Nama Siswa &amp; Token Login</th>
                   <th className="py-2.5 px-4">Ganjil / Genap</th>
@@ -2091,7 +1957,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                     </td>
                     <td className="py-2.5 px-4">
                       <div className="font-bold text-slate-900">{row.student.nama}</div>
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-xs text-slate-500">
                         Kelas {row.student.kelas} · Token Login:{' '}
                         <span className="font-mono font-semibold text-blue-700">
                           {row.precisionRec.tokenLogin}
@@ -2100,7 +1966,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                     </td>
                     <td className="py-2.5 px-4">
                       <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-extrabold font-mono ${
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-extrabold font-mono ${
                           row.isGanjil
                             ? 'bg-indigo-100 text-indigo-900 border border-indigo-300'
                             : 'bg-emerald-100 text-emerald-900 border border-emerald-300'
@@ -2112,13 +1978,13 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                     <td className="py-2.5 px-4">
                       {row.subjectAllocations.length === 0 ? (
                         <div className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 inline-flex items-center gap-1.5">
-                          <span className="px-1.5 py-0.5 rounded bg-indigo-600 text-white font-mono text-[10px] font-extrabold">
+                          <span className="px-1.5 py-0.5 rounded bg-indigo-600 text-white font-mono text-xs font-extrabold">
                             {row.precisionRec.kodePaket}
                           </span>
-                          <span className="text-[11px] text-slate-700 font-semibold">
+                          <span className="text-xs text-slate-700 font-semibold">
                             {row.precisionRec.namaPaketSoal} ({row.precisionRec.mataPelajaran})
                           </span>
-                          <span className="text-[10px] font-mono font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded">
+                          <span className="text-xs font-mono font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded">
                             Token Ujian: {row.precisionRec.tokenUjianHariIni}
                           </span>
                         </div>
@@ -2133,13 +1999,13 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                               <span className="font-bold text-slate-800">
                                 {alloc.mataPelajaran}:
                               </span>
-                              <span className="px-1.5 py-0.5 rounded bg-indigo-600 text-white font-mono text-[10px] font-extrabold">
+                              <span className="px-1.5 py-0.5 rounded bg-indigo-600 text-white font-mono text-xs font-extrabold">
                                 {alloc.assignedPackageCode}
                               </span>
-                              <span className="text-[11px] text-slate-600 truncate max-w-[160px]">
+                              <span className="text-xs text-slate-600 truncate max-w-[160px]">
                                 ({alloc.assignedExam.judul_ujian})
                               </span>
-                              <span className="text-[10px] font-mono font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded">
+                              <span className="text-xs font-mono font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded">
                                 Token: {getEffectiveExamSessionToken(alloc.assignedExam)}
                               </span>
                             </div>
@@ -2151,7 +2017,7 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                       {row.precisionRec.hasRetakeHistory &&
                       row.precisionRec.initialScore !== null &&
                       row.precisionRec.retakeScore !== null ? (
-                        <div className="inline-flex flex-col items-end gap-0.5 px-2 py-1 rounded-md bg-indigo-50 border border-indigo-200 text-[10px]">
+                        <div className="inline-flex flex-col items-end gap-0.5 px-2 py-1 rounded-md bg-indigo-50 border border-indigo-200 text-xs">
                           <span className="text-slate-700 font-bold">
                             Sebelum ({row.precisionRec.initialTimeShort}):{' '}
                             <strong className="text-indigo-900">
@@ -2167,15 +2033,15 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
                         </div>
                       ) : row.precisionRec.score !== null ? (
                         <div className="inline-flex flex-col items-end gap-0.5">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200">
                             {row.precisionRec.score}/100 ({row.precisionRec.predikatLabel})
                           </span>
-                          <span className="text-[10px] text-slate-500">
+                          <span className="text-xs text-slate-500">
                             Waktu: {row.precisionRec.initialTimeShort}
                           </span>
                         </div>
                       ) : (
-                        <span className="text-[11px] font-semibold text-slate-500">
+                        <span className="text-xs font-semibold text-slate-500">
                           {row.precisionRec.statusLabel}
                         </span>
                       )}
@@ -2185,8 +2051,6 @@ export const TokenAndDistributionTab: React.FC<TokenAndDistributionTabProps> = (
               </tbody>
             </table>
           </div>
-            </>
-          )}
         </div>
         )}
     </div>

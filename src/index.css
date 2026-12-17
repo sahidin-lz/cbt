@@ -1,8 +1,20 @@
 @import "tailwindcss";
 
+:root {
+  --cbt-navy: #0f2a52;
+  --cbt-blue: #1d4ed8;
+  --cbt-blue-soft: #eff6ff;
+  --cbt-canvas: #f1f5f9;
+  --cbt-border: #e2e8f0;
+  --cbt-emerald: #047857;
+  --cbt-amber: #f59e0b;
+  --cbt-red: #dc2626;
+}
+
 @layer base {
   body {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--cbt-canvas);
   }
 
   code, pre, .font-mono {
