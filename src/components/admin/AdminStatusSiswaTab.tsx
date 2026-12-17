@@ -335,6 +335,8 @@ export const AdminStatusSiswaTab: React.FC<{
       <PageHeader
         title="Siswa & Token"
         description={`Kelola ${students.length} peserta didik, token sesi ujian, buka blokir, reset, dan distribusi paket.`}
+        accent="amber"
+        icon={<KeyRound className="w-5 h-5" />}
         secondaryActions={
           <>
             <button

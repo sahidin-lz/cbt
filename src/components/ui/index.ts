@@ -14,10 +14,10 @@
  * - Bentuk & target sentuh: kelipatan 8px, tombol/input tinggi min 40px (44px di ruang ujian & HP), kartu rounded-xl p-5.
  */
 
-export { AppShell, type AppNavGroup, type AppNavItem } from './AppShell';
-export { PageHeader, type PageTabItem } from './PageHeader';
+export { AppShell, type AppNavGroup, type AppNavItem, type NavAccent } from './AppShell';
+export { PageHeader, type PageTabItem, type PageHeaderAccent } from './PageHeader';
 export { Card } from './Card';
-export { StatCard } from './StatCard';
+export { StatCard, type StatCardTone } from './StatCard';
 export { Toolbar } from './Toolbar';
 export { DataTable, type DataTableColumn } from './DataTable';
 export { StatusChip, type StatusChipVariant } from './StatusChip';

@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import {
   ArrowRight,
+  Home,
   BookOpen,
   ClipboardList,
   Users,
@@ -114,6 +115,9 @@ export const AdminBerandaTab: React.FC = () => {
       value: activeBankQuestions.length,
       detail: `${exams.length} paket tersedia`,
       icon: BookOpen,
+      cardBorder: 'hover:border-indigo-300',
+      iconBox: 'bg-indigo-50 border-indigo-200 text-indigo-700',
+      valueTone: 'text-indigo-700',
       onClick: () => setActiveTab('soal'),
     },
     {
@@ -121,6 +125,9 @@ export const AdminBerandaTab: React.FC = () => {
       value: activeExams.length,
       detail: `${exams.length} total paket`,
       icon: ClipboardList,
+      cardBorder: 'hover:border-violet-300',
+      iconBox: 'bg-violet-50 border-violet-200 text-violet-700',
+      valueTone: 'text-violet-700',
       onClick: () => setActiveTab('ujian'),
     },
     {
@@ -128,6 +135,9 @@ export const AdminBerandaTab: React.FC = () => {
       value: students.length,
       detail: `${countStatusSelesai} selesai · ${countStatusDiblokir} diblokir`,
       icon: Users,
+      cardBorder: 'hover:border-sky-300',
+      iconBox: 'bg-sky-50 border-sky-200 text-sky-700',
+      valueTone: 'text-sky-700',
       onClick: () => setActiveTab('status_siswa'),
     },
     {
@@ -135,6 +145,9 @@ export const AdminBerandaTab: React.FC = () => {
       value: results.length,
       detail: 'Rekap nilai & analisis',
       icon: BarChart3,
+      cardBorder: 'hover:border-emerald-300',
+      iconBox: 'bg-emerald-50 border-emerald-200 text-emerald-700',
+      valueTone: 'text-emerald-700',
       onClick: () => setActiveTab('laporan'),
     },
   ];
@@ -144,11 +157,13 @@ export const AdminBerandaTab: React.FC = () => {
       <PageHeader
         title="Beranda"
         description="Ringkasan status bank soal, ujian aktif, dan hasil peserta."
+        accent="sky"
+        icon={<Home className="w-5 h-5" />}
         primaryAction={
           <button
             type="button"
             onClick={() => setActiveTab(nextStep.targetTab)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer transition-colors"
+            className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 cursor-pointer transition-colors"
           >
             <span>{nextStep.ctaLabel}</span>
             <ArrowRight className="w-4 h-4" />
@@ -165,15 +180,21 @@ export const AdminBerandaTab: React.FC = () => {
               key={item.label}
               type="button"
               onClick={item.onClick}
-              className="bg-white border border-slate-200 hover:border-indigo-300 rounded-xl p-5 text-left transition-colors cursor-pointer space-y-3"
+              className={`bg-white border border-slate-200 ${item.cardBorder} rounded-xl p-5 text-left transition-colors cursor-pointer space-y-3`}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium text-slate-600">
                   {item.label}
                 </span>
-                <Icon className="w-4 h-4 text-slate-400 shrink-0" />
+                <span
+                  className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${item.iconBox}`}
+                >
+                  <Icon className="w-4 h-4" />
+                </span>
               </div>
-              <div className="text-2xl font-bold font-mono tabular-nums text-slate-900">
+              <div
+                className={`text-2xl font-bold font-mono tabular-nums ${item.valueTone}`}
+              >
                 {item.value}
               </div>
               <div className="text-xs text-slate-500">{item.detail}</div>
@@ -191,7 +212,7 @@ export const AdminBerandaTab: React.FC = () => {
           </StatusBadge>
         }
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-blue-50/60 border border-blue-200/80">
           <div className="space-y-1 max-w-2xl">
             <h3 className="text-base font-semibold text-slate-900">
               {nextStep.title}
@@ -203,7 +224,7 @@ export const AdminBerandaTab: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab(nextStep.targetTab)}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer shrink-0 transition-colors"
+            className="min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 cursor-pointer shrink-0 transition-colors"
           >
             <span>{nextStep.ctaLabel}</span>
             <ArrowRight className="w-4 h-4" />
@@ -215,38 +236,44 @@ export const AdminBerandaTab: React.FC = () => {
       {(activeStudentsCount > 0 || countStatusDiblokir > 0 || activeExams.length > 0) && (
         <Card title="Status sesi saat ini">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <Radio className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span className="text-sm font-medium text-slate-700">
+            <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                  <Radio className="w-4 h-4" />
+                </span>
+                <span className="text-sm font-medium text-emerald-950">
                   Sedang mengerjakan
                 </span>
               </div>
-              <span className="text-lg font-bold font-mono tabular-nums text-slate-900">
+              <span className="text-lg font-bold font-mono tabular-nums text-emerald-800">
                 {activeStudentsCount}
               </span>
             </div>
 
-            <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
-                <span className="text-sm font-medium text-slate-700">
+            <div className="p-4 rounded-xl bg-rose-50/70 border border-rose-200 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="w-9 h-9 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-4 h-4" />
+                </span>
+                <span className="text-sm font-medium text-rose-950">
                   Status diblokir
                 </span>
               </div>
-              <span className="text-lg font-bold font-mono tabular-nums text-slate-900">
+              <span className="text-lg font-bold font-mono tabular-nums text-rose-700">
                 {countStatusDiblokir}
               </span>
             </div>
 
-            <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span className="text-sm font-medium text-slate-700">
+            <div className="p-4 rounded-xl bg-sky-50/70 border border-sky-200 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="w-9 h-9 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-4 h-4" />
+                </span>
+                <span className="text-sm font-medium text-sky-950">
                   Sudah selesai
                 </span>
               </div>
-              <span className="text-lg font-bold font-mono tabular-nums text-slate-900">
+              <span className="text-lg font-bold font-mono tabular-nums text-sky-800">
                 {countStatusSelesai}
               </span>
             </div>

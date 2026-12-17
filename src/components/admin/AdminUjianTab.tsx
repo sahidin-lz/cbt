@@ -219,6 +219,8 @@ export const AdminUjianTab: React.FC = () => {
       <PageHeader
         title="Paket & Jadwal"
         description="Kelola jadwal paket ujian, target kelas, pengacakan soal, dan distribusi paket ke peserta."
+        accent="violet"
+        icon={<Layers className="w-5 h-5" />}
         primaryAction={
           <button
             type="button"

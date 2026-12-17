@@ -571,6 +571,8 @@ export const ExamManagementTab: React.FC<ExamManagementTabProps> = ({
       <PageHeader
         title="Pantau Live"
         description="Pantau aktivitas layar siswa, deteksi keluar layar penuh atau pindah tab, dan kontrol sesi aktif secara real-time."
+        accent="emerald"
+        icon={<Monitor className="w-5 h-5" />}
         secondaryActions={
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-700">

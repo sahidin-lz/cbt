@@ -1,5 +1,6 @@
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { BarChart3 } from 'lucide-react';
 import { PageHeader } from '../ui/PageHeader';
 import AdminLaporanTab from './AdminLaporanTab';
 import AdminProfilKelasTab from './AdminProfilKelasTab';
@@ -33,6 +34,8 @@ export const AdminNilaiTab: React.FC<{ defaultSubTab?: NilaiSubTab }> = ({
       <PageHeader
         title="Nilai & Laporan"
         description="Rekap nilai peserta, pencapaian KKM per kelas, dan analisis kualitas butir soal."
+        accent="teal"
+        icon={<BarChart3 className="w-5 h-5" />}
         tabs={[
           { id: 'rekap', label: 'Rekap Nilai', count: filteredResults.length },
           {

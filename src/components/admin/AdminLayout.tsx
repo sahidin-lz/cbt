@@ -154,26 +154,37 @@ export const AdminLayout: React.FC = () => {
     );
   }
 
-  // Beranda + 6 Menu dalam 3 Fase Alur Ujian
+  // Beranda + 6 Menu dalam 3 Fase Alur Ujian dengan aksen warna elegan per domain
   const navGroups: AppNavGroup[] = [
     {
-      items: [{ id: 'beranda', label: 'Beranda', icon: Home }],
+      items: [{ id: 'beranda', label: 'Beranda', icon: Home, accent: 'sky' }],
     },
     {
       title: 'Persiapan',
       items: [
-        { id: 'soal', label: 'Bank Soal', icon: BookOpen },
-        { id: 'ujian', label: 'Paket & Jadwal', icon: ClipboardList },
+        { id: 'soal', label: 'Bank Soal', icon: BookOpen, accent: 'indigo' },
+        {
+          id: 'ujian',
+          label: 'Paket & Jadwal',
+          icon: ClipboardList,
+          accent: 'violet',
+        },
       ],
     },
     {
       title: 'Ujian berlangsung',
       items: [
-        { id: 'status_siswa', label: 'Siswa & Token', icon: KeyRound },
+        {
+          id: 'status_siswa',
+          label: 'Siswa & Token',
+          icon: KeyRound,
+          accent: 'amber',
+        },
         {
           id: 'manajemen',
           label: 'Pantau Live',
           icon: Radio,
+          accent: 'emerald',
           liveCount: activeStudentsCount > 0 ? activeStudentsCount : undefined,
         },
       ],
@@ -181,11 +192,17 @@ export const AdminLayout: React.FC = () => {
     {
       title: 'Setelah ujian',
       items: [
-        { id: 'laporan', label: 'Nilai & Laporan', icon: BarChart3 },
+        {
+          id: 'laporan',
+          label: 'Nilai & Laporan',
+          icon: BarChart3,
+          accent: 'teal',
+        },
         {
           id: 'kontrol_rilis',
           label: 'Pembahasan & Rilis',
           icon: Presentation,
+          accent: 'rose',
         },
       ],
     },
@@ -274,12 +291,23 @@ export const AdminLayout: React.FC = () => {
             <button
               type="button"
               onClick={handleLogout}
-              className="w-full min-h-[40px] inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-white bg-white/10 hover:bg-white/20 cursor-pointer transition-colors"
+              className="w-full min-h-[40px] inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-white bg-white/10 hover:bg-rose-500/25 border border-white/10 cursor-pointer transition-colors"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-4 h-4 text-rose-300" />
               <span>Keluar</span>
             </button>
           </div>
+        }
+        collapsedSidebarFooter={
+          <button
+            type="button"
+            onClick={handleLogout}
+            title={`Keluar (${teacherProfile.name})`}
+            aria-label="Keluar"
+            className="w-11 h-11 mx-auto flex items-center justify-center rounded-xl text-rose-300 hover:text-white bg-white/10 hover:bg-rose-500/25 border border-white/10 cursor-pointer transition-colors"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
         }
         navGroups={navGroups}
         activeNavId={activeTab}

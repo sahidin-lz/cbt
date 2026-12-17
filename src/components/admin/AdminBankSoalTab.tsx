@@ -290,6 +290,8 @@ export const AdminBankSoalTab: React.FC = () => {
       <PageHeader
         title="Bank Soal"
         description="Buat paket soal baru, impor dari Word atau Excel, dan kelola butir soal serta pembahasan."
+        accent="indigo"
+        icon={<BookOpen className="w-5 h-5" />}
         secondaryActions={
           <button
             type="button"

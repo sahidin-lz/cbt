@@ -858,6 +858,10 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
       title: 'Beranda',
       count: `${activeClassExams.length}`,
       icon: Home,
+      activeBorder: 'border-sky-600 text-sky-800',
+      activeIcon: 'text-sky-600',
+      activeCount: 'bg-sky-100 text-sky-800',
+      mobileActive: 'text-sky-800 font-semibold bg-sky-50',
     },
     {
       id: 'jadwal' as const,
@@ -865,6 +869,10 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
       title: 'Ujian Saya',
       count: `${classMatchedExams.length}`,
       icon: Calendar,
+      activeBorder: 'border-indigo-600 text-indigo-800',
+      activeIcon: 'text-indigo-600',
+      activeCount: 'bg-indigo-100 text-indigo-800',
+      mobileActive: 'text-indigo-800 font-semibold bg-indigo-50',
     },
     {
       id: 'hasil' as const,
@@ -872,6 +880,10 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
       title: 'Nilai Saya',
       count: `${studentResults.length}`,
       icon: Award,
+      activeBorder: 'border-emerald-700 text-emerald-800',
+      activeIcon: 'text-emerald-700',
+      activeCount: 'bg-emerald-100 text-emerald-800',
+      mobileActive: 'text-emerald-800 font-semibold bg-emerald-50',
     },
     {
       id: 'profil' as const,
@@ -879,6 +891,10 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
       title: 'Akun',
       count: null as string | null,
       icon: User,
+      activeBorder: 'border-violet-600 text-violet-800',
+      activeIcon: 'text-violet-600',
+      activeCount: 'bg-violet-100 text-violet-800',
+      mobileActive: 'text-violet-800 font-semibold bg-violet-50',
     },
   ];
 
@@ -976,17 +992,21 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                 onClick={() => setActiveMenu(item.id)}
                 className={`min-h-[48px] px-3.5 py-3 text-sm inline-flex items-center gap-2 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                   isSelected
-                    ? 'border-blue-700 text-blue-700 font-semibold'
+                    ? `${item.activeBorder} font-semibold`
                     : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
+                <Icon
+                  className={`w-4 h-4 shrink-0 ${
+                    isSelected ? item.activeIcon : 'text-slate-500'
+                  }`}
+                />
                 <span>{item.title}</span>
                 {item.count !== null && (
                   <span
                     className={`px-1.5 py-0.5 text-xs font-mono tabular-nums rounded ${
                       isSelected
-                        ? 'bg-blue-50 text-blue-700'
+                        ? item.activeCount
                         : 'bg-slate-100 text-slate-600'
                     }`}
                   >
@@ -1056,11 +1076,11 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                 <div className="bg-white border border-slate-200 rounded-xl p-5">
                   <div className="flex items-center justify-between text-xs font-medium text-slate-600">
                     <span>Ujian Aktif Hari Ini</span>
-                    <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+                    <span className="w-9 h-9 rounded-lg bg-sky-50 border border-sky-200 text-sky-700 flex items-center justify-center">
                       <Calendar className="w-4 h-4" />
                     </span>
                   </div>
-                  <div className="text-2xl font-semibold font-mono tabular-nums text-slate-900 mt-2">
+                  <div className="text-2xl font-semibold font-mono tabular-nums text-sky-700 mt-2">
                     {activeClassExams.length}{' '}
                     <span className="text-xs font-sans font-medium text-slate-500">
                       sesi dibuka
@@ -1074,11 +1094,11 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                 <div className="bg-white border border-slate-200 rounded-xl p-5">
                   <div className="flex items-center justify-between text-xs font-medium text-slate-600">
                     <span>Progres Penyelesaian</span>
-                    <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+                    <span className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center">
                       <CheckCircle2 className="w-4 h-4" />
                     </span>
                   </div>
-                  <div className="text-2xl font-semibold font-mono tabular-nums text-slate-900 mt-2">
+                  <div className="text-2xl font-semibold font-mono tabular-nums text-emerald-700 mt-2">
                     {studentCompetencyProfile.completedCount}/
                     {studentCompetencyProfile.totalAssigned}{' '}
                     <span className="text-xs font-sans font-medium text-emerald-700">
@@ -1093,11 +1113,11 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                 <div className="bg-white border border-slate-200 rounded-xl p-5">
                   <div className="flex items-center justify-between text-xs font-medium text-slate-600">
                     <span>Rata-Rata Nilai</span>
-                    <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+                    <span className="w-9 h-9 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center">
                       <Award className="w-4 h-4" />
                     </span>
                   </div>
-                  <div className="text-2xl font-semibold font-mono tabular-nums text-slate-900 mt-2">
+                  <div className="text-2xl font-semibold font-mono tabular-nums text-indigo-700 mt-2">
                     {averageScore !== null ? `${averageScore}` : '-'}{' '}
                     <span className="text-xs font-sans font-medium text-slate-500">
                       / 100
@@ -1112,11 +1132,11 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                 <div className="bg-white border border-slate-200 rounded-xl p-5">
                   <div className="flex items-center justify-between text-xs font-medium text-slate-600">
                     <span>Paket Distribusi Soal</span>
-                    <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+                    <span className="w-9 h-9 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 flex items-center justify-center">
                       <Shuffle className="w-4 h-4" />
                     </span>
                   </div>
-                  <div className="text-xl font-semibold font-mono text-blue-700 mt-2">
+                  <div className="text-xl font-semibold font-mono text-amber-800 mt-2">
                     {assignedPackageBadge}
                   </div>
                   <p className="text-xs text-slate-500 mt-1">
@@ -1237,7 +1257,7 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                       </div>
                       <div className="w-full h-2 bg-slate-200 rounded-md overflow-hidden">
                         <div
-                          className="h-full bg-emerald-600 rounded-md"
+                          className="h-full bg-emerald-700 rounded-md"
                           style={{
                             width: `${Math.min(
                               100,
@@ -1260,7 +1280,7 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
                       </div>
                       <div className="w-full h-2 bg-slate-200 rounded-md overflow-hidden">
                         <div
-                          className="h-full bg-amber-600 rounded-md"
+                          className="h-full bg-amber-500 rounded-md"
                           style={{
                             width: `${Math.min(
                               100,
@@ -3338,11 +3358,15 @@ export const StudentAccountDashboard: React.FC<StudentAccountDashboardProps> = (
               onClick={() => setActiveMenu(item.id)}
               className={`min-h-[56px] px-1 py-2 flex flex-col items-center justify-center gap-1 text-xs font-medium cursor-pointer transition-colors ${
                 isSelected
-                  ? 'text-blue-700 font-semibold bg-blue-50'
+                  ? item.mobileActive
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Icon className="w-4 h-4 shrink-0" />
+              <Icon
+                className={`w-4 h-4 shrink-0 ${
+                  isSelected ? item.activeIcon : ''
+                }`}
+              />
               <span className="truncate max-w-full">{item.title}</span>
             </button>
           );
